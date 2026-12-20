@@ -1,7 +1,11 @@
 "use client"
 
-import { useState, useRef, useEffect, useCallback } from "react"
-import { Upload, Link2, Loader2, X, ImageIcon } from "lucide-react"
+import { useCallback, useRef, useState } from "react"
+import { ImageIcon, Link2, Loader2, Upload, type LucideIcon } from "lucide-react"
+import { Modal } from "@/components/ui/modal"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { cn } from "@/lib/utils"
 
 interface ImageUploadDialogProps {
   onSelect: (url: string) => void
@@ -9,52 +13,58 @@ interface ImageUploadDialogProps {
   title?: string
 }
 
+type Tab = "upload" | "url"
+
+const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
+  { id: "upload", label: "Dosya Yükle", icon: Upload },
+  { id: "url", label: "URL ile Ekle", icon: Link2 },
+]
+
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"]
+const MAX_FILE_SIZE = 5 * 1024 * 1024
+
 export function ImageUploadDialog({
   onSelect,
   onClose,
   title = "Görsel Ekle",
 }: ImageUploadDialogProps) {
-  const [tab, setTab] = useState<"upload" | "url">("upload")
+  const [tab, setTab] = useState<Tab>("upload")
+  // Set when a tab is chosen with a click or Enter, so the address field
+  // takes focus; moving between tabs with the arrow keys leaves it alone.
+  const [focusPanel, setFocusPanel] = useState(false)
   const [url, setUrl] = useState("")
   const [uploading, setUploading] = useState(false)
   const [dragOver, setDragOver] = useState(false)
   const [error, setError] = useState("")
-  const dialogRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({})
 
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (dialogRef.current && !dialogRef.current.contains(e.target as Node)) {
-        onClose()
-      }
-    }
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
-    }
-    document.addEventListener("mousedown", handleClickOutside)
-    document.addEventListener("keydown", handleEsc)
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside)
-      document.removeEventListener("keydown", handleEsc)
-    }
-  }, [onClose])
+  const selectTab = (next: Tab, moveFocus: boolean) => {
+    setTab(next)
+    setFocusPanel(moveFocus)
+    setError("")
+  }
+
+  const handleTabKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return
+    e.preventDefault()
+    const index = TABS.findIndex((t) => t.id === tab)
+    const step = e.key === "ArrowRight" ? 1 : -1
+    const next = TABS[(index + step + TABS.length) % TABS.length].id
+    selectTab(next, false)
+    tabRefs.current[next]?.focus()
+  }
 
   const handleFileUpload = useCallback(
     async (file: File) => {
       setError("")
 
-      const allowedTypes = [
-        "image/jpeg",
-        "image/png",
-        "image/gif",
-        "image/webp",
-      ]
-      if (!allowedTypes.includes(file.type)) {
+      if (!ALLOWED_TYPES.includes(file.type)) {
         setError("Sadece JPEG, PNG, GIF ve WebP desteklenir.")
         return
       }
-      if (file.size > 5 * 1024 * 1024) {
-        setError("Dosya boyutu 5MB'dan büyük olamaz.")
+      if (file.size > MAX_FILE_SIZE) {
+        setError("Dosya boyutu 5 MB'tan büyük olamaz.")
         return
       }
 
@@ -67,13 +77,12 @@ export function ImageUploadDialog({
           method: "POST",
           body: formData,
         })
+        const data = await res.json().catch(() => null)
 
-        if (res.ok) {
-          const data = await res.json()
+        if (res.ok && data?.url) {
           onSelect(data.url)
         } else {
-          const data = await res.json()
-          setError(data.error || "Yükleme başarısız.")
+          setError(data?.error || "Görsel yüklenemedi.")
         }
       } catch {
         setError("Yükleme sırasında bir hata oluştu.")
@@ -86,12 +95,14 @@ export function ImageUploadDialog({
 
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
+      // Always take the drop, so the browser never opens the file itself.
       e.preventDefault()
       setDragOver(false)
+      if (uploading) return
       const file = e.dataTransfer.files[0]
       if (file) handleFileUpload(file)
     },
-    [handleFileUpload]
+    [handleFileUpload, uploading]
   )
 
   const handleUrlSubmit = (e: React.FormEvent) => {
@@ -101,133 +112,141 @@ export function ImageUploadDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center pt-[15vh]">
+    <Modal id="image-upload" title={title} onClose={onClose}>
       <div
-        className="fixed inset-0 bg-black/40 backdrop-blur-sm animate-fade-in"
-        onClick={onClose}
-      />
-      <div
-        ref={dialogRef}
-        className="animate-scale-in relative z-10 w-full max-w-md overflow-hidden rounded-2xl border border-border/50 bg-popover shadow-2xl"
+        role="tablist"
+        aria-label="Görsel Kaynağı"
+        className="mb-4 flex gap-1 rounded-lg bg-foreground/[0.04] p-1"
       >
-        {/* Başlık */}
-        <div className="flex items-center justify-between border-b border-border/60 px-5 py-3.5">
-          <h3 className="text-sm font-semibold">{title}</h3>
-          <button
-            onClick={onClose}
-            className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Sekmeler */}
-        <div className="flex border-b border-border/60">
-          <button
-            onClick={() => {
-              setTab("upload")
-              setError("")
-            }}
-            className={`flex-1 px-4 py-2.5 text-[13px] font-medium transition-colors ${
-              tab === "upload"
-                ? "border-b-2 border-accent text-accent"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Upload className="mr-1.5 inline h-3.5 w-3.5" />
-            Dosya Yükle
-          </button>
-          <button
-            onClick={() => {
-              setTab("url")
-              setError("")
-            }}
-            className={`flex-1 px-4 py-2.5 text-[13px] font-medium transition-colors ${
-              tab === "url"
-                ? "border-b-2 border-accent text-accent"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Link2 className="mr-1.5 inline h-3.5 w-3.5" />
-            URL ile Ekle
-          </button>
-        </div>
-
-        {/* İçerik */}
-        <div className="p-5">
-          {error && (
-            <div className="mb-3 animate-slide-down rounded-xl bg-destructive/10 px-4 py-2.5 text-xs text-destructive">
-              {error}
-            </div>
-          )}
-
-          {tab === "upload" && (
-            <div
-              onDragOver={(e) => {
-                e.preventDefault()
-                setDragOver(true)
+        {TABS.map((t) => {
+          const selected = tab === t.id
+          return (
+            <Button
+              key={t.id}
+              ref={(el) => {
+                tabRefs.current[t.id] = el
               }}
-              onDragLeave={() => setDragOver(false)}
-              onDrop={handleDrop}
-              onClick={() => fileInputRef.current?.click()}
-              className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed py-10 transition-all ${
-                dragOver
-                  ? "border-accent bg-accent/5"
-                  : "border-border/80 hover:border-accent/50 hover:bg-foreground/[0.02]"
-              }`}
+              role="tab"
+              id={`image-tab-${t.id}`}
+              aria-selected={selected}
+              aria-controls={`image-panel-${t.id}`}
+              tabIndex={selected ? 0 : -1}
+              variant={selected ? "soft" : "ghost"}
+              size="sm"
+              icon={t.icon}
+              onClick={() => selectTab(t.id, true)}
+              onKeyDown={handleTabKeyDown}
+              className="flex-1"
             >
-              {uploading ? (
-                <Loader2 className="h-8 w-8 animate-spin text-accent" />
-              ) : (
-                <>
-                  <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/10">
-                    <ImageIcon
-                      className="h-6 w-6 text-accent"
-                      strokeWidth={1.5}
-                    />
-                  </div>
-                  <p className="text-sm font-medium">
-                    Tıklayın veya sürükleyin
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    PNG, JPG, GIF, WebP (maks 5MB)
-                  </p>
-                </>
-              )}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0]
-                  if (file) handleFileUpload(file)
-                }}
-              />
-            </div>
-          )}
-
-          {tab === "url" && (
-            <form onSubmit={handleUrlSubmit} className="space-y-3">
-              <input
-                type="url"
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                placeholder="https://ornek.com/gorsel.png"
-                autoFocus
-                className="w-full rounded-xl border border-input bg-background px-4 py-2.5 text-sm outline-none transition-all placeholder:text-muted-foreground/50 focus:border-accent focus:ring-2 focus:ring-accent/20"
-              />
-              <button
-                type="submit"
-                disabled={!url.trim()}
-                className="w-full cursor-pointer rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground shadow-md shadow-accent/20 transition-all duration-200 hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Görseli Ekle
-              </button>
-            </form>
-          )}
-        </div>
+              {t.label}
+            </Button>
+          )
+        })}
       </div>
-    </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="mb-3 animate-slide-down rounded-lg bg-danger/10 px-3.5 py-2.5 text-sm text-danger"
+        >
+          {error}
+        </div>
+      )}
+
+      {tab === "upload" && (
+        <div
+          role="tabpanel"
+          id="image-panel-upload"
+          aria-labelledby="image-tab-upload"
+        >
+          <button
+            type="button"
+            data-autofocus=""
+            aria-busy={uploading}
+            aria-disabled={uploading}
+            onClick={() => {
+              if (!uploading) fileInputRef.current?.click()
+            }}
+            onDragOver={(e) => {
+              e.preventDefault()
+              setDragOver(true)
+            }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={handleDrop}
+            className={cn(
+              "flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors",
+              uploading
+                ? "cursor-wait border-border"
+                : dragOver
+                  ? "border-accent bg-accent-soft"
+                  : "border-border hover:border-accent hover:bg-foreground/[0.02]"
+            )}
+          >
+            {uploading ? (
+              <>
+                <Loader2 className="h-8 w-8 animate-spin text-accent" aria-hidden="true" />
+                <span className="mt-3 text-sm font-medium">Yükleniyor...</span>
+              </>
+            ) : (
+              <>
+                <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-accent-soft">
+                  <ImageIcon
+                    className="h-6 w-6 text-accent"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                </span>
+                <span className="text-sm font-medium">
+                  Dosya seçmek için tıkla veya dosyayı buraya sürükle.
+                </span>
+                <span className="mt-1 text-xs text-muted-foreground">
+                  JPEG, PNG, GIF veya WebP (en fazla 5 MB)
+                </span>
+              </>
+            )}
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            tabIndex={-1}
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              // Clear the field so choosing the same file again still fires.
+              e.target.value = ""
+              if (file) handleFileUpload(file)
+            }}
+          />
+        </div>
+      )}
+
+      {tab === "url" && (
+        <form
+          role="tabpanel"
+          id="image-panel-url"
+          aria-labelledby="image-tab-url"
+          onSubmit={handleUrlSubmit}
+          className="flex flex-col gap-3"
+        >
+          <Input
+            type="url"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="https://ornek.com/gorsel.png"
+            aria-label="Görsel URL'si"
+            autoFocus={focusPanel}
+          />
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={!url.trim()}
+            className="w-full"
+          >
+            Görseli Ekle
+          </Button>
+        </form>
+      )}
+    </Modal>
   )
 }

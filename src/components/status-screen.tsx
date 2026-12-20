@@ -41,7 +41,7 @@ export function StatusScreen({
 /** Shared styles for the actions rendered inside a StatusScreen. */
 export const statusActionClass = {
   primary:
-    "inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-all hover:brightness-110 active:scale-[0.98]",
+    "inline-flex h-9 items-center gap-2 rounded-md bg-accent px-3.5 text-sm font-medium text-accent-foreground transition-colors hover:brightness-110",
   secondary:
-    "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground",
+    "inline-flex h-9 items-center gap-2 rounded-md px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-foreground/[0.06]",
 }

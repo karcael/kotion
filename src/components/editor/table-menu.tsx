@@ -61,17 +61,17 @@ export function TableMenu({ editor }: TableMenuProps) {
       actions: [
         {
           icon: ArrowUpToLine,
-          label: "Üste satır ekle",
+          label: "Üste Satır Ekle",
           action: () => editor.chain().focus().addRowBefore().run(),
         },
         {
           icon: ArrowDownToLine,
-          label: "Alta satır ekle",
+          label: "Alta Satır Ekle",
           action: () => editor.chain().focus().addRowAfter().run(),
         },
         {
           icon: Rows3,
-          label: "Satırı sil",
+          label: "Satırı Sil",
           action: () => editor.chain().focus().deleteRow().run(),
           destructive: true,
         },
@@ -82,17 +82,17 @@ export function TableMenu({ editor }: TableMenuProps) {
       actions: [
         {
           icon: ArrowLeftToLine,
-          label: "Sola sütun ekle",
+          label: "Sola Sütun Ekle",
           action: () => editor.chain().focus().addColumnBefore().run(),
         },
         {
           icon: ArrowRightToLine,
-          label: "Sağa sütun ekle",
+          label: "Sağa Sütun Ekle",
           action: () => editor.chain().focus().addColumnAfter().run(),
         },
         {
           icon: Columns3,
-          label: "Sütunu sil",
+          label: "Sütunu Sil",
           action: () => editor.chain().focus().deleteColumn().run(),
           destructive: true,
         },
@@ -101,15 +101,15 @@ export function TableMenu({ editor }: TableMenuProps) {
   ]
 
   const hAlignItems: { icon: typeof AlignLeft; value: TextAlign; label: string }[] = [
-    { icon: AlignLeft, value: "left", label: "Sola yasla" },
+    { icon: AlignLeft, value: "left", label: "Sola Hizala" },
     { icon: AlignCenter, value: "center", label: "Ortala" },
-    { icon: AlignRight, value: "right", label: "Sağa yasla" },
+    { icon: AlignRight, value: "right", label: "Sağa Hizala" },
   ]
 
   const vAlignItems: { icon: typeof AlignVerticalJustifyStart; value: VerticalAlign; label: string }[] = [
-    { icon: AlignVerticalJustifyStart, value: "top", label: "Yukarı yasla" },
-    { icon: AlignVerticalJustifyCenter, value: "middle", label: "Ortala (dikey)" },
-    { icon: AlignVerticalJustifyEnd, value: "bottom", label: "Aşağı yasla" },
+    { icon: AlignVerticalJustifyStart, value: "top", label: "Üste Hizala" },
+    { icon: AlignVerticalJustifyCenter, value: "middle", label: "Dikeyde Ortala" },
+    { icon: AlignVerticalJustifyEnd, value: "bottom", label: "Alta Hizala" },
   ]
 
   return (
@@ -131,7 +131,7 @@ export function TableMenu({ editor }: TableMenuProps) {
                 title={item.label}
                 className={`rounded-lg p-1.5 transition-all duration-150 ${
                   item.destructive
-                    ? "text-destructive/70 hover:bg-destructive/10 hover:text-destructive"
+                    ? "text-danger/70 hover:bg-danger/10 hover:text-danger"
                     : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
                 }`}
               >
@@ -150,7 +150,7 @@ export function TableMenu({ editor }: TableMenuProps) {
           editor.chain().focus().toggleHeaderRow().run()
         }}
         onMouseDown={(e) => e.preventDefault()}
-        title="Başlık satırı ekle/kaldır"
+        title="Başlık Satırını Aç/Kapat"
         className={`rounded-lg p-1.5 transition-all duration-150 ${
           isHeaderActive
             ? "bg-accent/15 text-accent"
@@ -223,8 +223,8 @@ export function TableMenu({ editor }: TableMenuProps) {
             setShowConfirm(true)
           }}
           onMouseDown={(e) => e.preventDefault()}
-          title="Tabloyu sil"
-          className="rounded-lg p-1.5 text-destructive/70 transition-all duration-150 hover:bg-destructive/10 hover:text-destructive"
+          title="Tabloyu Sil"
+          className="rounded-lg p-1.5 text-danger/70 transition-all duration-150 hover:bg-danger/10 hover:text-danger"
         >
           <Trash2 className="h-4 w-4" />
         </button>
@@ -236,7 +236,7 @@ export function TableMenu({ editor }: TableMenuProps) {
               onClick={() => setShowConfirm(false)}
             />
             <div className="absolute right-0 top-full z-[100] mt-2 w-56 animate-scale-in rounded-xl border border-border/60 bg-popover p-3 shadow-xl">
-              <p className="text-sm font-medium">Tabloyu silmek istediğinize emin misiniz?</p>
+              <p className="text-sm font-medium">Tabloyu silmek istediğine emin misin?</p>
               <div className="mt-3 flex gap-2">
                 <button
                   onClick={() => setShowConfirm(false)}

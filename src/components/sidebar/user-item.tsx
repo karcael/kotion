@@ -1,11 +1,15 @@
 "use client"
 
-import { LogOut, Moon, Sun, ChevronDown } from "lucide-react"
+import { ChevronDown, LogOut, Monitor, Moon, Sun, UserRound } from "lucide-react"
 import { useTheme } from "next-themes"
-import { useState, useRef, useEffect } from "react"
 import { toast } from "sonner"
 import { clearAllRecovery } from "@/lib/recovery"
 import { flushPendingSaves } from "@/lib/pending-saves"
+import { cn } from "@/lib/utils"
+import { Menu, MenuItem, MenuLabel, MenuSeparator } from "@/components/ui/menu"
+import { useAccountDialog } from "@/stores/use-account-dialog"
+import { useSidebar } from "@/stores/use-sidebar"
+import { sidebarRowClass } from "./parts"
 
 interface UserItemProps {
   user: {
@@ -15,20 +19,22 @@ interface UserItemProps {
   }
 }
 
-export function UserItem({ user }: UserItemProps) {
-  const { resolvedTheme, setTheme } = useTheme()
-  const [showMenu, setShowMenu] = useState(false)
-  const menuRef = useRef<HTMLDivElement>(null)
+export const THEMES = [
+  { id: "light", label: "Açık", icon: Sun },
+  { id: "dark", label: "Koyu", icon: Moon },
+  { id: "system", label: "Sistem", icon: Monitor },
+] as const
 
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setShowMenu(false)
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside)
-    return () => document.removeEventListener("mousedown", handleClickOutside)
-  }, [])
+export function UserItem({ user }: UserItemProps) {
+  const { theme, setTheme } = useTheme()
+  const openAccount = useAccountDialog((s) => s.open)
+  const closeDrawer = useSidebar((s) => s.closeMobile)
+  const current = THEMES.find((t) => t.id === theme) ?? THEMES[2]
+
+  const cycleTheme = () => {
+    const index = THEMES.findIndex((t) => t.id === current.id)
+    setTheme(THEMES[(index + 1) % THEMES.length].id)
+  }
 
   const handleLogout = async () => {
     // Finish pending saves while the session cookie is still valid. Waiting
@@ -50,47 +56,52 @@ export function UserItem({ user }: UserItemProps) {
   }
 
   return (
-    <div className="relative px-3" ref={menuRef}>
-      <button
-        onClick={() => setShowMenu(!showMenu)}
-        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors hover:bg-foreground/5"
-      >
-        <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-br from-accent to-accent/80 text-[11px] font-bold text-accent-foreground shadow-sm">
-          {user.name.charAt(0).toUpperCase()}
-        </div>
-        <span className="truncate text-foreground/80">{user.name}</span>
-        <ChevronDown className={`ml-auto h-3.5 w-3.5 text-muted-foreground transition-transform duration-200 ${showMenu ? "rotate-180" : ""}`} />
-      </button>
-
-      {showMenu && (
-        <div className="animate-slide-down absolute left-3 right-3 top-full z-50 mt-1 overflow-hidden rounded-xl border border-border/80 bg-popover p-1 shadow-xl">
-          <div className="px-3 py-2 text-xs text-muted-foreground">
-            {user.email}
-          </div>
-          <div className="mx-2 my-1 h-px bg-border/60" />
-          <button
-            onClick={() => {
-              setTheme(resolvedTheme === "dark" ? "light" : "dark")
-              setShowMenu(false)
-            }}
-            className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] transition-colors hover:bg-foreground/5"
+    <Menu
+      label="Hesap Menüsü"
+      placement="bottom-start"
+      matchWidth
+      trigger={(props, open) => (
+        <button
+          {...props}
+          type="button"
+          className={cn(sidebarRowClass, "min-h-9 font-medium text-sidebar-foreground")}
+        >
+          <span
+            aria-hidden="true"
+            className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground"
           >
-            {resolvedTheme === "dark" ? (
-              <Sun className="h-4 w-4" />
-            ) : (
-              <Moon className="h-4 w-4" />
+            {user.name.charAt(0).toLocaleUpperCase("tr")}
+          </span>
+          <span className="min-w-0 flex-1 truncate">{user.name}</span>
+          <ChevronDown
+            className={cn(
+              "h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200",
+              open && "rotate-180"
             )}
-            {resolvedTheme === "dark" ? "Aydınlık Mod" : "Karanlık Mod"}
-          </button>
-          <button
-            onClick={handleLogout}
-            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] transition-colors hover:bg-foreground/5"
-          >
-            <LogOut className="h-4 w-4" />
-            Çıkış Yap
-          </button>
-        </div>
+            aria-hidden="true"
+          />
+        </button>
       )}
-    </div>
+    >
+      <MenuLabel>{user.email}</MenuLabel>
+      <MenuSeparator />
+      <MenuItem
+        icon={UserRound}
+        onSelect={() => {
+          // On a phone the drawer would stay open behind the dialog.
+          closeDrawer()
+          openAccount()
+        }}
+      >
+        Hesap Ayarları
+      </MenuItem>
+      <MenuItem icon={current.icon} detail={current.label} keepOpen onSelect={cycleTheme}>
+        Tema
+      </MenuItem>
+      <MenuSeparator />
+      <MenuItem icon={LogOut} onSelect={handleLogout}>
+        Çıkış Yap
+      </MenuItem>
+    </Menu>
   )
 }

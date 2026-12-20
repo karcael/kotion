@@ -10,7 +10,7 @@ export async function GET(request: Request, { params }: RouteParams) {
   try {
     const user = await getSession()
     if (!user) {
-      return NextResponse.json({ error: "Yetkisiz erişim." }, { status: 401 })
+      return NextResponse.json({ error: "Oturum bulunamadı. Lütfen tekrar giriş yap." }, { status: 401 })
     }
 
     const { documentId } = await params
@@ -18,7 +18,7 @@ export async function GET(request: Request, { params }: RouteParams) {
 
     if (!access) {
       return NextResponse.json(
-        { error: "Doküman bulunamadı." },
+        { error: "Sayfa bulunamadı." },
         { status: 404 }
       )
     }
@@ -59,7 +59,7 @@ export async function GET(request: Request, { params }: RouteParams) {
   } catch (error) {
     console.error("List collaborators error:", error)
     return NextResponse.json(
-      { error: "İşbirlikçiler alınırken bir hata oluştu." },
+      { error: "Paylaşılan kişiler yüklenirken bir hata oluştu." },
       { status: 500 }
     )
   }
@@ -70,7 +70,7 @@ export async function DELETE(request: Request, { params }: RouteParams) {
   try {
     const user = await getSession()
     if (!user) {
-      return NextResponse.json({ error: "Yetkisiz erişim." }, { status: 401 })
+      return NextResponse.json({ error: "Oturum bulunamadı. Lütfen tekrar giriş yap." }, { status: 401 })
     }
 
     const { documentId } = await params
@@ -79,7 +79,7 @@ export async function DELETE(request: Request, { params }: RouteParams) {
 
     if (!targetUserId) {
       return NextResponse.json(
-        { error: "Kaldırılacak kullanıcı ID gerekli." },
+        { error: "Kaldırılacak kullanıcının kimliği gerekli." },
         { status: 400 }
       )
     }
@@ -87,7 +87,7 @@ export async function DELETE(request: Request, { params }: RouteParams) {
     // Only the owner of the tree may remove people.
     const access = await getAccessInfo(documentId, user.id)
     if (!access || !access.canManageSharing) {
-      return NextResponse.json({ error: "Yetkin yok." }, { status: 403 })
+      return NextResponse.json({ error: "Bu işlem için yetkin yok." }, { status: 403 })
     }
 
     const targetUser = await prisma.user.findUnique({
@@ -135,7 +135,7 @@ export async function DELETE(request: Request, { params }: RouteParams) {
   } catch (error) {
     console.error("Remove collaborator error:", error)
     return NextResponse.json(
-      { error: "İşbirlikçi kaldırılırken bir hata oluştu." },
+      { error: "Kişi kaldırılırken bir hata oluştu." },
       { status: 500 }
     )
   }

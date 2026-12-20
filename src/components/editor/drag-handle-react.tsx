@@ -51,7 +51,7 @@ function getBlockLabel(blockJson: any): string {
     case "bulletList":
       return "Madde Listesi"
     case "orderedList":
-      return "Sıralı Liste"
+      return "Numaralı Liste"
     case "taskList":
       return "Yapılacaklar"
     case "codeBlock":
@@ -81,7 +81,7 @@ function getConvertOptions(blockType: string, level?: number) {
     { type: "heading2", label: "Başlık 2", icon: Heading2 },
     { type: "heading3", label: "Başlık 3", icon: Heading3 },
     { type: "bulletList", label: "Madde Listesi", icon: List },
-    { type: "orderedList", label: "Sıralı Liste", icon: ListOrdered },
+    { type: "orderedList", label: "Numaralı Liste", icon: ListOrdered },
     { type: "taskList", label: "Yapılacaklar", icon: CheckSquare },
     { type: "codeBlock", label: "Kod Bloğu", icon: Code },
     { type: "blockquote", label: "Alıntı", icon: Quote },
@@ -537,7 +537,7 @@ export function DragHandleReact({ editor, containerRef }: DragHandleProps) {
           <div className="p-1">
             <button
               onClick={handleDelete}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-destructive transition-colors hover:bg-destructive/10"
+              className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-danger transition-colors hover:bg-danger/10"
             >
               <Trash2 className="h-4 w-4" />
               Sil
@@ -547,7 +547,7 @@ export function DragHandleReact({ editor, containerRef }: DragHandleProps) {
               className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-foreground/80 transition-colors hover:bg-foreground/5"
             >
               <Copy className="h-4 w-4" />
-              Kopyala
+              Çoğalt
             </button>
             <button
               onClick={handleMoveUp}

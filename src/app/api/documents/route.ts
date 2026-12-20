@@ -6,13 +6,14 @@ import { MAX_NESTING_DEPTH } from "@/lib/access-rules"
 import { readJsonObject } from "@/lib/validation"
 import { sweepTrash } from "@/lib/trash"
 import { extractPlainText } from "@/lib/tiptap-text"
+import { UNTITLED } from "@/lib/page-title"
 
 // GET /api/documents - Dokümanları listele
 export async function GET(request: Request) {
   try {
     const user = await getSession()
     if (!user) {
-      return NextResponse.json({ error: "Yetkisiz erişim." }, { status: 401 })
+      return NextResponse.json({ error: "Oturum bulunamadı. Lütfen tekrar giriş yap." }, { status: 401 })
     }
 
     const { searchParams } = new URL(request.url)
@@ -105,7 +106,7 @@ export async function GET(request: Request) {
   } catch (error) {
     console.error("List documents error:", error)
     return NextResponse.json(
-      { error: "Dokümanlar alınırken bir hata oluştu." },
+      { error: "Sayfalar yüklenirken bir hata oluştu." },
       { status: 500 }
     )
   }
@@ -116,7 +117,7 @@ export async function POST(request: Request) {
   try {
     const user = await getSession()
     if (!user) {
-      return NextResponse.json({ error: "Yetkisiz erişim." }, { status: 401 })
+      return NextResponse.json({ error: "Oturum bulunamadı. Lütfen tekrar giriş yap." }, { status: 401 })
     }
 
     const body = await readJsonObject(request)
@@ -174,7 +175,7 @@ export async function POST(request: Request) {
 
     const document = await prisma.document.create({
       data: {
-        title: title || "Adsız",
+        title: title || UNTITLED,
         parentId: parentId || null,
         userId: user.id,
         position: (last._max.position ?? -1) + 1,
@@ -187,7 +188,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Create document error:", error)
     return NextResponse.json(
-      { error: "Doküman oluşturulurken bir hata oluştu." },
+      { error: "Sayfa oluşturulurken bir hata oluştu." },
       { status: 500 }
     )
   }

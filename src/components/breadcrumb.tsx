@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { ChevronRight } from "lucide-react"
-import { PageIcon } from "@/components/page-icon"
+import { displayTitle } from "@/lib/page-title"
 
 interface Crumb {
   id: string
@@ -12,46 +12,60 @@ interface Crumb {
 
 interface BreadcrumbProps {
   ancestors: Crumb[]
-  current: { title: string; icon: string | null }
+  current: { title: string }
 }
 
+const linkClass =
+  "truncate rounded px-1 py-0.5 transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
+
+/**
+ * Where the open page sits in the tree. A desktop shows the whole trail; a
+ * phone shows the parent above the page title.
+ */
 export function Breadcrumb({ ancestors, current }: BreadcrumbProps) {
-  // Collapse the middle when the trail is long: root, …, last ancestor, current.
+  // Collapse the middle when the trail is long: root, …, last ancestor.
   let shown = ancestors
   let collapsed = false
   if (ancestors.length > 3) {
     shown = [ancestors[0], ancestors[ancestors.length - 1]]
     collapsed = true
   }
+  const parent = ancestors[ancestors.length - 1]
+  const title = displayTitle(current.title)
 
   return (
-    <nav aria-label="Sayfa yolu" className="flex items-center gap-1 pt-6 text-xs text-muted-foreground">
-      <Link href="/documents" className="cursor-pointer rounded px-1 py-0.5 hover:bg-foreground/5 hover:text-foreground">
-        Notlar
-      </Link>
-      {shown.map((crumb, i) => (
-        <span key={crumb.id} className="flex items-center gap-1">
-          <ChevronRight className="h-3 w-3 opacity-50" />
-          {collapsed && i === 1 && (
-            <>
-              <span className="px-0.5">…</span>
-              <ChevronRight className="h-3 w-3 opacity-50" />
-            </>
-          )}
+    <nav aria-label="Sayfa Yolu" className="min-w-0 px-1">
+      <div className="min-w-0 md:hidden">
+        {parent && (
           <Link
-            href={`/documents/${crumb.id}`}
-            className="flex max-w-[160px] cursor-pointer items-center gap-1 truncate rounded px-1 py-0.5 hover:bg-foreground/5 hover:text-foreground"
+            href={`/documents/${parent.id}`}
+            className="block truncate text-xs leading-tight text-muted-foreground"
           >
-            <PageIcon icon={crumb.icon} size={12} />
-            <span className="truncate">{crumb.title || "Adsız"}</span>
+            {displayTitle(parent.title)}
           </Link>
-        </span>
-      ))}
-      <ChevronRight className="h-3 w-3 opacity-50" />
-      <span className="flex max-w-[200px] items-center gap-1 truncate px-1 font-medium text-foreground">
-        <PageIcon icon={current.icon} size={12} />
-        <span className="truncate">{current.title || "Adsız"}</span>
-      </span>
+        )}
+        <p className="truncate text-[15px] font-semibold leading-tight">{title}</p>
+      </div>
+
+      <ol className="hidden min-w-0 items-center gap-0.5 text-sm text-muted-foreground md:flex">
+        {shown.map((crumb, i) => (
+          <li key={crumb.id} className="flex min-w-0 items-center gap-0.5">
+            {collapsed && i === 1 && (
+              <>
+                <span className="px-1">…</span>
+                <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              </>
+            )}
+            <Link href={`/documents/${crumb.id}`} className={`${linkClass} max-w-40`}>
+              {displayTitle(crumb.title)}
+            </Link>
+            <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          </li>
+        ))}
+        <li aria-current="page" className="max-w-64 truncate px-1 text-foreground">
+          {title}
+        </li>
+      </ol>
     </nav>
   )
 }

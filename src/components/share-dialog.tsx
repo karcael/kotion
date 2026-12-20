@@ -2,16 +2,25 @@
 
 import { useEffect, useState } from "react"
 import {
-  X,
-  UserPlus,
-  Trash2,
-  Pencil,
+  AlertCircle,
+  ChevronDown,
   Eye,
   Loader2,
-  ChevronDown,
-  AlertTriangle,
+  Mail,
+  Pencil,
+  Trash2,
+  UserPlus,
+  type LucideIcon,
 } from "lucide-react"
 import { toast } from "sonner"
+import { ConfirmModal } from "@/components/confirm-modal"
+import { Modal } from "@/components/ui/modal"
+import { Button, IconButton } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Menu, MenuItem } from "@/components/ui/menu"
+import { cn } from "@/lib/utils"
+
+type Role = "EDITOR" | "VIEWER"
 
 interface ShareDialogProps {
   documentId: string
@@ -23,147 +32,121 @@ interface CollaboratorInfo {
   userId: string
   name: string
   email: string
-  role: "EDITOR" | "VIEWER"
+  role: Role
 }
 
 interface PendingInvitation {
   id: string
   email: string
-  role: "EDITOR" | "VIEWER"
+  role: Role
   status: string
 }
 
-// Onay modal bileşeni
-function ConfirmModal({
-  message,
-  onConfirm,
-  onCancel,
-}: {
+interface ConfirmAction {
   message: string
-  onConfirm: () => void
-  onCancel: () => void
-}) {
-  return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center">
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" onClick={onCancel} />
-      <div className="animate-scale-in relative z-10 w-full max-w-sm rounded-2xl border border-border/50 bg-popover p-5 shadow-2xl">
-        <div className="mb-4 flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-destructive/10">
-            <AlertTriangle className="h-5 w-5 text-destructive" />
-          </div>
-          <div>
-            <h4 className="text-sm font-semibold">Emin misiniz?</h4>
-            <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-              {message}
-            </p>
-          </div>
-        </div>
-        <div className="flex justify-end gap-2">
-          <button
-            onClick={onCancel}
-            className="cursor-pointer rounded-xl px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-foreground/5"
-          >
-            Vazgeç
-          </button>
-          <button
-            onClick={onConfirm}
-            className="cursor-pointer rounded-xl bg-destructive px-4 py-2 text-sm font-semibold text-destructive-foreground transition-all hover:brightness-110 active:scale-[0.98]"
-          >
-            Kaldır
-          </button>
-        </div>
-      </div>
-    </div>
-  )
+  confirmLabel: string
+  action: () => Promise<void>
 }
 
-// Özel rol seçici
+const ROLES: Record<Role, { label: string; description: string; icon: LucideIcon }> = {
+  EDITOR: {
+    label: "Düzenleyici",
+    description: "Görüntüleyebilir ve düzenleyebilir.",
+    icon: Pencil,
+  },
+  VIEWER: {
+    label: "Görüntüleyici",
+    description: "Sadece görüntüleyebilir.",
+    icon: Eye,
+  },
+}
+
+const ROLE_ORDER: Role[] = ["EDITOR", "VIEWER"]
+
+const dangerIconClass = "text-danger hover:bg-danger/10 hover:text-danger"
+
 function RoleSelect({
   value,
   onChange,
 }: {
-  value: "EDITOR" | "VIEWER"
-  onChange: (v: "EDITOR" | "VIEWER") => void
+  value: Role
+  onChange: (role: Role) => void
 }) {
-  const [open, setOpen] = useState(false)
-
-  const options = [
-    { value: "EDITOR" as const, label: "Düzenleyici", icon: Pencil, desc: "Görüntüleyebilir ve düzenleyebilir" },
-    { value: "VIEWER" as const, label: "İzleyici", icon: Eye, desc: "Sadece görüntüleyebilir" },
-  ]
-
-  const selected = options.find((o) => o.value === value)!
+  const selected = ROLES[value]
 
   return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-input bg-background px-3 py-2 text-xs font-medium transition-all hover:border-accent/50 hover:bg-foreground/[0.02]"
-      >
-        <selected.icon className="h-3.5 w-3.5 text-muted-foreground" />
-        {selected.label}
-        <ChevronDown className={`h-3 w-3 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
-      </button>
-
-      {open && (
-        <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="animate-slide-down absolute right-0 top-full z-20 mt-1.5 w-56 overflow-hidden rounded-xl border border-border/50 bg-popover p-1 shadow-xl">
-            {options.map((opt) => {
-              const Icon = opt.icon
-              const isSelected = opt.value === value
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => {
-                    onChange(opt.value)
-                    setOpen(false)
-                  }}
-                  className={`flex w-full cursor-pointer items-start gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors ${
-                    isSelected
-                      ? "bg-accent/10 text-foreground"
-                      : "text-foreground/80 hover:bg-foreground/[0.04]"
-                  }`}
-                >
-                  <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${isSelected ? "text-accent" : "text-muted-foreground"}`} />
-                  <div>
-                    <p className="text-[13px] font-medium">{opt.label}</p>
-                    <p className="text-[11px] text-muted-foreground">{opt.desc}</p>
-                  </div>
-                </button>
-              )
-            })}
-          </div>
-        </>
+    <Menu
+      label="Rol Seç"
+      className="w-64"
+      trigger={(props, open) => (
+        <Button {...props} icon={selected.icon} aria-label={`Rol: ${selected.label}`}>
+          {selected.label}
+          <ChevronDown
+            className={cn(
+              "h-3.5 w-3.5 text-muted-foreground transition-transform",
+              open && "rotate-180"
+            )}
+            aria-hidden="true"
+          />
+        </Button>
       )}
-    </div>
+    >
+      {ROLE_ORDER.map((role) => {
+        const option = ROLES[role]
+        return (
+          <MenuItem
+            key={role}
+            icon={option.icon}
+            iconClassName={role === value ? "text-accent" : "text-muted-foreground"}
+            onSelect={() => onChange(role)}
+          >
+            <span className="block py-1">
+              <span className="block font-medium">{option.label}</span>
+              <span className="block whitespace-normal text-xs text-muted-foreground">
+                {option.description}
+              </span>
+            </span>
+          </MenuItem>
+        )
+      })}
+    </Menu>
+  )
+}
+
+function RoleBadge({ role }: { role: Role }) {
+  const { label, icon: Icon } = ROLES[role]
+  return (
+    <span className="flex shrink-0 items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+      <Icon className="h-3 w-3" aria-hidden="true" />
+      {label}
+    </span>
   )
 }
 
 export function ShareDialog({ documentId, onClose }: ShareDialogProps) {
   const [email, setEmail] = useState("")
-  const [role, setRole] = useState<"EDITOR" | "VIEWER">("EDITOR")
+  const [role, setRole] = useState<Role>("EDITOR")
   const [sending, setSending] = useState(false)
   const [collaborators, setCollaborators] = useState<CollaboratorInfo[]>([])
   const [pending, setPending] = useState<PendingInvitation[]>([])
   const [loading, setLoading] = useState(true)
-  const [confirmAction, setConfirmAction] = useState<{
-    message: string
-    action: () => void
-  } | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null)
 
   const fetchCollaborators = async () => {
     try {
       const res = await fetch(`/api/documents/${documentId}/collaborators`)
-      if (res.ok) {
-        const data = await res.json()
-        setCollaborators(data.collaborators)
-        setPending(data.pendingInvitations)
+      if (!res.ok) {
+        throw new Error(`Collaborators request failed with status ${res.status}`)
       }
+      const data = await res.json()
+      setCollaborators(Array.isArray(data?.collaborators) ? data.collaborators : [])
+      setPending(Array.isArray(data?.pendingInvitations) ? data.pendingInvitations : [])
+      setLoadFailed(false)
     } catch (error) {
       console.error("Failed to fetch collaborators:", error)
+      setLoadFailed(true)
+      toast.error("Paylaşım bilgileri yüklenemedi.")
     } finally {
       setLoading(false)
     }
@@ -173,39 +156,31 @@ export function ShareDialog({ documentId, onClose }: ShareDialogProps) {
     fetchCollaborators()
   }, [documentId])
 
-  // Escape ile kapat (onay modalı açıkken kapatma).
-  useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !confirmAction) onClose()
-    }
-    document.addEventListener("keydown", handleEsc)
-    return () => document.removeEventListener("keydown", handleEsc)
-  }, [onClose, confirmAction])
-
   const handleInvite = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!email.trim()) return
+    const address = email.trim()
+    if (!address || sending) return
 
     setSending(true)
     try {
       const res = await fetch("/api/invitations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ documentId, email: email.trim(), role }),
+        body: JSON.stringify({ documentId, email: address, role }),
       })
 
-      const data = await res.json()
+      const data = await res.json().catch(() => null)
 
       if (!res.ok) {
-        toast.error(data.error || "Davet gönderilemedi.")
+        toast.error(data?.error || "Davet gönderilemedi.")
         return
       }
 
-      toast.success(`${email} adresine davet gönderildi.`)
+      toast.success(`${address} adresine davet gönderildi.`)
       setEmail("")
       fetchCollaborators()
     } catch {
-      toast.error("Davet gönderilirken hata oluştu.")
+      toast.error("Davet gönderilemedi.")
     } finally {
       setSending(false)
     }
@@ -213,7 +188,8 @@ export function ShareDialog({ documentId, onClose }: ShareDialogProps) {
 
   const handleRemove = (userId: string, name: string) => {
     setConfirmAction({
-      message: `${name} kişisini bu nottan kaldırmak istediğinize emin misiniz?`,
+      message: `${name} adlı kişiyi bu sayfadan kaldırmak istediğine emin misin?`,
+      confirmLabel: "Kaldır",
       action: async () => {
         try {
           const res = await fetch(
@@ -221,187 +197,170 @@ export function ShareDialog({ documentId, onClose }: ShareDialogProps) {
             { method: "DELETE" }
           )
           if (!res.ok) {
-            toast.error("Kaldırma başarısız.")
+            toast.error("Kişi kaldırılamadı.")
             return
           }
           toast.success(`${name} kaldırıldı.`)
           fetchCollaborators()
         } catch {
-          toast.error("Kaldırma başarısız.")
+          toast.error("Kişi kaldırılamadı.")
         }
-        setConfirmAction(null)
       },
     })
   }
 
   const handleCancelInvitation = (invitationId: string, invEmail: string) => {
     setConfirmAction({
-      message: `${invEmail} adresine gönderilen daveti iptal etmek istediğinize emin misiniz?`,
+      message: `${invEmail} adresine gönderilen daveti iptal etmek istediğine emin misin?`,
+      confirmLabel: "Daveti İptal Et",
       action: async () => {
         try {
           const res = await fetch(`/api/invitations/${invitationId}`, {
             method: "DELETE",
           })
           if (!res.ok) {
-            toast.error("İptal başarısız.")
+            toast.error("Davet iptal edilemedi.")
             return
           }
-          toast.success(`${invEmail} daveti iptal edildi.`)
+          toast.success(`${invEmail} adresine gönderilen davet iptal edildi.`)
           fetchCollaborators()
         } catch {
-          toast.error("İptal başarısız.")
+          toast.error("Davet iptal edilemedi.")
         }
-        setConfirmAction(null)
       },
     })
   }
 
+  // The confirmation closes as soon as it is answered; the outcome is told
+  // by a toast, and a second click cannot send the request twice.
+  const handleConfirm = () => {
+    if (!confirmAction) return
+    setConfirmAction(null)
+    confirmAction.action()
+  }
+
+  let list: React.ReactNode
+  if (loading) {
+    list = (
+      <div className="flex flex-col gap-2" aria-hidden="true">
+        {[...Array(2)].map((_, i) => (
+          <div key={i} className="h-10 animate-pulse rounded-md bg-foreground/5" />
+        ))}
+      </div>
+    )
+  } else if (collaborators.length === 0 && pending.length === 0) {
+    list = loadFailed ? (
+      <p className="flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground">
+        <AlertCircle className="h-4 w-4" aria-hidden="true" />
+        Paylaşım bilgileri yüklenemedi.
+      </p>
+    ) : (
+      <p className="py-6 text-center text-sm text-muted-foreground">
+        Henüz kimseyle paylaşılmadı.
+      </p>
+    )
+  } else {
+    list = (
+      <ul className="flex flex-col gap-px">
+        {collaborators.map((collab) => (
+          <li key={collab.id} className="flex items-center gap-3 rounded-md px-3 py-2">
+            <span
+              aria-hidden="true"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent"
+            >
+              {collab.name.charAt(0).toLocaleUpperCase("tr")}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] font-medium">{collab.name}</p>
+              <p className="truncate text-xs text-muted-foreground">{collab.email}</p>
+            </div>
+            <RoleBadge role={collab.role} />
+            <IconButton
+              label="Kişiyi Kaldır"
+              icon={Trash2}
+              size="sm"
+              onClick={() => handleRemove(collab.userId, collab.name)}
+              className={dangerIconClass}
+            />
+          </li>
+        ))}
+
+        {pending.map((inv) => (
+          <li key={inv.id} className="flex items-center gap-3 rounded-md px-3 py-2">
+            <span
+              aria-hidden="true"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
+            >
+              <Mail className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px]">{inv.email}</p>
+              <p className="text-xs text-muted-foreground">Davet bekleniyor...</p>
+            </div>
+            <RoleBadge role={inv.role} />
+            <IconButton
+              label="Daveti İptal Et"
+              icon={Trash2}
+              size="sm"
+              onClick={() => handleCancelInvitation(inv.id, inv.email)}
+              className={dangerIconClass}
+            />
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
   return (
     <>
-      <div className="fixed inset-0 z-[60] flex items-start justify-center pt-[12vh]">
-        <div
-          className="fixed inset-0 bg-black/40 backdrop-blur-sm animate-fade-in"
-          onClick={onClose}
-        />
-        <div className="animate-scale-in relative z-10 w-full max-w-md overflow-hidden rounded-2xl border border-border/50 bg-popover shadow-2xl">
-          {/* Başlık */}
-          <div className="flex items-center justify-between border-b border-border/60 px-5 py-3.5">
-            <h3 className="text-sm font-semibold">Not Sayfasını Paylaş</h3>
-            <button
-              onClick={onClose}
-              className="cursor-pointer rounded-lg p-1 text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
-            >
-              <X className="h-4 w-4" />
-            </button>
+      <Modal id="share" title="Sayfayı Paylaş" onClose={onClose} flush>
+        <form onSubmit={handleInvite} className="flex flex-col gap-3 px-6 pb-5">
+          <div className="flex gap-2">
+            <Input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="E-posta adresi"
+              aria-label="E-posta Adresi"
+              required
+              data-autofocus=""
+              className="min-w-0 flex-1"
+            />
+            <RoleSelect value={role} onChange={setRole} />
           </div>
-
-          {/* Davet formu */}
-          <form onSubmit={handleInvite} className="border-b border-border/60 p-4">
-            <div className="flex gap-2">
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="E-posta adresi"
-                required
-                className="flex-1 rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none transition-all placeholder:text-muted-foreground/50 focus:border-accent focus:ring-2 focus:ring-accent/20"
-              />
-              <RoleSelect value={role} onChange={setRole} />
-            </div>
-            <button
-              type="submit"
-              disabled={sending || !email.trim()}
-              className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground shadow-md shadow-accent/20 transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              {sending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <>
-                  <UserPlus className="h-4 w-4" />
-                  Davet Gönder
-                </>
-              )}
-            </button>
-          </form>
-
-          {/* İşbirlikçiler ve bekleyen davetler */}
-          <div className="max-h-64 overflow-y-auto p-3">
-            {loading ? (
-              <div className="space-y-2">
-                {[...Array(2)].map((_, i) => (
-                  <div
-                    key={i}
-                    className="h-10 animate-pulse rounded-lg bg-foreground/5"
-                  />
-                ))}
-              </div>
-            ) : (
+          <Button
+            type="submit"
+            variant="primary"
+            icon={sending ? undefined : UserPlus}
+            disabled={sending || !email.trim()}
+            className="w-full"
+          >
+            {sending ? (
               <>
-                {collaborators.map((collab) => (
-                  <div
-                    key={collab.id}
-                    className="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-foreground/[0.03]"
-                  >
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/20 text-xs font-bold text-accent">
-                      {collab.name.charAt(0).toUpperCase()}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13px] font-medium">
-                        {collab.name}
-                      </p>
-                      <p className="truncate text-[11px] text-muted-foreground">
-                        {collab.email}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                        {collab.role === "EDITOR" ? (
-                          <>
-                            <Pencil className="h-3 w-3" /> Düzenleyici
-                          </>
-                        ) : (
-                          <>
-                            <Eye className="h-3 w-3" /> İzleyici
-                          </>
-                        )}
-                      </span>
-                      <button
-                        onClick={() => handleRemove(collab.userId, collab.name)}
-                        className="cursor-pointer rounded-lg p-1 text-destructive/50 transition-colors hover:bg-destructive/10 hover:text-destructive"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-
-                {pending.map((inv) => (
-                  <div
-                    key={inv.id}
-                    className="flex items-center gap-3 rounded-lg px-3 py-2 opacity-60"
-                  >
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground">
-                      ?
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13px]">{inv.email}</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        Davet bekleniyor...
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="rounded-md bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                        {inv.role === "EDITOR" ? "Düzenleyici" : "İzleyici"}
-                      </span>
-                      <button
-                        onClick={() =>
-                          handleCancelInvitation(inv.id, inv.email)
-                        }
-                        title="Daveti iptal et"
-                        className="cursor-pointer rounded-lg p-1 text-destructive/50 transition-colors hover:bg-destructive/10 hover:text-destructive"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-
-                {collaborators.length === 0 && pending.length === 0 && (
-                  <p className="py-6 text-center text-sm text-muted-foreground">
-                    Henüz kimseyle paylaşılmadı.
-                  </p>
-                )}
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                Gönderiliyor...
               </>
+            ) : (
+              "Davet Gönder"
             )}
-          </div>
-        </div>
-      </div>
+          </Button>
+        </form>
 
-      {/* Onay modal'ı */}
+        <div
+          className="max-h-64 overflow-y-auto border-t border-border px-3 py-3"
+          aria-busy={loading}
+        >
+          {list}
+        </div>
+      </Modal>
+
+      {/* Rendered beside the share dialog, not inside it, so its Escape and
+          clicks never reach the dialog underneath. */}
       {confirmAction && (
         <ConfirmModal
           message={confirmAction.message}
-          onConfirm={confirmAction.action}
+          confirmLabel={confirmAction.confirmLabel}
+          onConfirm={handleConfirm}
           onCancel={() => setConfirmAction(null)}
         />
       )}

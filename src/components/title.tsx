@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useCallback } from "react"
 import TextareaAutosize from "react-textarea-autosize"
 import { useDebounce } from "@/hooks/use-debounce"
+import { UNTITLED } from "@/lib/page-title"
 
 interface TitleProps {
   initialTitle: string
@@ -51,8 +52,8 @@ export function Title({ initialTitle, onChange, onInstantChange }: TitleProps) {
         onInstantChange?.(e.target.value)
       }}
       onBlur={flush}
-      placeholder="Adsız"
-      className="w-full resize-none break-words bg-transparent text-4xl font-bold outline-none placeholder:text-foreground/25"
+      placeholder={UNTITLED}
+      className="w-full resize-none break-words bg-transparent text-4xl font-bold outline-none placeholder:text-muted-foreground"
       onKeyDown={(e) => {
         if (e.key === "Enter") {
           e.preventDefault()

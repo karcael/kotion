@@ -26,6 +26,8 @@
   --color-primary-foreground: var(--primary-fg);
   --color-secondary: var(--secondary-c);
   --color-secondary-foreground: var(--secondary-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger-fg);
 }
 
 /* Aydınlık tema */
@@ -35,13 +37,15 @@
   --sidebar-bg: #f7f6f3;
   --sidebar-fg: #37352f;
   --muted-bg: #f5f5f5;
-  --muted-fg: #91918e;
+  --muted-fg: #6f6e69;
   --border-c: #e8e8e3;
-  --input-c: #e8e8e3;
+  --input-c: #918f8a;
   --ring-c: #2383e2;
-  --accent-c: #2383e2;
+  --accent-c: #1a6ec0;
+  --accent-soft: #e7f0fa;
   --accent-fg: #ffffff;
-  --destructive-c: #eb5757;
+  --destructive-c: #c2362b;
+  --danger-fg: #c2362b;
   --destructive-fg: #ffffff;
   --card-bg: #ffffff;
   --card-fg: #37352f;
@@ -58,15 +62,17 @@
   --background: #191919;
   --foreground: #e6e6e5;
   --sidebar-bg: #202020;
-  --sidebar-fg: #9b9a97;
+  --sidebar-fg: #e6e6e5;
   --muted-bg: #2f2f2f;
-  --muted-fg: #9b9a97;
-  --border-c: #2f2f2f;
-  --input-c: #2f2f2f;
+  --muted-fg: #a3a29e;
+  --border-c: #373737;
+  --input-c: #6b6b6b;
   --ring-c: #529cca;
-  --accent-c: #529cca;
-  --accent-fg: #ffffff;
-  --destructive-c: #eb5757;
+  --accent-c: #74b3e8;
+  --accent-soft: #1d3145;
+  --accent-fg: #191919;
+  --destructive-c: #c2362b;
+  --danger-fg: #f08379;
   --destructive-fg: #ffffff;
   --card-bg: #202020;
   --card-fg: #e6e6e5;
@@ -78,14 +84,24 @@
   --secondary-fg: #e6e6e5;
 }
 
-/* Genel stiller */
-* {
-  border-color: var(--border-c);
-}
+/*
+ * Element defaults live in the base layer so that utility classes always win
+ * over them. Outside a layer these rules would override Tailwind's utilities.
+ */
+@layer base {
+  * {
+    border-color: var(--border-c);
+  }
 
-button,
-[role="button"] {
-  cursor: pointer;
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring-c);
+    outline-offset: 2px;
+  }
 }
 
 /* Main content area: container query context for table width */
@@ -109,7 +125,7 @@ body {
 /* Seçim rengi */
 ::selection {
   background: var(--accent-c);
-  color: white;
+  color: var(--accent-fg);
 }
 
 /* Kaydırma çubuğu */
@@ -133,12 +149,6 @@ body {
   background: var(--muted-fg);
 }
 
-/* Odak halkaları */
-:focus-visible {
-  outline: 2px solid var(--accent-c);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
 
 /* Geçiş animasyonları */
 @keyframes fadeIn {
@@ -640,8 +650,12 @@ body {
   margin-bottom: 0;
 }
 
-/* Mobile: stack columns */
+/* Mobile: narrow side gutters and stacked columns */
 @media (max-width: 768px) {
+  .ProseMirror {
+    padding: 0 20px;
+  }
+
   .ProseMirror .columns-layout {
     grid-template-columns: 1fr !important;
     width: auto;

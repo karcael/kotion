@@ -4,6 +4,9 @@ import { useEffect } from "react"
 import { Sidebar } from "@/components/sidebar/sidebar"
 import { SearchCommand } from "@/components/search-command"
 import { ReloginDialog } from "@/components/relogin-dialog"
+import { TopBar } from "@/components/top-bar"
+import { AccountDialog } from "@/components/account-dialog"
+import { cn } from "@/lib/utils"
 import {
   CurrentUserProvider,
   type CurrentUser,
@@ -48,18 +51,29 @@ export function MainLayout({ user, children }: MainLayoutProps) {
     <CurrentUserProvider user={user}>
       {/* While the session is expired the app behind the dialog is inert:
           nothing can be focused, clicked or typed into. */}
-      <div className="flex h-screen" inert={sessionExpired}>
+      <div
+        className="flex h-dvh"
+        inert={sessionExpired}
+        style={{ "--sidebar-w": `${width}px` } as React.CSSProperties}
+      >
         <Sidebar user={user} />
+        {/* The sidebar pushes the page aside on a desktop only; on a phone it
+            is a drawer over the page. */}
         <main
-          className={`main-content flex-1 overflow-x-hidden overflow-y-auto ${
-            isResizing ? "" : "transition-[margin-left] duration-200"
-          }`}
-          style={{ marginLeft: isOpen ? `${width}px` : 0 }}
+          className={cn(
+            "main-content flex min-w-0 flex-1 flex-col",
+            !isResizing && "transition-[margin-left] duration-200",
+            isOpen && "md:ml-[var(--sidebar-w)]"
+          )}
         >
+          <TopBar />
+          <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+            {children}
+          </div>
           <SearchCommand />
-          {children}
         </main>
       </div>
+      <AccountDialog />
       <ReloginDialog />
     </CurrentUserProvider>
   )

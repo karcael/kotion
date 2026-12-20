@@ -1,22 +1,24 @@
 // Page templates with Tiptap JSON content
 
-export type TemplateCategory = "is" | "kisisel" | "planlama" | "egitim" | "yaratici"
+export type TemplateCategory = "work" | "personal" | "planning" | "education" | "creative"
 
 export interface Template {
   id: string
   name: string
   description: string
+  // `lucide:<Name>:<colour>`, rendered by PageIcon. The name must be a key of
+  // the `icons` map exported by lucide-react; aliases are not in that map.
   icon: string
   category: TemplateCategory
   content: object
 }
 
 export const categoryLabels: Record<TemplateCategory, string> = {
-  is: "İş",
-  kisisel: "Kişisel",
-  planlama: "Planlama",
-  egitim: "Eğitim",
-  yaratici: "Yaratıcı",
+  work: "İş",
+  personal: "Kişisel",
+  planning: "Planlama",
+  education: "Eğitim",
+  creative: "Yaratıcılık",
 }
 
 // --- Helpers ---
@@ -106,36 +108,35 @@ const doc = (...nodes: object[]): object => ({
 // --- Templates ---
 
 export const templates: Template[] = [
-  // ═══ İŞ ═══
+  // --- Work ---
   {
     id: "meeting-notes",
     name: "Toplantı Notları",
-    description: "Gündem, katılımcılar ve aksiyon maddeleri.",
-    icon: "📋",
-    category: "is",
+    description: "Gündem, katılımcılar, kararlar ve görevler.",
+    icon: "lucide:ClipboardList:#337EA9",
+    category: "work",
     content: doc(
       h(2, "Toplantı Bilgileri"),
       bullet("Tarih: ", "Katılımcılar: ", "Süre: "),
-      hr(),
       h(2, "Gündem"),
       ordered("Birinci madde", "İkinci madde", "Üçüncü madde"),
-      hr(),
       h(2, "Notlar"),
       emptyP(),
-      hr(),
-      h(2, "Aksiyon Maddeleri"),
-      tasks("Görev 1, Sorumlu: ", "Görev 2, Sorumlu: ", "Görev 3, Sorumlu: "),
+      h(2, "Alınan Kararlar"),
+      bullet("Karar 1", "Karar 2"),
+      h(2, "Görevler ve Sorumlular"),
+      tasks("Görev 1, sorumlu: ", "Görev 2, sorumlu: ", "Görev 3, sorumlu: "),
     ),
   },
   {
     id: "project-plan",
     name: "Proje Planı",
     description: "Hedefler, zaman çizelgesi ve görev takibi.",
-    icon: "🎯",
-    category: "is",
+    icon: "lucide:Target:#337EA9",
+    category: "work",
     content: doc(
       h(2, "Proje Özeti"),
-      p("Projenin kısa bir açıklamasını buraya yazın..."),
+      p("Projenin kısa bir açıklamasını buraya yaz."),
       h(2, "Hedefler"),
       bullet("Hedef 1", "Hedef 2", "Hedef 3"),
       h(2, "Zaman Çizelgesi"),
@@ -144,23 +145,23 @@ export const templates: Template[] = [
         ["Planlama", "", "", "Devam ediyor"],
         ["Geliştirme", "", "", "Beklemede"],
         ["Test", "", "", "Beklemede"],
-        ["Yayınlama", "", "", "Beklemede"],
+        ["Yayına alma", "", "", "Beklemede"],
       ),
       h(2, "Görevler"),
       tasks("Görev 1", "Görev 2", "Görev 3"),
-      h(2, "Riskler ve Çözümler"),
+      h(2, "Riskler ve Önlemler"),
       emptyP(),
     ),
   },
   {
     id: "weekly-report",
     name: "Haftalık Rapor",
-    description: "Tamamlananlar, devam edenler ve gelecek plan.",
-    icon: "📊",
-    category: "is",
+    description: "Tamamlananlar, devam edenler ve gelecek haftanın planı.",
+    icon: "lucide:ChartColumn:#337EA9",
+    category: "work",
     content: doc(
       h(2, "Bu Hafta Tamamlananlar"),
-      tasks("Tamamlanan iş 1", "Tamamlanan iş 2"),
+      bullet("Tamamlanan iş 1", "Tamamlanan iş 2"),
       h(2, "Devam Eden İşler"),
       tasks("Devam eden iş 1", "Devam eden iş 2"),
       h(2, "Engeller / Sorunlar"),
@@ -173,28 +174,28 @@ export const templates: Template[] = [
     id: "retrospective",
     name: "Retrospektif",
     description: "Neler iyi gitti, neler geliştirilebilir.",
-    icon: "🔄",
-    category: "is",
+    icon: "lucide:RefreshCw:#337EA9",
+    category: "work",
     content: doc(
-      h(2, "Ne İyi Gitti?"),
+      h(2, "Neler İyi Gitti?"),
       bullet("Olumlu nokta 1", "Olumlu nokta 2"),
-      h(2, "Ne Geliştirilebilir?"),
+      h(2, "Neler Geliştirilebilir?"),
       bullet("Geliştirme alanı 1", "Geliştirme alanı 2"),
-      h(2, "Denemeler / Yeni Fikirler"),
+      h(2, "Denenecek Yeni Fikirler"),
       bullet("Yeni fikir 1", "Yeni fikir 2"),
-      h(2, "Aksiyon Maddeleri"),
-      tasks("Aksiyon 1", "Aksiyon 2"),
+      h(2, "Yapılacaklar"),
+      tasks("Yapılacak 1", "Yapılacak 2"),
     ),
   },
   {
     id: "product-requirements",
     name: "Ürün Gereksinimleri",
     description: "Problem, çözüm ve gereksinimler.",
-    icon: "📝",
-    category: "is",
+    icon: "lucide:ListChecks:#337EA9",
+    category: "work",
     content: doc(
       h(2, "Özet"),
-      p("Ürün gereksinimlerinin kısa bir özeti..."),
+      p("Ürünün ne olduğunu ve neden yapıldığını birkaç cümleyle özetle."),
       h(2, "Problem Tanımı"),
       emptyP(),
       h(2, "Hedef Kitle"),
@@ -212,19 +213,44 @@ export const templates: Template[] = [
       bullet("Kriter 1", "Kriter 2"),
     ),
   },
+  {
+    id: "swot-analysis",
+    name: "SWOT Analizi",
+    description: "Güçlü ve zayıf yönler, fırsatlar ve tehditler.",
+    icon: "lucide:Grid2x2:#337EA9",
+    category: "work",
+    content: doc(
+      h(2, "Konu"),
+      emptyP(),
+      hr(),
+      columns(
+        2,
+        [h(3, "Güçlü Yönler"), bullet("Güçlü yön 1", "Güçlü yön 2", "Güçlü yön 3")],
+        [h(3, "Zayıf Yönler"), bullet("Zayıf yön 1", "Zayıf yön 2", "Zayıf yön 3")],
+      ),
+      columns(
+        2,
+        [h(3, "Fırsatlar"), bullet("Fırsat 1", "Fırsat 2", "Fırsat 3")],
+        [h(3, "Tehditler"), bullet("Tehdit 1", "Tehdit 2", "Tehdit 3")],
+      ),
+      hr(),
+      h(2, "Değerlendirme"),
+      emptyP(),
+    ),
+  },
 
-  // ═══ KİŞİSEL ═══
+  // --- Personal ---
   {
     id: "daily-journal",
     name: "Günlük",
-    description: "Günlük yansımalar, minnettarlık ve notlar.",
-    icon: "📔",
-    category: "kisisel",
+    description: "Günün değerlendirmesi, minnettar oldukların ve notların.",
+    icon: "lucide:NotebookPen:#448361",
+    category: "personal",
     content: doc(
       h(2, "Bugün Nasıl Hissediyorum?"),
       emptyP(),
-      h(2, "Minnettarlıklar"),
-      bullet("Minnettarlık 1", "Minnettarlık 2", "Minnettarlık 3"),
+      h(2, "Minnettar Olduklarım"),
+      bullet("Minnettar olduğum şey 1", "Minnettar olduğum şey 2", "Minnettar olduğum şey 3"),
       h(2, "Bugünün Notları"),
       emptyP(),
       h(2, "Yarın İçin"),
@@ -234,19 +260,19 @@ export const templates: Template[] = [
   {
     id: "goals",
     name: "Hedefler",
-    description: "Kısa ve uzun vadeli hedefler, aksiyon planı.",
-    icon: "🏆",
-    category: "kisisel",
+    description: "Kısa ve uzun vadeli hedefler, eylem planı.",
+    icon: "lucide:Trophy:#448361",
+    category: "personal",
     content: doc(
       h(2, "Kısa Vadeli Hedefler"),
       tasks("Hedef 1", "Hedef 2", "Hedef 3"),
       h(2, "Uzun Vadeli Hedefler"),
       tasks("Hedef 1", "Hedef 2"),
-      h(2, "Aksiyon Planı"),
+      h(2, "Eylem Planı"),
       table(
-        ["Hedef", "Adım", "Teslim Tarihi"],
+        ["Hedef", "Adım", "Hedef Tarih"],
         ["", "İlk adım", ""],
-        ["", "İlk adım", ""],
+        ["", "İkinci adım", ""],
       ),
     ),
   },
@@ -254,10 +280,10 @@ export const templates: Template[] = [
     id: "habit-tracker",
     name: "Alışkanlık Takibi",
     description: "Haftalık alışkanlık izleme tablosu.",
-    icon: "✅",
-    category: "kisisel",
+    icon: "lucide:CalendarCheck:#448361",
+    category: "personal",
     content: doc(
-      h(2, "Alışkanlık Takibi"),
+      h(2, "Bu Hafta"),
       table(
         ["Alışkanlık", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"],
         ["Egzersiz", "", "", "", "", "", "", ""],
@@ -272,14 +298,14 @@ export const templates: Template[] = [
   {
     id: "reading-list",
     name: "Okuma Listesi",
-    description: "Okuduklarım, okuyacaklarım ve notlar.",
-    icon: "📚",
-    category: "kisisel",
+    description: "Okudukların, okuyacakların ve notların.",
+    icon: "lucide:LibraryBig:#448361",
+    category: "personal",
     content: doc(
       h(2, "Şu An Okuduklarım"),
-      tasks("Kitap adı, Yazar"),
+      tasks("Kitap adı, yazar"),
       h(2, "Okuyacaklarım"),
-      tasks("Kitap adı, Yazar", "Kitap adı, Yazar", "Kitap adı, Yazar"),
+      tasks("Kitap adı, yazar", "Kitap adı, yazar", "Kitap adı, yazar"),
       h(2, "Okuduklarım"),
       table(
         ["Kitap", "Yazar", "Puan", "Notlar"],
@@ -289,17 +315,17 @@ export const templates: Template[] = [
     ),
   },
 
-  // ═══ PLANLAMA ═══
+  // --- Planning ---
   {
     id: "todo-list",
     name: "Yapılacaklar Listesi",
-    description: "Öncelikli görevler ve takip listesi.",
-    icon: "✏️",
-    category: "planlama",
+    description: "Önceliğe göre ayrılmış görev listesi.",
+    icon: "lucide:ListTodo:#D9730D",
+    category: "planning",
     content: doc(
-      h(2, "Öncelikli"),
+      h(2, "Yüksek Öncelik"),
       tasks("Görev 1", "Görev 2"),
-      h(2, "Normal"),
+      h(2, "Orta Öncelik"),
       tasks("Görev 1", "Görev 2", "Görev 3"),
       h(2, "Düşük Öncelik"),
       tasks("Görev 1"),
@@ -309,10 +335,10 @@ export const templates: Template[] = [
     id: "weekly-planner",
     name: "Haftalık Planlayıcı",
     description: "Günlere ayrılmış haftalık program.",
-    icon: "📅",
-    category: "planlama",
+    icon: "lucide:CalendarDays:#D9730D",
+    category: "planning",
     content: doc(
-      h(2, "Haftalık Plan"),
+      h(2, "Program"),
       table(
         ["Gün", "Sabah", "Öğle", "Akşam"],
         ["Pazartesi", "", "", ""],
@@ -331,22 +357,22 @@ export const templates: Template[] = [
     id: "travel-plan",
     name: "Seyahat Planı",
     description: "Gezi programı, bavul listesi ve bütçe.",
-    icon: "✈️",
-    category: "planlama",
+    icon: "lucide:Plane:#D9730D",
+    category: "planning",
     content: doc(
       h(2, "Genel Bilgiler"),
-      bullet("Hedef: ", "Tarihler: ", "Ulaşım: ", "Konaklama: "),
+      bullet("Gidilecek yer: ", "Tarihler: ", "Ulaşım: ", "Konaklama: "),
       h(2, "Gün Gün Program"),
-      ordered("1. Gün: Varış ve yerleşme", "2. Gün: Gezi planı", "3. Gün: Serbest zaman"),
+      bullet("1. Gün: Varış ve yerleşme", "2. Gün: Gezi planı", "3. Gün: Serbest zaman"),
       h(2, "Bavul Listesi"),
-      tasks("Pasaport / Kimlik", "Şarj aleti", "İlaçlar", "Kıyafetler"),
+      tasks("Pasaport / kimlik", "Şarj aleti", "İlaçlar", "Kıyafetler"),
       h(2, "Bütçe"),
       table(
-        ["Kalem", "Tahmini", "Gerçek"],
+        ["Kalem", "Tahmini", "Gerçekleşen"],
         ["Ulaşım", "", ""],
         ["Konaklama", "", ""],
-        ["Yeme-içme", "", ""],
-        ["Aktiviteler", "", ""],
+        ["Yeme içme", "", ""],
+        ["Etkinlikler", "", ""],
         ["Toplam", "", ""],
       ),
     ),
@@ -355,8 +381,8 @@ export const templates: Template[] = [
     id: "budget",
     name: "Bütçe Planı",
     description: "Gelir, gider ve tasarruf takibi.",
-    icon: "💰",
-    category: "planlama",
+    icon: "lucide:Wallet:#D9730D",
+    category: "planning",
     content: doc(
       h(2, "Gelirler"),
       table(
@@ -366,7 +392,7 @@ export const templates: Template[] = [
       ),
       h(2, "Giderler"),
       table(
-        ["Kategori", "Tahmini", "Gerçek"],
+        ["Kategori", "Tahmini", "Gerçekleşen"],
         ["Kira", "", ""],
         ["Faturalar", "", ""],
         ["Market", "", ""],
@@ -375,23 +401,23 @@ export const templates: Template[] = [
         ["Diğer", "", ""],
       ),
       h(2, "Tasarruf Hedefleri"),
-      tasks("Hedef 1, Tutar: ", "Hedef 2, Tutar: "),
+      tasks("Hedef 1, tutar: ", "Hedef 2, tutar: "),
     ),
   },
   {
     id: "event-planning",
     name: "Etkinlik Planı",
     description: "Etkinlik detayları, yapılacaklar ve davetliler.",
-    icon: "🎉",
-    category: "planlama",
+    icon: "lucide:PartyPopper:#D9730D",
+    category: "planning",
     content: doc(
       h(2, "Etkinlik Detayları"),
       bullet("Etkinlik: ", "Tarih: ", "Yer: ", "Bütçe: "),
       h(2, "Yapılacaklar"),
-      tasks("Mekan ayarlama", "Davetiye gönderme", "Menü planlama"),
+      tasks("Mekân ayarlama", "Davetiye gönderme", "Menü planlama"),
       h(2, "Davetli Listesi"),
       table(
-        ["İsim", "İletişim", "Katılım"],
+        ["Ad Soyad", "İletişim", "Katılım"],
         ["Davetli 1", "", "Beklemede"],
         ["Davetli 2", "", "Beklemede"],
         ["Davetli 3", "", "Beklemede"],
@@ -401,17 +427,16 @@ export const templates: Template[] = [
     ),
   },
 
-  // ═══ EĞİTİM ═══
+  // --- Education ---
   {
     id: "study-notes",
     name: "Ders Notları",
     description: "Anahtar kavramlar, notlar ve sorular.",
-    icon: "📖",
-    category: "egitim",
+    icon: "lucide:BookOpen:#9065B0",
+    category: "education",
     content: doc(
       h(2, "Ders Bilgileri"),
       bullet("Ders: ", "Konu: ", "Tarih: "),
-      hr(),
       h(2, "Anahtar Kavramlar"),
       bullet("Kavram 1", "Kavram 2", "Kavram 3"),
       h(2, "Notlar"),
@@ -426,10 +451,12 @@ export const templates: Template[] = [
     id: "research-notes",
     name: "Araştırma Notları",
     description: "Araştırma sorusu, kaynaklar ve bulgular.",
-    icon: "🔍",
-    category: "egitim",
+    icon: "lucide:Microscope:#9065B0",
+    category: "education",
     content: doc(
       h(2, "Araştırma Sorusu"),
+      emptyP(),
+      h(2, "Yöntem"),
       emptyP(),
       h(2, "Kaynaklar"),
       bullet("Kaynak 1", "Kaynak 2"),
@@ -445,15 +472,15 @@ export const templates: Template[] = [
     id: "cornell-notes",
     name: "Cornell Notları",
     description: "İki sütunlu akademik not sistemi.",
-    icon: "🎓",
-    category: "egitim",
+    icon: "lucide:GraduationCap:#9065B0",
+    category: "education",
     content: doc(
       h(2, "Konu"),
       emptyP(),
       hr(),
       columns(
         2,
-        [h(3, "Anahtar Noktalar"), bullet("Soru / ipucu 1", "Soru / ipucu 2", "Soru / ipucu 3")],
+        [h(3, "İpuçları ve Sorular"), bullet("Soru / ipucu 1", "Soru / ipucu 2", "Soru / ipucu 3")],
         [h(3, "Notlar"), emptyP(), emptyP(), emptyP()],
       ),
       hr(),
@@ -462,17 +489,17 @@ export const templates: Template[] = [
     ),
   },
 
-  // ═══ YARATICI ═══
+  // --- Creative ---
   {
     id: "blog-post",
     name: "Blog Yazısı",
-    description: "Giriş, gelişme, sonuç yapısı.",
-    icon: "✍️",
-    category: "yaratici",
+    description: "Giriş, gelişme ve sonuç bölümleri.",
+    icon: "lucide:PenLine:#C14C8A",
+    category: "creative",
     content: doc(
       h(2, "Giriş"),
-      p("Okuyucunun dikkatini çekecek bir giriş paragrafı..."),
-      h(2, "Ana Bölüm"),
+      p("Okuyucunun dikkatini çekecek bir giriş paragrafı yaz."),
+      h(2, "Gelişme"),
       emptyP(),
       h(3, "Alt Başlık 1"),
       emptyP(),
@@ -481,15 +508,15 @@ export const templates: Template[] = [
       h(2, "Sonuç"),
       emptyP(),
       hr(),
-      quote("Yazınızdan akılda kalmasını istediğiniz en önemli mesaj."),
+      quote("Yazından akılda kalmasını istediğin en önemli mesaj."),
     ),
   },
   {
     id: "brainstorm",
     name: "Beyin Fırtınası",
     description: "Fikirler, değerlendirme ve seçim.",
-    icon: "💡",
-    category: "yaratici",
+    icon: "lucide:Lightbulb:#C14C8A",
+    category: "creative",
     content: doc(
       h(2, "Konu / Problem"),
       emptyP(),
@@ -503,31 +530,6 @@ export const templates: Template[] = [
         ["Fikir 3", "", "", ""],
       ),
       h(2, "Sonuç / Karar"),
-      emptyP(),
-    ),
-  },
-  {
-    id: "swot-analysis",
-    name: "SWOT Analizi",
-    description: "Güçlü ve zayıf yönler, fırsatlar ve tehditler.",
-    icon: "📈",
-    category: "yaratici",
-    content: doc(
-      h(2, "Konu"),
-      emptyP(),
-      hr(),
-      columns(
-        2,
-        [h(3, "Güçlü Yönler"), bullet("Güçlü yön 1", "Güçlü yön 2", "Güçlü yön 3")],
-        [h(3, "Zayıf Yönler"), bullet("Zayıf yön 1", "Zayıf yön 2", "Zayıf yön 3")],
-      ),
-      columns(
-        2,
-        [h(3, "Fırsatlar"), bullet("Fırsat 1", "Fırsat 2", "Fırsat 3")],
-        [h(3, "Tehditler"), bullet("Tehdit 1", "Tehdit 2", "Tehdit 3")],
-      ),
-      hr(),
-      h(2, "Değerlendirme"),
       emptyP(),
     ),
   },

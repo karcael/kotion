@@ -1,5 +1,6 @@
 import { generateHTML } from "@tiptap/core"
 import { getEditorExtensions } from "@/components/editor/extensions"
+import { displayTitle } from "@/lib/page-title"
 
 export interface ExportDoc {
   title: string
@@ -59,11 +60,16 @@ export function buildDocumentHTML(doc: ExportDoc, bodyHTML: string): string {
   const cover = doc.coverImage
     ? `<img class="cover" src="${escapeHtml(doc.coverImage)}" alt="" />`
     : ""
+  // Only an emoji icon can be written as text; image and lucide icons are left
+  // out instead of printing their raw value.
   const iconPrefix =
-    doc.icon && !doc.icon.startsWith("/") && !doc.icon.startsWith("http")
+    doc.icon &&
+    !doc.icon.startsWith("/") &&
+    !doc.icon.startsWith("http") &&
+    !doc.icon.startsWith("lucide:")
       ? `${escapeHtml(doc.icon)} `
       : ""
-  const safeTitle = escapeHtml(doc.title || "Adsız")
+  const safeTitle = escapeHtml(displayTitle(doc.title))
   return `<!doctype html>
 <html lang="tr"><head><meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />

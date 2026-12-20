@@ -4,7 +4,7 @@ import { StatusScreen, statusActionClass } from "@/components/status-screen"
 
 export default function NotFound() {
   return (
-    <div className="h-screen">
+    <div className="h-dvh">
       <StatusScreen
         icon={FileQuestion}
         title="Sayfa Bulunamadı"

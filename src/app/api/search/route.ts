@@ -28,7 +28,7 @@ export async function GET(request: Request) {
   try {
     const user = await getSession()
     if (!user) {
-      return NextResponse.json({ error: "Yetkisiz erişim." }, { status: 401 })
+      return NextResponse.json({ error: "Oturum bulunamadı. Lütfen tekrar giriş yap." }, { status: 401 })
     }
 
     const { searchParams } = new URL(request.url)

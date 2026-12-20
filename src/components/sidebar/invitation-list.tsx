@@ -1,5 +1,7 @@
 "use client"
 
+import { Button } from "@/components/ui/button"
+import { displayTitle } from "@/lib/page-title"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Check, X, Mail } from "lucide-react"
@@ -49,7 +51,7 @@ export function InvitationList() {
       })
 
       if (!res.ok) {
-        toast.error("İşlem başarısız.")
+        toast.error("Davet yanıtlanamadı.")
         return
       }
       if (status === "ACCEPTED") {
@@ -60,45 +62,45 @@ export function InvitationList() {
       }
       fetchInvitations()
     } catch {
-      toast.error("İşlem başarısız.")
+      toast.error("Davet yanıtlanamadı.")
     }
   }
 
   if (invitations.length === 0) return null
 
   return (
-    <div className="px-3 py-1">
-      <p className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-accent/70">
-        <Mail className="mr-1 inline h-3 w-3" />
+    <div className="pt-2">
+      <p className="flex items-center gap-1.5 px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-accent">
+        <Mail className="h-3.5 w-3.5" aria-hidden="true" />
         Davetler ({invitations.length})
       </p>
       {invitations.map((inv) => (
-        <div
-          key={inv.id}
-          className="mb-1 rounded-lg bg-accent/5 px-2.5 py-2"
-        >
-          <p className="text-[12px] font-medium truncate flex items-center gap-1.5">
+        <div key={inv.id} className="mb-1 rounded-md bg-accent-soft px-2.5 py-2">
+          <p className="flex items-center gap-1.5 truncate text-[13px] font-medium">
             <PageIcon icon={inv.document.icon} size={14} />
-            <span className="truncate">{inv.document.title}</span>
+            <span className="truncate">{displayTitle(inv.document.title)}</span>
           </p>
-          <p className="text-[11px] text-muted-foreground truncate">
-            {inv.inviter.name} tarafından
+          <p className="truncate text-xs text-muted-foreground">
+            Davet eden: {inv.inviter.name}
           </p>
-          <div className="mt-1.5 flex gap-1.5">
-            <button
+          <div className="mt-2 flex gap-1.5">
+            <Button
+              variant="primary"
+              size="sm"
+              icon={Check}
+              className="flex-1"
               onClick={() => handleRespond(inv.id, "ACCEPTED")}
-              className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-accent/20 py-1 text-[11px] font-semibold text-accent transition-colors hover:bg-accent/30"
             >
-              <Check className="h-3 w-3" />
-              Kabul
-            </button>
-            <button
+              Kabul Et
+            </Button>
+            <Button
+              size="sm"
+              icon={X}
+              className="flex-1"
               onClick={() => handleRespond(inv.id, "DECLINED")}
-              className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-foreground/5 py-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-foreground/10"
             >
-              <X className="h-3 w-3" />
               Reddet
-            </button>
+            </Button>
           </div>
         </div>
       ))}

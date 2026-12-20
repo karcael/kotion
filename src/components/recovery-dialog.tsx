@@ -3,7 +3,8 @@
 import { useState } from "react"
 import { History, Loader2 } from "lucide-react"
 import { formatRelativeTime } from "@/lib/format-relative-time"
-import { DialogFrame } from "@/components/dialog-frame"
+import { Modal } from "@/components/ui/modal"
+import { Button } from "@/components/ui/button"
 
 interface RecoveryDialogProps {
   /**
@@ -47,7 +48,7 @@ export function RecoveryDialog({
   const when = savedAt ? ` (${formatRelativeTime(new Date(savedAt))})` : ""
 
   return (
-    <DialogFrame
+    <Modal
       id="recovery"
       icon={History}
       size="lg"
@@ -63,35 +64,29 @@ export function RecoveryDialog({
       }
     >
       <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-3">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
           onClick={onPostpone}
           disabled={restoring}
-          className="mr-auto rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-foreground/5 disabled:opacity-50"
+          className="-ml-2 mr-auto"
         >
           Sonra Karar Ver
-        </button>
-        <button
-          type="button"
-          onClick={handleRestore}
-          disabled={restoring}
-          className="flex items-center gap-2 rounded-xl border border-border px-3.5 py-2 text-sm font-medium transition-colors hover:bg-foreground/5 disabled:opacity-50"
-        >
+        </Button>
+        <Button onClick={handleRestore} disabled={restoring}>
           {restoring && (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           )}
           Yedeği Geri Yükle
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="primary"
           onClick={onDiscard}
           disabled={restoring}
-          autoFocus
-          className="rounded-xl bg-accent px-3.5 py-2 text-sm font-semibold text-accent-foreground transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-50"
+          data-autofocus=""
         >
           Güncel Sayfayı Koru
-        </button>
+        </Button>
       </div>
-    </DialogFrame>
+    </Modal>
   )
 }

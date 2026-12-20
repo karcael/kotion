@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   try {
     const user = await getSession()
     if (!user) {
-      return NextResponse.json({ error: "Yetkisiz erişim." }, { status: 401 })
+      return NextResponse.json({ error: "Oturum bulunamadı. Lütfen tekrar giriş yap." }, { status: 401 })
     }
 
     const body = await request.json().catch(() => null)
@@ -70,7 +70,7 @@ export async function POST(request: Request) {
     if (existing) {
       if (existing.status === "ACCEPTED") {
         return NextResponse.json(
-          { error: "Bu kişi zaten işbirlikçi." },
+          { error: "Bu kişinin sayfaya zaten erişimi var." },
           { status: 409 }
         )
       }
@@ -107,7 +107,7 @@ export async function GET() {
   try {
     const user = await getSession()
     if (!user) {
-      return NextResponse.json({ error: "Yetkisiz erişim." }, { status: 401 })
+      return NextResponse.json({ error: "Oturum bulunamadı. Lütfen tekrar giriş yap." }, { status: 401 })
     }
 
     const invitations = await prisma.invitation.findMany({
@@ -126,7 +126,7 @@ export async function GET() {
   } catch (error) {
     console.error("List invitations error:", error)
     return NextResponse.json(
-      { error: "Davetler alınırken bir hata oluştu." },
+      { error: "Davetler yüklenirken bir hata oluştu." },
       { status: 500 }
     )
   }

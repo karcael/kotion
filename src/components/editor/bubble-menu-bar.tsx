@@ -21,7 +21,7 @@ export function BubbleMenuBar({ editor }: BubbleMenuBarProps) {
       editor.chain().focus().unsetLink().run()
       return
     }
-    const url = window.prompt("URL:")
+    const url = window.prompt("Bağlantı adresi")
     if (url) {
       editor.chain().focus().setLink({ href: url }).run()
     }
@@ -62,7 +62,7 @@ export function BubbleMenuBar({ editor }: BubbleMenuBarProps) {
       icon: Highlighter,
       action: () => editor.chain().focus().toggleHighlight().run(),
       active: editor.isActive("highlight"),
-      title: "Vurgula",
+      title: "Vurgu",
     },
     {
       icon: Link,

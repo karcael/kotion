@@ -24,40 +24,49 @@ export function Banner({ documentId, onRestore }: BannerProps) {
         method: "DELETE",
       })
       if (!res.ok) {
-        toast.error("Silme başarısız.")
+        toast.error("Sayfa silinemedi.")
         return
       }
       toast.success("Sayfa kalıcı olarak silindi.")
       refresh()
       router.push("/documents")
     } catch {
-      toast.error("Silme başarısız.")
+      toast.error("Sayfa silinemedi.")
     }
   }
 
   return (
-    <div className="flex w-full items-center justify-center gap-3 bg-destructive/90 px-4 py-2.5 text-sm text-destructive-foreground backdrop-blur-sm">
-      <AlertTriangle className="h-4 w-4" />
-      <p className="font-medium">Bu sayfa çöp kutusunda.</p>
-      <button
-        onClick={onRestore}
-        className="ml-2 inline-flex items-center gap-1.5 rounded-lg bg-white/20 px-3 py-1 text-xs font-medium transition-colors hover:bg-white/30"
-      >
-        <Undo className="h-3 w-3" />
-        Geri Yükle
-      </button>
-      <button
-        onClick={() => setConfirming(true)}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1 text-xs font-medium transition-colors hover:bg-white/20"
-      >
-        <Trash2 className="h-3 w-3" />
-        Kalıcı Sil
-      </button>
+    <div
+      role="status"
+      className="flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-2 bg-destructive px-4 py-2 text-sm text-destructive-foreground"
+    >
+      <p className="flex items-center gap-2 font-medium">
+        <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+        Bu sayfa çöp kutusunda.
+      </p>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={onRestore}
+          className="inline-flex h-8 items-center gap-1.5 rounded-md bg-white/20 px-3 text-[13px] font-medium transition-colors hover:bg-white/30 pointer-coarse:h-10"
+        >
+          <Undo className="h-3.5 w-3.5" aria-hidden="true" />
+          Geri Yükle
+        </button>
+        <button
+          type="button"
+          onClick={() => setConfirming(true)}
+          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-white/40 px-3 text-[13px] font-medium transition-colors hover:bg-white/15 pointer-coarse:h-10"
+        >
+          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+          Kalıcı Olarak Sil
+        </button>
+      </div>
 
       {confirming && (
         <ConfirmModal
-          message="Bu sayfayı kalıcı olarak silmek istediğinize emin misiniz? Bu işlem geri alınamaz."
-          confirmLabel="Kalıcı Sil"
+          message="Bu sayfayı kalıcı olarak silmek istediğine emin misin? Bu işlem geri alınamaz."
+          confirmLabel="Kalıcı Olarak Sil"
           onConfirm={handleDelete}
           onCancel={() => setConfirming(false)}
         />

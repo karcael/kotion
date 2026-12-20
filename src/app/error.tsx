@@ -17,7 +17,7 @@ export default function ErrorPage({
   }, [error])
 
   return (
-    <div className="h-screen">
+    <div className="h-dvh">
       <StatusScreen
         icon={TriangleAlert}
         title="Bir Şeyler Ters Gitti"

@@ -13,7 +13,7 @@ export async function GET(request: Request, { params }: RouteParams) {
   try {
     const user = await getSession()
     if (!user) {
-      return NextResponse.json({ error: "Yetkisiz erişim." }, { status: 401 })
+      return NextResponse.json({ error: "Oturum bulunamadı. Lütfen tekrar giriş yap." }, { status: 401 })
     }
 
     const { documentId } = await params

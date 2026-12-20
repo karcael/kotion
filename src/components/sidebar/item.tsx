@@ -1,67 +1,63 @@
 "use client"
 
-import {
-  ChevronRight,
-  MoreHorizontal,
-  Plus,
-  Star,
-  Trash2,
-  type LucideIcon,
-} from "lucide-react"
+import Link from "next/link"
+import { ChevronRight, MoreHorizontal, Plus, Star, Trash2 } from "lucide-react"
 import { useParams, useRouter } from "next/navigation"
-import { useState, useRef, useEffect } from "react"
+import { useState } from "react"
 import { toast } from "sonner"
+import { cn } from "@/lib/utils"
 import { useSidebar } from "@/stores/use-sidebar"
 import { PageIcon } from "@/components/page-icon"
+import { IconButton } from "@/components/ui/button"
+import { Menu, MenuItem, MenuSeparator } from "@/components/ui/menu"
 
 interface ItemProps {
   id: string
   label: string
-  icon?: string
-  documentIcon?: LucideIcon
+  icon?: string | null
   active?: boolean
   level?: number
   hasChildren?: boolean
   expanded?: boolean
   onExpand?: () => void
-  onClick?: () => void
   onCreate?: () => void
   isFavorite?: boolean
+  /** Shows the page menu and the add sub-page button. */
+  actions?: boolean
+  /** Small text at the end of the row, such as the owner of a shared page. */
+  detail?: string
 }
 
+async function errorMessage(res: Response, fallback: string) {
+  const body = await res.json().catch(() => null)
+  return typeof body?.error === "string" ? body.error : fallback
+}
+
+/**
+ * One page in the sidebar tree: an expander, a real link to the page and,
+ * next to it, the page's actions.
+ */
 export function Item({
   id,
   label,
   icon,
-  documentIcon: DocumentIcon,
   active,
   level = 0,
   hasChildren,
   expanded,
   onExpand,
-  onClick,
   onCreate,
   isFavorite,
+  actions = true,
+  detail,
 }: ItemProps) {
   const router = useRouter()
   const params = useParams()
-  const { refresh } = useSidebar()
-  const [showMenu, setShowMenu] = useState(false)
-  const menuRef = useRef<HTMLDivElement>(null)
+  const refresh = useSidebar((s) => s.refresh)
+  const [menuOpen, setMenuOpen] = useState(false)
 
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setShowMenu(false)
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside)
-    return () => document.removeEventListener("mousedown", handleClickOutside)
-  }, [])
-
-  const handleArchive = async (e: React.MouseEvent) => {
-    e.stopPropagation()
-    setShowMenu(false)
+  const handleArchive = async () => {
+    const fallback = "Sayfa çöp kutusuna taşınamadı."
     try {
       const res = await fetch(`/api/documents/${id}`, {
         method: "PATCH",
@@ -69,23 +65,20 @@ export function Item({
         body: JSON.stringify({ isArchived: true }),
       })
       if (!res.ok) {
-        toast.error("Sayfa çöp kutusuna taşınamadı.")
+        toast.error(await errorMessage(res, fallback))
         return
       }
       refresh()
-      // Yalnızca arşivlenen sayfa o an açıksa karşılama ekranına dön.
-      if (params?.documentId === id) {
-        router.push("/documents")
-      }
+      // Leave the page only when the trashed page is the one that is open.
+      if (params?.documentId === id) router.push("/documents")
     } catch (error) {
       console.error("Failed to archive:", error)
-      toast.error("Sayfa çöp kutusuna taşınamadı.")
+      toast.error(fallback)
     }
   }
 
-  const handleToggleFavorite = async (e: React.MouseEvent) => {
-    e.stopPropagation()
-    setShowMenu(false)
+  const handleToggleFavorite = async () => {
+    const fallback = "Favoriler güncellenemedi."
     try {
       const res = await fetch(`/api/documents/${id}`, {
         method: "PATCH",
@@ -93,119 +86,101 @@ export function Item({
         body: JSON.stringify({ isFavorite: !isFavorite }),
       })
       if (!res.ok) {
-        toast.error("İşlem başarısız.")
+        toast.error(await errorMessage(res, fallback))
         return
       }
       refresh()
     } catch (error) {
       console.error("Failed to toggle favorite:", error)
-      toast.error("İşlem başarısız.")
+      toast.error(fallback)
     }
   }
 
   return (
     <div
-      onClick={onClick}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => e.key === "Enter" && onClick?.()}
-      style={{ paddingLeft: `${8 + level * 14}px` }}
-      className={`
-        group relative flex w-full items-center rounded-lg py-[5px] pr-1.5 text-[13px] transition-colors
-        ${
-          active
-            ? "bg-foreground/[0.06] font-medium text-foreground"
-            : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground"
-        }
-      `}
+      style={{ paddingLeft: `${4 + level * 14}px` }}
+      className={cn(
+        "group relative flex min-h-[30px] items-center rounded-md pr-1 text-sm transition-colors pointer-coarse:min-h-11",
+        active
+          ? "bg-foreground/[0.07] font-semibold text-foreground"
+          : "text-sidebar-foreground hover:bg-foreground/[0.05]"
+      )}
     >
-      <div className="relative mr-1.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center">
-        <span
-          className={`flex items-center justify-center transition-opacity ${
-            hasChildren ? "group-hover:opacity-0" : ""
-          }`}
-        >
-          {icon ? (
-            <PageIcon icon={icon} size={16} />
-          ) : DocumentIcon ? (
-            <DocumentIcon className="h-[15px] w-[15px] opacity-60" />
-          ) : null}
-        </span>
-        {hasChildren && (
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={(e) => {
-              e.stopPropagation()
-              onExpand?.()
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.stopPropagation()
-                onExpand?.()
-              }
-            }}
-            className="absolute inset-0 flex items-center justify-center rounded-md opacity-0 transition-all hover:bg-foreground/10 group-hover:opacity-100"
-          >
-            <ChevronRight
-              className={`h-3.5 w-3.5 transition-transform duration-150 ${
-                expanded ? "rotate-90" : ""
-              }`}
-            />
-          </div>
-        )}
-      </div>
-
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-
-      <div className="ml-1 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
-        <div className="relative" ref={menuRef}>
-          <button
-            onClick={(e) => {
-              e.stopPropagation()
-              setShowMenu(!showMenu)
-            }}
-            aria-label="Sayfa menüsü"
-            className="rounded-md p-1 transition-colors hover:bg-foreground/10"
-          >
-            <MoreHorizontal className="h-3.5 w-3.5" />
-          </button>
-
-          {showMenu && (
-            <div className="animate-scale-in absolute right-0 top-full z-50 mt-1 w-52 overflow-hidden rounded-xl border border-border/80 bg-popover p-1 shadow-xl">
-              <button
-                onClick={handleToggleFavorite}
-                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition-colors hover:bg-foreground/5"
-              >
-                <Star
-                  className={`h-4 w-4 ${
-                    isFavorite ? "fill-yellow-400 text-yellow-400" : ""
-                  }`}
-                />
-                {isFavorite ? "Favorilerden Kaldır" : "Favorilere Ekle"}
-              </button>
-              <button
-                onClick={handleArchive}
-                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-destructive transition-colors hover:bg-destructive/10"
-              >
-                <Trash2 className="h-4 w-4" />
-                Çöp Kutusuna Taşı
-              </button>
-            </div>
-          )}
-        </div>
-
+      {hasChildren ? (
         <button
-          onClick={(e) => {
-            e.stopPropagation()
-            onCreate?.()
-          }}
-          aria-label="Alt sayfa ekle"
-          className="rounded-md p-1 transition-colors hover:bg-foreground/10"
+          type="button"
+          aria-label={expanded ? "Alt Sayfaları Gizle" : "Alt Sayfaları Göster"}
+          aria-expanded={expanded ?? false}
+          onClick={onExpand}
+          className="flex h-6 w-5 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground pointer-coarse:h-11 pointer-coarse:w-8"
         >
-          <Plus className="h-3.5 w-3.5" />
+          <ChevronRight
+            className={cn(
+              "h-3.5 w-3.5 transition-transform duration-150",
+              expanded && "rotate-90"
+            )}
+            aria-hidden="true"
+          />
         </button>
-      </div>
+      ) : (
+        <span className="w-5 shrink-0 pointer-coarse:w-8" aria-hidden="true" />
+      )}
+
+      <Link
+        href={`/documents/${id}`}
+        draggable={false}
+        aria-current={active ? "page" : undefined}
+        className="flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-md pl-1 -outline-offset-2"
+      >
+        <PageIcon icon={icon ?? null} size={16} className="shrink-0" />
+        <span className="truncate">{label}</span>
+      </Link>
+
+      {detail && (
+        <span className="ml-2 max-w-[40%] shrink-0 truncate text-xs font-normal text-muted-foreground">
+          {detail}
+        </span>
+      )}
+
+      {actions && (
+        <div
+          className={cn(
+            "ml-1 flex shrink-0 items-center opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100",
+            menuOpen && "opacity-100"
+          )}
+        >
+          <Menu
+            label="Sayfa Menüsü"
+            onOpenChange={setMenuOpen}
+            trigger={(props) => (
+              <IconButton
+                {...props}
+                label="Sayfa Menüsü"
+                icon={MoreHorizontal}
+                size="xs"
+              />
+            )}
+          >
+            <MenuItem
+              icon={Star}
+              iconClassName={isFavorite ? "fill-yellow-400 text-yellow-400" : undefined}
+              onSelect={handleToggleFavorite}
+            >
+              {isFavorite ? "Favorilerden Kaldır" : "Favorilere Ekle"}
+            </MenuItem>
+            <MenuSeparator />
+            <MenuItem icon={Trash2} tone="danger" onSelect={handleArchive}>
+              Çöp Kutusuna Taşı
+            </MenuItem>
+          </Menu>
+          <IconButton
+            label="Alt Sayfa Ekle"
+            icon={Plus}
+            size="xs"
+            onClick={onCreate}
+          />
+        </div>
+      )}
     </div>
   )
 }

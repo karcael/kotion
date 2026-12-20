@@ -43,7 +43,7 @@ export function getEditorExtensions(opts: ExtensionOptions = {}): Extensions {
       placeholder: ({ node }) =>
         node.type.name === "heading"
           ? `Başlık ${node.attrs.level}`
-          : "Yazmaya başlayın veya '/' tuşuna basın...",
+          : 'Yazmaya başla veya komutlar için "/" tuşuna bas...',
     }),
     TaskList,
     TaskItem.configure({ nested: true }),

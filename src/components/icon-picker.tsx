@@ -1,279 +1,280 @@
 "use client"
 
-import { useEffect, useRef, useState, useMemo, createElement } from "react"
+import { createElement, useEffect, useMemo, useRef, useState } from "react"
 import { icons } from "lucide-react"
+import { cn } from "@/lib/utils"
+import { EMOJI_CATEGORIES } from "@/lib/emoji-data"
+import { FAVORITE_ICONS, searchIconNames } from "@/lib/icon-search"
+import { foldForSearch } from "@/lib/text-fold"
+import { Modal } from "@/components/ui/modal"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { ICON_COLORS, categorizeIcons } from "./page-icon"
-
-// Genişletilmiş emoji seti
-const EMOJI_CATEGORIES: Record<string, string[]> = {
-  "Sık Kullanılan": [
-    "📝", "📄", "📋", "📌", "📎", "🔖", "💡", "⭐", "🎯", "🚀",
-    "💻", "🖥️", "📊", "📈", "📉", "🗂️", "📁", "📂", "🏠", "🏢",
-    "✅", "❌", "⚡", "🔥", "💎", "🎨", "🛠️", "📦", "🔗", "💬",
-  ],
-  "Yüzler": [
-    "😀", "😃", "😄", "😁", "😆", "😅", "🤣", "😂", "🙂", "😊",
-    "😇", "🥰", "😍", "🤩", "😘", "😗", "😚", "😙", "🥲", "😋",
-    "😛", "😜", "🤪", "😝", "🤑", "🤗", "🤭", "🫢", "🤫", "🤔",
-    "🫡", "🤐", "🤨", "😐", "😑", "😶", "😏", "😒", "🙄", "😬",
-    "😌", "😔", "😪", "🤤", "😴", "😷", "🤒", "🤕", "🤢", "🤮",
-    "🥵", "🥶", "🥴", "😵", "🤯", "🤠", "🥳", "🥸", "😎", "🤓",
-    "😕", "😟", "🙁", "😮", "😯", "😲", "😳", "🥺", "🥹", "😦",
-    "😨", "😰", "😥", "😢", "😭", "😱", "😖", "😣", "😞", "😓",
-    "😩", "😫", "🥱", "😤", "😡", "😠", "🤬", "😈", "👿", "💀",
-    "💩", "🤡", "👹", "👻", "👽", "👾", "🤖", "🎃", "😺", "😸",
-  ],
-  "El Hareketleri": [
-    "👋", "🤚", "🖐️", "✋", "🖖", "🫱", "🫲", "🫳", "🫴", "👌",
-    "🤌", "🤏", "✌️", "🤞", "🫰", "🤟", "🤘", "🤙", "👈", "👉",
-    "👆", "🖕", "👇", "☝️", "🫵", "👍", "👎", "✊", "👊", "🤛",
-    "🤜", "👏", "🙌", "🫶", "👐", "🤲", "🤝", "🙏", "✍️", "💪",
-  ],
-  "Hayvanlar": [
-    "🐶", "🐱", "🐭", "🐹", "🐰", "🦊", "🐻", "🐼", "🐨", "🐯",
-    "🦁", "🐮", "🐷", "🐸", "🐵", "🙈", "🙉", "🙊", "🐒", "🐔",
-    "🐧", "🐦", "🐤", "🦆", "🦅", "🦉", "🦇", "🐺", "🐗", "🐴",
-    "🦄", "🐝", "🦋", "🐌", "🐞", "🐜", "🐢", "🐍", "🦎", "🦖",
-    "🐙", "🦑", "🦐", "🦞", "🦀", "🐡", "🐠", "🐟", "🐬", "🐳",
-    "🐋", "🦈", "🐊", "🐅", "🐆", "🦓", "🦍", "🦧", "🐘", "🦛",
-  ],
-  "Doğa": [
-    "🌸", "🌺", "🌻", "🌹", "🌷", "🌱", "🌿", "☘️", "🍀", "🌳",
-    "🌲", "🌴", "🌵", "🎋", "🪴", "🍁", "🍂", "🍃", "⛰️", "🏔️",
-    "🌊", "🔥", "⚡", "☀️", "🌙", "⭐", "🌈", "🌍", "🌏", "🌎",
-  ],
-  "Yiyecek": [
-    "🍎", "🍐", "🍊", "🍋", "🍌", "🍉", "🍇", "🍓", "🫐", "🍒",
-    "🍑", "🥭", "🍍", "🥥", "🥝", "🍅", "🥑", "🥦", "🥬", "🌽",
-    "🥕", "🍞", "🥐", "🧇", "🥞", "🧀", "🍳", "🥩", "🍗", "🍖",
-    "🌭", "🍔", "🍟", "🍕", "🌮", "🌯", "🥗", "🍝", "🍜", "🍲",
-    "🍛", "🍣", "🍱", "🥟", "🍤", "🍩", "🍪", "🎂", "🍰", "🧁",
-    "🍫", "🍬", "🍭", "🍿", "☕", "🍵", "🍶", "🍺", "🍻", "🥂",
-  ],
-  "Aktiviteler": [
-    "⚽", "🏀", "🏈", "⚾", "🎾", "🏐", "🏉", "🎱", "🏓", "🏸",
-    "🥊", "🥋", "🎿", "⛷️", "🏂", "🏋️", "🤸", "🎮", "🕹️", "🎲",
-    "🧩", "🎰", "🎳", "🎯", "🎪", "🎭", "🎨", "🎼", "🎵", "🎶",
-    "🎤", "🎧", "🎷", "🎸", "🎹", "🥁", "🎺", "🎻", "🪘", "🪗",
-  ],
-  "Seyahat": [
-    "🚗", "🚕", "🚙", "🚌", "🏎️", "🚓", "🚑", "🚒", "🛻", "🚚",
-    "🏍️", "🛵", "🚲", "🛴", "✈️", "🚀", "🛸", "🚂", "🚆", "🚇",
-    "⛵", "🚢", "🏗️", "🏠", "🏡", "🏢", "🏣", "🏥", "🏦", "🏨",
-    "🏪", "🏫", "🏬", "🏭", "🏯", "🏰", "🗼", "🗽", "⛪", "🕌",
-    "🗻", "🏕", "🌅", "🏖️", "🏝️", "🎆", "🎇", "🎑", "🌠", "🎡",
-  ],
-  "Nesneler": [
-    "⌚", "📱", "💻", "⌨️", "🖥️", "🖨️", "💾", "💿", "📷", "📹",
-    "🔍", "💡", "🔦", "📔", "📕", "📖", "📗", "📘", "📙", "📚",
-    "📓", "📒", "📃", "📜", "📄", "📰", "📑", "🔖", "💰", "💴",
-    "💵", "💶", "💷", "💸", "💳", "✉️", "📧", "📨", "📩", "📤",
-    "📥", "📦", "📫", "📮", "✏️", "🖋️", "🖊️", "🖌️", "🖍️", "📝",
-    "📁", "📂", "🗂️", "📅", "📆", "📇", "📈", "📉", "📊", "📋",
-    "📌", "📍", "📎", "🖇️", "📏", "📐", "✂️", "🗑️", "🔒", "🔓",
-    "🔑", "🗝️", "🔨", "🛠️", "⚙️", "🔧", "🔩", "🔗", "⛓️", "🧰",
-  ],
-  "Semboller": [
-    "❤️", "🧡", "💛", "💚", "💙", "💜", "🖤", "🤍", "🤎", "💔",
-    "💕", "💞", "💓", "💗", "💖", "💘", "💝", "💟", "☮️", "✝️",
-    "💯", "✅", "☑️", "✔️", "❌", "❎", "➕", "➖", "➗", "✖️",
-    "♾️", "‼️", "⁉️", "❓", "❔", "❕", "❗", "🔴", "🟠", "🟡",
-    "🟢", "🔵", "🟣", "🟤", "⚫", "⚪", "🟥", "🟧", "🟨", "🟩",
-    "🟦", "🟪", "🟫", "⬛", "⬜", "◼️", "◻️", "🏁", "🚩", "🏳️‍🌈",
-  ],
-  "Bayraklar": [
-    "🇹🇷", "🇺🇸", "🇬🇧", "🇩🇪", "🇫🇷", "🇪🇸", "🇮🇹", "🇯🇵", "🇰🇷", "🇨🇳",
-    "🇷🇺", "🇧🇷", "🇦🇺", "🇨🇦", "🇮🇳", "🇲🇽", "🇦🇷", "🇸🇦", "🇦🇪", "🇳🇱",
-  ],
-}
 
 interface IconPickerProps {
   onSelect: (icon: string) => void
   onClose: () => void
 }
 
+type Tab = "icons" | "emoji"
+
+const ALL = "all"
+// Categories drawn at first and added each time the list end scrolls into view.
+const CATEGORY_BATCH = 3
+// Upper bound for one search result, so a broad query stays responsive.
+const MAX_RESULTS = 400
+
+const chipClass = (active: boolean) =>
+  cn(
+    "h-7 shrink-0 rounded-full border px-2.5 text-[13px] transition-colors pointer-coarse:h-9",
+    active
+      ? "border-foreground bg-foreground text-background"
+      : "border-input text-foreground hover:bg-foreground/[0.06]"
+  )
+
+const headingClass =
+  "pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+
+const cellClass =
+  "flex aspect-square items-center justify-center rounded-md transition-colors hover:bg-foreground/[0.07] pointer-coarse:min-h-10"
+
+/**
+ * Chooses a page icon: an icon from the icon set (in a colour) or an emoji.
+ * Icons open on a short list of favourites, followed by every icon grouped by
+ * category; the search understands Turkish words.
+ */
 export function IconPicker({ onSelect, onClose }: IconPickerProps) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [tab, setTab] = useState<"emoji" | "icons">("emoji")
+  const [tab, setTab] = useState<Tab>("icons")
   const [search, setSearch] = useState("")
-  const [selectedColor, setSelectedColor] = useState(ICON_COLORS[5].value)
+  const [color, setColor] = useState(ICON_COLORS[5].value)
+  const [category, setCategory] = useState(ALL)
+  const [shown, setShown] = useState(CATEGORY_BATCH)
+  const sentinelRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
 
-  const lucideCategories = useMemo(() => categorizeIcons(), [])
+  const categories = useMemo(() => categorizeIcons(), [])
+  const categoryNames = useMemo(() => Object.keys(categories), [categories])
+  const allNames = useMemo(() => Object.keys(icons), [])
+  const query = search.trim()
 
+  const results = useMemo(
+    () => (query ? searchIconNames(query, allNames).slice(0, MAX_RESULTS) : []),
+    [query, allNames]
+  )
+
+  const visibleCategories =
+    category === ALL ? categoryNames.slice(0, shown) : [category]
+
+  // Draw further categories as the end of the list comes into view.
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose()
-    }
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
-    }
-    document.addEventListener("mousedown", handleClickOutside)
-    document.addEventListener("keydown", handleEsc)
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside)
-      document.removeEventListener("keydown", handleEsc)
-    }
-  }, [onClose])
+    const sentinel = sentinelRef.current
+    const root = listRef.current
+    if (!sentinel || !root) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShown((n) => Math.min(n + CATEGORY_BATCH, categoryNames.length))
+        }
+      },
+      { root, rootMargin: "200px" }
+    )
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  }, [categoryNames.length, tab, query, category, shown])
 
-  // Lucide ikon arama filtresi
-  const filteredLucide = useMemo(() => {
-    if (!search.trim()) return lucideCategories
-    const q = search.toLowerCase()
-    const result: Record<string, string[]> = {}
-    for (const [cat, names] of Object.entries(lucideCategories)) {
-      const filtered = names.filter(
-        (n) => n.toLowerCase().includes(q) || cat.toLowerCase().includes(q)
-      )
-      if (filtered.length > 0) result[cat] = filtered
-    }
-    return result
-  }, [search, lucideCategories])
-
-  const renderLucideIcon = (name: string, size: number, color: string) => {
-    const Comp = icons[name as keyof typeof icons]
-    if (!Comp) return null
-    return createElement(Comp as any, { size, color, strokeWidth: 2 })
+  const switchTab = (next: Tab) => {
+    setTab(next)
+    setSearch("")
+    listRef.current?.scrollTo({ top: 0 })
   }
 
+  const iconButton = (name: string) => {
+    const Comp = icons[name as keyof typeof icons]
+    if (!Comp) return null
+    return (
+      <button
+        key={name}
+        type="button"
+        title={name}
+        aria-label={name}
+        onClick={() => onSelect(`lucide:${name}:${color}`)}
+        className={cellClass}
+      >
+        {createElement(Comp, { size: 18, color, strokeWidth: 2, "aria-hidden": true })}
+      </button>
+    )
+  }
+
+  const iconGrid = (names: string[]) => (
+    <div className="grid grid-cols-8 gap-0.5 sm:grid-cols-10">{names.map(iconButton)}</div>
+  )
+
+  const foldedQuery = foldForSearch(query)
+  const emojiCategories = Object.entries(EMOJI_CATEGORIES).filter(
+    ([name]) => !query || foldForSearch(name).includes(foldedQuery)
+  )
+
   return (
-    <div
-      ref={ref}
-      className="animate-scale-in absolute left-0 top-full z-50 mt-2 w-[360px] overflow-hidden rounded-2xl border border-border/50 bg-popover shadow-2xl"
-    >
-      {/* Sekmeler */}
-      <div className="flex border-b border-border/60">
-        <button
-          onClick={() => { setTab("emoji"); setSearch("") }}
-          className={`flex-1 cursor-pointer px-4 py-2.5 text-[13px] font-medium transition-colors ${
-            tab === "emoji"
-              ? "border-b-2 border-accent text-accent"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          😀 Emoji
-        </button>
-        <button
-          onClick={() => { setTab("icons"); setSearch("") }}
-          className={`flex-1 cursor-pointer px-4 py-2.5 text-[13px] font-medium transition-colors ${
-            tab === "icons"
-              ? "border-b-2 border-accent text-accent"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          ✦ İkonlar
-          <span className="ml-1 text-[10px] text-muted-foreground/50">1700+</span>
-        </button>
+    <Modal id="icon-picker" title="İkon Seç" size="lg" flush onClose={onClose}>
+      <div role="tablist" aria-label="İkon Türü" className="flex gap-5 border-b border-border px-6">
+        {(
+          [
+            ["icons", "İkonlar"],
+            ["emoji", "Emoji"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => switchTab(id)}
+            className={cn(
+              "-mb-px h-10 border-b-2 text-sm font-medium transition-colors",
+              tab === id
+                ? "border-foreground text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            )}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
-      {/* Arama */}
-      <div className="p-3 pb-2">
-        <input
-          type="text"
+      <div className="flex flex-col gap-3 px-6 pt-4">
+        <Input
+          type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder={tab === "emoji" ? "Kategori ara (örn. yüz, hayvan)..." : "İkon ara (örn. home, star, lock)..."}
-          className="w-full rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none transition-all placeholder:text-muted-foreground/50 focus:border-accent focus:ring-2 focus:ring-accent/20"
-          autoFocus
+          aria-label={tab === "icons" ? "İkon Ara" : "Emoji Kategorisi Ara"}
+          placeholder={
+            tab === "icons" ? "İkon ara: takvim, kitap, hedef..." : "Kategori ara: yüzler, doğa..."
+          }
+          data-autofocus=""
         />
+
+        {tab === "icons" && (
+          <div role="group" aria-label="Renk" className="flex flex-wrap items-center gap-2">
+            <span className="text-[13px] text-muted-foreground">Renk</span>
+            {ICON_COLORS.map((c) => (
+              <button
+                key={c.value}
+                type="button"
+                title={c.name}
+                aria-label={c.name}
+                aria-pressed={color === c.value}
+                onClick={() => setColor(c.value)}
+                className={cn(
+                  "h-5 w-5 rounded-full transition-transform pointer-coarse:h-7 pointer-coarse:w-7",
+                  color === c.value
+                    ? "scale-110 ring-2 ring-foreground ring-offset-2 ring-offset-popover"
+                    : "hover:scale-110"
+                )}
+                style={{ backgroundColor: c.value }}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Renk seçici (ikonlar sekmesi) */}
-      {tab === "icons" && (
-        <div className="flex items-center gap-1.5 px-3 pb-2">
-          <span className="mr-1 text-[10px] text-muted-foreground/60">Renk:</span>
-          {ICON_COLORS.map((color) => (
-            <button
-              key={color.value}
-              onClick={() => setSelectedColor(color.value)}
-              title={color.name}
-              className={`h-5 w-5 cursor-pointer rounded-full transition-all ${
-                selectedColor === color.value
-                  ? "ring-2 ring-offset-2 ring-offset-popover scale-110"
-                  : "hover:scale-110"
-              }`}
-              style={{
-                backgroundColor: color.value,
-                outlineColor: selectedColor === color.value ? color.value : undefined,
-              }}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* İçerik */}
-      <div className="max-h-72 overflow-y-auto px-3 pb-2">
-        {tab === "emoji" && (
+      <div ref={listRef} className="mt-2 h-80 overflow-y-auto px-6 pb-3">
+        {tab === "icons" && query && (
           <>
-            {Object.entries(EMOJI_CATEGORIES).map(([category, emojis]) => {
-              const q = search.toLowerCase().trim()
-              // Emoji karakterlerinin anahtar kelimesi olmadığı için arama
-              // kategori adına göre filtreler; eşleşen kategorinin tümü gösterilir.
-              if (q && !category.toLowerCase().includes(q)) return null
-
-              return (
-                <div key={category} className="mb-3">
-                  <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/50">
-                    {category}
-                  </p>
-                  <div className="grid grid-cols-10 gap-0.5">
-                    {emojis.map((emoji, i) => (
-                      <button
-                        key={i}
-                        onClick={() => onSelect(emoji)}
-                        className="flex cursor-pointer items-center justify-center rounded-lg p-1 text-[18px] transition-all duration-100 hover:scale-110 hover:bg-foreground/5 active:scale-95"
-                      >
-                        {emoji}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )
-            })}
+            {results.length > 0 ? (
+              <>
+                <p className={headingClass}>Sonuçlar</p>
+                {iconGrid(results)}
+              </>
+            ) : (
+              <p className="py-10 text-center text-sm text-muted-foreground">
+                Bu aramayla eşleşen ikon yok.
+              </p>
+            )}
           </>
         )}
 
-        {tab === "icons" && (
+        {tab === "icons" && !query && (
           <>
-            {Object.entries(filteredLucide).map(([category, iconNames]) => (
-              <div key={category} className="mb-3">
-                <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/50">
-                  {category}
-                  <span className="ml-1 normal-case tracking-normal text-muted-foreground/30">
-                    ({iconNames.length})
+            <p className={headingClass}>Sık Kullanılanlar</p>
+            {iconGrid(FAVORITE_ICONS)}
+
+            <p className={cn(headingClass, "pt-5")}>Tüm İkonlar</p>
+            <div
+              role="group"
+              aria-label="Kategori"
+              className="-mx-6 flex gap-1.5 overflow-x-auto px-6 pb-2"
+            >
+              <button
+                type="button"
+                aria-pressed={category === ALL}
+                onClick={() => setCategory(ALL)}
+                className={chipClass(category === ALL)}
+              >
+                Tümü
+              </button>
+              {categoryNames.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={category === name}
+                  onClick={() => setCategory(name)}
+                  className={chipClass(category === name)}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+
+            {visibleCategories.map((name) => (
+              <section key={name} aria-label={name}>
+                <p className={headingClass}>
+                  {name}{" "}
+                  <span className="font-normal normal-case tracking-normal">
+                    ({categories[name].length})
                   </span>
                 </p>
-                <div className="grid grid-cols-8 gap-0.5">
-                  {iconNames.map((iconName) => (
+                {iconGrid(categories[name])}
+              </section>
+            ))}
+            {category === ALL && shown < categoryNames.length && (
+              <div ref={sentinelRef} className="h-8" aria-hidden="true" />
+            )}
+          </>
+        )}
+
+        {tab === "emoji" && (
+          <>
+            {emojiCategories.map(([name, emojis]) => (
+              <section key={name} aria-label={name}>
+                <p className={headingClass}>{name}</p>
+                <div className="grid grid-cols-8 gap-0.5 sm:grid-cols-10">
+                  {emojis.map((emoji, i) => (
                     <button
-                      key={iconName}
-                      onClick={() => onSelect(`lucide:${iconName}:${selectedColor}`)}
-                      title={iconName}
-                      className="flex cursor-pointer items-center justify-center rounded-lg p-1.5 transition-all duration-100 hover:scale-110 hover:bg-foreground/5 active:scale-95"
+                      key={`${emoji}-${i}`}
+                      type="button"
+                      onClick={() => onSelect(emoji)}
+                      className={cn(cellClass, "text-[20px] leading-none")}
                     >
-                      {renderLucideIcon(iconName, 18, selectedColor)}
+                      {emoji}
                     </button>
                   ))}
                 </div>
-              </div>
+              </section>
             ))}
-            {Object.keys(filteredLucide).length === 0 && (
-              <p className="py-6 text-center text-sm text-muted-foreground">
-                Sonuç bulunamadı.
+            {emojiCategories.length === 0 && (
+              <p className="py-10 text-center text-sm text-muted-foreground">
+                Bu adla bir emoji kategorisi yok.
               </p>
             )}
           </>
         )}
       </div>
 
-      {/* Alt buton */}
-      <div className="border-t border-border/60 p-2">
-        <button
-          onClick={() => onSelect("")}
-          className="w-full cursor-pointer rounded-xl py-1.5 text-xs text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
-        >
+      <div className="flex justify-end border-t border-border px-6 py-3">
+        <Button variant="ghost" size="sm" onClick={() => onSelect("")}>
           İkonu Kaldır
-        </button>
+        </Button>
       </div>
-    </div>
+    </Modal>
   )
 }

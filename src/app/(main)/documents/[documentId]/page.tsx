@@ -8,6 +8,8 @@ import { toast } from "sonner"
 import { Toolbar } from "@/components/toolbar"
 import { Cover } from "@/components/cover"
 import { Banner } from "@/components/banner"
+import { TopBarSlot } from "@/components/top-bar"
+import { DocumentActions } from "@/components/document-actions"
 import { Breadcrumb } from "@/components/breadcrumb"
 import { Editor } from "@/components/editor/editor"
 import { Spinner } from "@/components/spinner"
@@ -33,6 +35,7 @@ import { registerSaveFlusher } from "@/lib/pending-saves"
 import { reportUnauthorized } from "@/lib/session-check"
 import { timeoutSignal } from "@/lib/abort"
 import { stableStringify } from "@/lib/utils"
+import { displayTitle } from "@/lib/page-title"
 
 interface Crumb {
   id: string
@@ -233,7 +236,7 @@ export default function DocumentPage() {
   // Keep the browser tab title in sync with the page title.
   useEffect(() => {
     if (document) {
-      window.document.title = `${document.title || "Adsız"} - Kotion`
+      window.document.title = `${displayTitle(document.title)} - Kotion`
     }
     return () => {
       window.document.title = "Kotion"
@@ -540,6 +543,12 @@ export default function DocumentPage() {
     setPendingRecovery(null)
   }
 
+  // Show where the open page sits: expand its ancestors in the sidebar.
+  const ancestorIds = (document?.ancestors ?? []).map((a) => a.id).join(",")
+  useEffect(() => {
+    if (ancestorIds) useSidebar.getState().expandMany(ancestorIds.split(","))
+  }, [ancestorIds])
+
   if (loadState === "loading") {
     return (
       <div className="flex h-full items-center justify-center">
@@ -603,18 +612,27 @@ export default function DocumentPage() {
           />
         )}
 
-        <div className="mx-auto max-w-4xl px-4 md:px-8 lg:px-12">
+        <TopBarSlot side="start">
           <Breadcrumb
             ancestors={document.ancestors ?? []}
-            current={{ title: document.title, icon: document.icon }}
+            current={{ title: document.title }}
           />
-          <Toolbar
+        </TopBarSlot>
+        <TopBarSlot side="end">
+          <DocumentActions
             document={document}
             getContent={() => latestContentRef.current ?? document.content}
-            onUpdate={updateDocument}
             canShare={document.canManageSharing === true}
             saveStatus={canEdit ? saveStatus : undefined}
           />
+        </TopBarSlot>
+
+        <div className="mx-auto max-w-4xl md:px-8 lg:px-12">
+          {/* Same side gutter as the editor text, so icon, title and text
+              share one left edge. */}
+          <div className="px-5 md:px-[54px]">
+            <Toolbar document={document} onUpdate={updateDocument} />
+          </div>
           <Editor
             key={editorKey}
             documentId={documentId}

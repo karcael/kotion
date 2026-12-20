@@ -121,7 +121,7 @@ export function ColumnsMenu({ editor }: ColumnsMenuProps) {
           if (count < 4) setColumnCount(count + 1)
         }}
         onMouseDown={(e) => e.preventDefault()}
-        title="Sütun ekle"
+        title="Sütun Ekle"
         disabled={count >= 4}
         className="rounded-lg p-1.5 text-muted-foreground transition-all duration-150 hover:bg-foreground/5 hover:text-foreground disabled:opacity-30"
       >
@@ -135,7 +135,7 @@ export function ColumnsMenu({ editor }: ColumnsMenuProps) {
           if (count > 2) setColumnCount(count - 1)
         }}
         onMouseDown={(e) => e.preventDefault()}
-        title="Sütun çıkar"
+        title="Sütun Çıkar"
         disabled={count <= 2}
         className="rounded-lg p-1.5 text-muted-foreground transition-all duration-150 hover:bg-foreground/5 hover:text-foreground disabled:opacity-30"
       >
@@ -151,8 +151,8 @@ export function ColumnsMenu({ editor }: ColumnsMenuProps) {
           removeColumns()
         }}
         onMouseDown={(e) => e.preventDefault()}
-        title="Sütunları kaldır"
-        className="rounded-lg p-1.5 text-destructive/70 transition-all duration-150 hover:bg-destructive/10 hover:text-destructive"
+        title="Sütun Düzenini Kaldır"
+        className="rounded-lg p-1.5 text-danger/70 transition-all duration-150 hover:bg-danger/10 hover:text-danger"
       >
         <XCircle className="h-4 w-4" />
       </button>

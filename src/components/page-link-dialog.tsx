@@ -1,8 +1,14 @@
 "use client"
 
-import { useEffect, useState, useRef } from "react"
-import { Search, X, ChevronRight } from "lucide-react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { AlertCircle, FileText, Search, SearchX, type LucideIcon } from "lucide-react"
+import { toast } from "sonner"
 import { PageIcon } from "./page-icon"
+import { Modal } from "@/components/ui/modal"
+import { Input } from "@/components/ui/input"
+import { displayTitle } from "@/lib/page-title"
+import { foldForSearch } from "@/lib/text-fold"
+import { cn } from "@/lib/utils"
 
 interface PageItem {
   id: string
@@ -16,157 +22,192 @@ interface PageLinkDialogProps {
   onClose: () => void
 }
 
+function ListMessage({
+  icon: Icon,
+  children,
+}: {
+  icon: LucideIcon
+  children: React.ReactNode
+}) {
+  return (
+    <div className="flex flex-col items-center gap-2 px-4 py-8 text-center text-sm text-muted-foreground">
+      <Icon className="h-6 w-6" aria-hidden="true" />
+      <p>{children}</p>
+    </div>
+  )
+}
+
 export function PageLinkDialog({ onSelect, onClose }: PageLinkDialogProps) {
   const [query, setQuery] = useState("")
   const [pages, setPages] = useState<PageItem[]>([])
-  const [filtered, setFiltered] = useState<PageItem[]>([])
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [loading, setLoading] = useState(true)
-  const dialogRef = useRef<HTMLDivElement>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const optionRefs = useRef<(HTMLLIElement | null)[]>([])
 
-  // Tüm sayfaları yükle (alt sayfalar dahil)
+  // Load every page the user can link to, sub-pages included.
   useEffect(() => {
-    fetch("/api/documents?all=true")
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data)) {
-          setPages(data)
-          setFiltered(data)
-        }
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false))
+    const load = async () => {
+      try {
+        const res = await fetch("/api/documents?all=true")
+        if (!res.ok) throw new Error(`Pages request failed with status ${res.status}`)
+        const data = await res.json()
+        setPages(Array.isArray(data) ? data : [])
+      } catch (error) {
+        console.error("Failed to fetch pages:", error)
+        setLoadFailed(true)
+        toast.error("Sayfalar yüklenemedi.")
+      } finally {
+        setLoading(false)
+      }
+    }
+    load()
   }, [])
 
-  // Filtrele
-  useEffect(() => {
-    if (!query.trim()) {
-      setFiltered(pages)
-    } else {
-      const q = query.toLowerCase()
-      setFiltered(pages.filter((p) => p.title.toLowerCase().includes(q)))
-    }
-    setSelectedIndex(0)
-  }, [query, pages])
+  const term = foldForSearch(query.trim())
+  const filtered = useMemo(
+    () =>
+      term
+        ? pages.filter((p) => foldForSearch(displayTitle(p.title)).includes(term))
+        : pages,
+    [pages, term]
+  )
+  const active = filtered[selectedIndex]
 
+  // Keep the highlighted row visible while moving with the arrow keys.
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (dialogRef.current && !dialogRef.current.contains(e.target as Node))
-        onClose()
-    }
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
-    }
-    document.addEventListener("mousedown", handleClickOutside)
-    document.addEventListener("keydown", handleEsc)
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside)
-      document.removeEventListener("keydown", handleEsc)
-    }
-  }, [onClose])
+    optionRefs.current[selectedIndex]?.scrollIntoView({ block: "nearest" })
+  }, [selectedIndex, filtered])
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (filtered.length === 0) return
     if (e.key === "ArrowDown") {
       e.preventDefault()
-      setSelectedIndex((p) => (p + 1) % Math.max(filtered.length, 1))
+      setSelectedIndex((p) => (p + 1) % filtered.length)
     } else if (e.key === "ArrowUp") {
       e.preventDefault()
-      setSelectedIndex(
-        (p) =>
-          (p + Math.max(filtered.length, 1) - 1) %
-          Math.max(filtered.length, 1)
-      )
-    } else if (e.key === "Enter" && filtered[selectedIndex]) {
-      onSelect(filtered[selectedIndex])
+      setSelectedIndex((p) => (p - 1 + filtered.length) % filtered.length)
+    } else if (e.key === "Enter" && active) {
+      e.preventDefault()
+      onSelect(active)
     }
   }
 
-  // Üst sayfa yolunu bul
+  // The chain of parent titles above a page, such as "Projeler / Kotion".
   const getParentPath = (page: PageItem): string => {
     if (!page.parentId) return ""
     const parent = pages.find((p) => p.id === page.parentId)
     if (!parent) return ""
     const grandPath = getParentPath(parent)
-    return grandPath ? `${grandPath} / ${parent.title}` : parent.title
+    const parentTitle = displayTitle(parent.title)
+    return grandPath ? `${grandPath} / ${parentTitle}` : parentTitle
+  }
+
+  let body: React.ReactNode
+  if (loading) {
+    body = (
+      <div className="flex flex-col gap-1.5 py-1" aria-hidden="true">
+        {[...Array(3)].map((_, i) => (
+          <div key={i} className="h-9 animate-pulse rounded-md bg-foreground/5" />
+        ))}
+      </div>
+    )
+  } else if (filtered.length === 0) {
+    body = loadFailed ? (
+      <ListMessage icon={AlertCircle}>Sayfalar yüklenemedi.</ListMessage>
+    ) : query.trim() ? (
+      <ListMessage icon={SearchX}>Sonuç bulunamadı.</ListMessage>
+    ) : (
+      <ListMessage icon={FileText}>Henüz sayfa yok.</ListMessage>
+    )
+  } else {
+    body = (
+      <ul
+        id="page-link-results"
+        role="listbox"
+        aria-label="Sayfalar"
+        className="flex flex-col gap-px"
+      >
+        {filtered.map((page, index) => {
+          const parentPath = getParentPath(page)
+          const selected = index === selectedIndex
+          return (
+            <li
+              key={page.id}
+              id={`page-link-option-${page.id}`}
+              role="option"
+              aria-selected={selected}
+              ref={(el) => {
+                optionRefs.current[index] = el
+              }}
+              // Keep focus in the search field so typing can go on.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => onSelect(page)}
+              className={cn(
+                "flex min-h-10 cursor-pointer items-center gap-2.5 rounded-md px-3 py-1.5 text-sm transition-colors",
+                selected ? "bg-accent-soft" : "hover:bg-foreground/[0.06]"
+              )}
+            >
+              <PageIcon icon={page.icon} size={16} className="shrink-0" />
+              <div className="min-w-0 flex-1">
+                <span className="block truncate">{displayTitle(page.title)}</span>
+                {parentPath && (
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {parentPath}
+                  </span>
+                )}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    )
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center pt-[15vh]">
-      <div
-        className="fixed inset-0 bg-black/40 backdrop-blur-sm animate-fade-in"
-        onClick={onClose}
-      />
-      <div
-        ref={dialogRef}
-        className="animate-scale-in relative z-10 w-full max-w-md overflow-hidden rounded-2xl border border-border/50 bg-popover shadow-2xl"
-      >
-        <div className="flex items-center justify-between border-b border-border/60 px-4 py-3">
-          <h3 className="text-sm font-semibold">Sayfa Bağlantısı Ekle</h3>
-          <button
-            onClick={onClose}
-            className="cursor-pointer rounded-lg p-1 text-muted-foreground transition-colors hover:bg-foreground/5"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="border-b border-border/60 px-4 py-2.5">
-          <div className="flex items-center gap-2">
-            <Search className="h-4 w-4 text-muted-foreground" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Sayfa ara..."
-              className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/50"
-              autoFocus
-            />
-          </div>
-        </div>
-
-        <div className="max-h-64 overflow-y-auto p-1.5">
-          {loading ? (
-            <div className="space-y-1.5 px-2">
-              {[...Array(3)].map((_, i) => (
-                <div
-                  key={i}
-                  className="h-9 animate-pulse rounded-lg bg-foreground/5"
-                />
-              ))}
-            </div>
-          ) : filtered.length === 0 ? (
-            <p className="px-4 py-6 text-center text-sm text-muted-foreground">
-              {query ? "Sonuç bulunamadı." : "Henüz sayfa yok."}
-            </p>
-          ) : (
-            filtered.map((page, index) => {
-              const parentPath = getParentPath(page)
-              return (
-                <button
-                  key={page.id}
-                  onClick={() => onSelect(page)}
-                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors ${
-                    index === selectedIndex
-                      ? "bg-accent/10 text-foreground"
-                      : "text-foreground/80 hover:bg-foreground/[0.04]"
-                  }`}
-                >
-                  <PageIcon icon={page.icon} size={16} />
-                  <div className="min-w-0 flex-1">
-                    <span className="block truncate">{page.title}</span>
-                    {parentPath && (
-                      <span className="flex items-center gap-1 text-[11px] text-muted-foreground/60 truncate">
-                        {parentPath}
-                      </span>
-                    )}
-                  </div>
-                </button>
-              )
-            })
-          )}
+    <Modal
+      id="page-link"
+      title="Sayfa Bağlantısı Ekle"
+      onClose={onClose}
+      flush
+      // Anchored near the top so the panel does not jump while filtering.
+      placement="top"
+    >
+      <div className="px-6 pb-3">
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <Input
+            type="text"
+            role="combobox"
+            aria-label="Sayfa Ara"
+            aria-expanded={filtered.length > 0}
+            aria-controls={filtered.length > 0 ? "page-link-results" : undefined}
+            aria-autocomplete="list"
+            aria-activedescendant={active ? `page-link-option-${active.id}` : undefined}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value)
+              setSelectedIndex(0)
+            }}
+            onKeyDown={handleKeyDown}
+            placeholder="Sayfa ara..."
+            autoComplete="off"
+            spellCheck={false}
+            data-autofocus=""
+            className="pl-8"
+          />
         </div>
       </div>
-    </div>
+
+      <div
+        className="max-h-64 overflow-y-auto border-t border-border px-3 py-2"
+        aria-busy={loading}
+      >
+        {body}
+      </div>
+    </Modal>
   )
 }

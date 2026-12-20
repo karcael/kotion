@@ -1,11 +1,11 @@
 import type { Metadata } from "next"
-import { Toaster } from "sonner"
+import { Toaster } from "@/components/providers/toaster"
 import { ThemeProvider } from "@/components/providers/theme-provider"
 import "./globals.css"
 
 export const metadata: Metadata = {
   title: "Kotion",
-  description: "Not defteriniz - Notion benzeri kişisel çalışma alanı",
+  description: "Notların, fikirlerin ve projelerin için kişisel çalışma alanın.",
   icons: {
     icon: "/favicon.svg",
   },
@@ -25,7 +25,7 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <Toaster position="bottom-center" />
+          <Toaster />
           {children}
         </ThemeProvider>
       </body>

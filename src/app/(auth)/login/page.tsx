@@ -1,5 +1,7 @@
 "use client"
 
+import { Button } from "@/components/ui/button"
+import { Field, Input } from "@/components/ui/input"
 import { useState } from "react"
 import Link from "next/link"
 import { Loader2 } from "lucide-react"
@@ -54,68 +56,55 @@ export default function LoginPage() {
             Tekrar Hoş Geldin
           </h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            Hesabına giriş yap
+            Hesabına giriş yap.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
-            <div className="animate-slide-down rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+            <div role="alert" className="animate-slide-down rounded-lg bg-danger/10 px-3.5 py-2.5 text-sm text-danger">
               {error}
             </div>
           )}
 
-          <div className="space-y-1.5">
-            <label htmlFor="email" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              E-posta
-            </label>
-            <input
+          <Field id="email" label="E-posta">
+            <Input
               id="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="ornek@email.com"
+              placeholder="ad@ornek.com"
               required
               autoComplete="email"
-              className="w-full rounded-xl border border-input bg-background px-4 py-2.5 text-sm outline-none transition-all duration-200 placeholder:text-muted-foreground/50 focus:border-accent focus:ring-2 focus:ring-accent/20"
             />
-          </div>
+          </Field>
 
-          <div className="space-y-1.5">
-            <label htmlFor="password" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              Şifre
-            </label>
-            <input
+          <Field id="password" label="Şifre">
+            <Input
               id="password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
               required
-              minLength={6}
               autoComplete="current-password"
-              className="w-full rounded-xl border border-input bg-background px-4 py-2.5 text-sm outline-none transition-all duration-200 placeholder:text-muted-foreground/50 focus:border-accent focus:ring-2 focus:ring-accent/20"
             />
-          </div>
+          </Field>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="mt-2 w-full rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground shadow-md shadow-accent/20 transition-all duration-200 hover:brightness-110 active:scale-[0.98] disabled:opacity-50"
-          >
+          <Button type="submit" variant="primary" disabled={loading} className="mt-2 h-10 w-full">
             {loading ? (
-              <Loader2 className="mx-auto h-5 w-5 animate-spin" />
+              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
             ) : (
               "Giriş Yap"
             )}
-          </button>
+          </Button>
         </form>
 
         <p className="mt-6 text-center text-sm text-muted-foreground">
           Davet mi aldın?{" "}
           <Link
             href="/register"
-            className="font-semibold text-accent transition-colors hover:text-accent/80"
+            className="font-semibold text-accent underline-offset-2 hover:underline"
           >
             Kayıt Ol
           </Link>

@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   try {
     const user = await getSession()
     if (!user) {
-      return NextResponse.json({ error: "Yetkisiz erişim." }, { status: 401 })
+      return NextResponse.json({ error: "Oturum bulunamadı. Lütfen tekrar giriş yap." }, { status: 401 })
     }
 
     const formData = await request.formData()
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
 
     if (!file) {
       return NextResponse.json(
-        { error: "Dosya bulunamadı." },
+        { error: "Yüklenecek dosya seçilmedi." },
         { status: 400 }
       )
     }
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     // Dosya boyutu doğrulama (maks 5MB)
     if (file.size > 5 * 1024 * 1024) {
       return NextResponse.json(
-        { error: "Dosya boyutu 5MB'dan büyük olamaz." },
+        { error: "Dosya boyutu 5 MB'tan büyük olamaz." },
         { status: 400 }
       )
     }

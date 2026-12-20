@@ -26,6 +26,7 @@ import {
   AlignLeft,
   Columns3,
   FileText,
+  ChevronRight,
   type LucideIcon,
 } from "lucide-react"
 import { createColumnsContent } from "./extensions/columns"
@@ -78,15 +79,15 @@ const commands: CommandItem[] = [
   },
   {
     title: "Madde Listesi",
-    description: "Sırasız madde listesi.",
+    description: "Madde işaretli liste.",
     icon: List,
     command: ({ editor, range }) => {
       editor.chain().focus().deleteRange(range).toggleBulletList().run()
     },
   },
   {
-    title: "Sıralı Liste",
-    description: "Numaralı liste.",
+    title: "Numaralı Liste",
+    description: "Sıra numaralı maddeler.",
     icon: ListOrdered,
     command: ({ editor, range }) => {
       editor.chain().focus().deleteRange(range).toggleOrderedList().run()
@@ -94,7 +95,7 @@ const commands: CommandItem[] = [
   },
   {
     title: "Yapılacaklar",
-    description: "Onay kutusu listesi.",
+    description: "Onay kutulu görev listesi.",
     icon: CheckSquare,
     command: ({ editor, range }) => {
       editor.chain().focus().deleteRange(range).toggleTaskList().run()
@@ -128,14 +129,9 @@ const commands: CommandItem[] = [
     title: "Görsel",
     description: "Dosya yükle veya URL ile ekle.",
     icon: ImageIcon,
-    command: ({ editor, range, onImageRequest }) => {
+    command: ({ range, onImageRequest }) => {
       if (onImageRequest) {
         onImageRequest(range)
-      } else {
-        const url = window.prompt("Görsel URL'si:")
-        if (url) {
-          editor.chain().focus().deleteRange(range).setImage({ src: url }).run()
-        }
       }
     },
   },
@@ -316,7 +312,7 @@ const CommandList = forwardRef<CommandListRef, CommandListProps>(
                   </p>
                 </div>
                 {item.submenu && (
-                  <span className={`text-[11px] text-muted-foreground transition-transform ${showColumnPicker && isSelected ? "rotate-90" : ""}`}>▸</span>
+                  <ChevronRight className={`h-3 w-3 shrink-0 text-muted-foreground transition-transform ${showColumnPicker && isSelected ? "rotate-90" : ""}`} />
                 )}
               </button>
 

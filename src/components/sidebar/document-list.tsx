@@ -2,10 +2,11 @@
 
 import { useEffect, useState, useRef, useCallback } from "react"
 import { useParams, useRouter } from "next/navigation"
-import { FileIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Item } from "./item"
 import { useSidebar } from "@/stores/use-sidebar"
+import { createPage } from "@/lib/create-page"
+import { displayTitle } from "@/lib/page-title"
 
 interface Document {
   id: string
@@ -20,22 +21,26 @@ interface DocumentListProps {
   type: "all" | "favorites"
   parentId?: string
   level?: number
+  /** Whether rows offer the page menu, add sub-page and reordering. */
+  actions?: boolean
 }
 
 export function DocumentList({
   type,
   parentId,
   level = 0,
+  actions = true,
 }: DocumentListProps) {
   const params = useParams()
   const router = useRouter()
   const { refreshKey, refresh } = useSidebar()
   const titleOverrides = useSidebar((s) => s.titleOverrides)
   const [documents, setDocuments] = useState<Document[]>([])
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  const expanded = useSidebar((s) => s.expanded)
+  const setExpanded = useSidebar((s) => s.setExpanded)
   const [loading, setLoading] = useState(true)
 
-  // Sürükle-bırak state
+  // Drag and drop state
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [dropIndex, setDropIndex] = useState<number | null>(null)
 
@@ -67,32 +72,18 @@ export function DocumentList({
   }, [parentId, type, refreshKey])
 
   const toggleExpand = (id: string) => {
-    setExpanded((prev) => ({ ...prev, [id]: !prev[id] }))
+    setExpanded(id, !expanded[id])
   }
 
   const handleCreate = async (docParentId: string) => {
-    try {
-      const res = await fetch("/api/documents", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: "Adsız", parentId: docParentId }),
-      })
-
-      if (!res.ok) {
-        toast.error("Sayfa oluşturulamadı.")
-        return
-      }
-      const doc = await res.json()
-      setExpanded((prev) => ({ ...prev, [docParentId]: true }))
-      refresh()
-      router.push(`/documents/${doc.id}`)
-    } catch (error) {
-      console.error("Failed to create document:", error)
-      toast.error("Sayfa oluşturulamadı.")
-    }
+    const id = await createPage(docParentId)
+    if (!id) return
+    setExpanded(docParentId, true)
+    refresh()
+    router.push(`/documents/${id}`)
   }
 
-  // Sıralama kaydet. Başarısız olursa önceki sıraya geri dön.
+  // Save the new order; on failure go back to the previous one.
   const saveOrder = useCallback(
     async (newDocs: Document[], prevDocs: Document[]) => {
       try {
@@ -134,8 +125,8 @@ export function DocumentList({
     const prevDocs = documents
     const newDocs = [...documents]
     const [moved] = newDocs.splice(dragIndex, 1)
-    // Gösterge hedefin üst kenarına çizilir ("hedefin önüne bırak"). Eleman
-    // kaldırıldıktan sonra aşağı yöndeki indeksler bir kayar; bunu telafi et.
+    // The indicator is drawn on the target's top edge ("drop before"). Once
+    // the dragged row is removed, later indexes shift by one; allow for it.
     const insertAt = dragIndex < index ? index - 1 : index
     newDocs.splice(insertAt, 0, moved)
     setDocuments(newDocs)
@@ -151,12 +142,9 @@ export function DocumentList({
 
   if (loading && level === 0) {
     return (
-      <div className="px-3">
+      <div aria-hidden="true">
         {[...Array(3)].map((_, i) => (
-          <div
-            key={i}
-            className="my-1 h-7 animate-pulse rounded-sm bg-foreground/5"
-          />
+          <div key={i} className="my-1 h-7 animate-pulse rounded-md bg-foreground/5" />
         ))}
       </div>
     )
@@ -164,25 +152,25 @@ export function DocumentList({
 
   if (documents.length === 0 && level === 0) {
     return (
-      <p className="px-5 py-2 text-xs text-muted-foreground">
-        {type === "favorites" ? "Favori sayfa yok." : "Sayfa yok."}
+      <p className="px-2 py-1 text-[13px] text-muted-foreground">
+        {type === "favorites" ? "Henüz favori sayfan yok." : "Henüz sayfa yok."}
       </p>
     )
   }
 
+  const sortable = actions && type === "all"
+
   return (
-    <div className={level === 0 ? "px-3" : ""}>
+    <div>
       {documents.map((doc, index) => (
         <div
           key={doc.id}
-          draggable={type === "all"}
-          onDragStart={() => handleDragStart(index)}
-          onDragOver={(e) => handleDragOver(e, index)}
-          onDrop={() => handleDrop(index)}
-          onDragEnd={handleDragEnd}
-          className={`${
-            dragIndex === index ? "opacity-40" : ""
-          } ${
+          draggable={sortable}
+          onDragStart={sortable ? () => handleDragStart(index) : undefined}
+          onDragOver={sortable ? (e) => handleDragOver(e, index) : undefined}
+          onDrop={sortable ? () => handleDrop(index) : undefined}
+          onDragEnd={sortable ? handleDragEnd : undefined}
+          className={`${dragIndex === index ? "opacity-40" : ""} ${
             dropIndex === index && dragIndex !== null
               ? "border-t-2 border-accent"
               : ""
@@ -190,20 +178,24 @@ export function DocumentList({
         >
           <Item
             id={doc.id}
-            label={titleOverrides[doc.id] ?? doc.title}
-            icon={doc.icon || undefined}
-            documentIcon={!doc.icon ? FileIcon : undefined}
+            label={displayTitle(titleOverrides[doc.id] ?? doc.title)}
+            icon={doc.icon}
             active={params?.documentId === doc.id}
             level={level}
             hasChildren={doc._count.children > 0}
             expanded={expanded[doc.id]}
             onExpand={() => toggleExpand(doc.id)}
-            onClick={() => router.push(`/documents/${doc.id}`)}
             onCreate={() => handleCreate(doc.id)}
             isFavorite={doc.isFavorite}
+            actions={actions}
           />
           {expanded[doc.id] && (
-            <DocumentList type={type} parentId={doc.id} level={level + 1} />
+            <DocumentList
+              type={type}
+              parentId={doc.id}
+              level={level + 1}
+              actions={actions}
+            />
           )}
         </div>
       ))}

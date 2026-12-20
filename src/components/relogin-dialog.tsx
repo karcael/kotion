@@ -4,7 +4,9 @@ import { useState } from "react"
 import { Loader2, ShieldAlert } from "lucide-react"
 import { useSession } from "@/stores/use-session"
 import { useCurrentUser } from "@/components/providers/current-user"
-import { DialogFrame } from "@/components/dialog-frame"
+import { Modal } from "@/components/ui/modal"
+import { Button } from "@/components/ui/button"
+import { Field, Input } from "@/components/ui/input"
 
 /**
  * Shown when the session ends while the app is open. The user signs in again
@@ -71,7 +73,7 @@ export function ReloginDialog() {
   }
 
   return (
-    <DialogFrame
+    <Modal
       id="relogin"
       icon={ShieldAlert}
       tone="warning"
@@ -83,7 +85,7 @@ export function ReloginDialog() {
       {error && (
         <div
           role="alert"
-          className="mb-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive"
+          className="mb-4 rounded-lg bg-danger/10 px-3.5 py-2.5 text-sm text-danger"
         >
           {error}
         </div>
@@ -103,44 +105,31 @@ export function ReloginDialog() {
         {user.email}
       </p>
 
-      <label
-        htmlFor="relogin-password"
-        className="text-xs font-medium uppercase tracking-wider text-muted-foreground"
-      >
-        Şifre
-      </label>
-      <input
-        id="relogin-password"
-        type="password"
-        name="password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        required
-        autoFocus
-        autoComplete="current-password"
-        className="mt-1.5 w-full rounded-xl border border-input bg-background px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:border-accent focus:ring-2 focus:ring-accent/20"
-      />
+      <Field id="relogin-password" label="Şifre">
+        <Input
+          id="relogin-password"
+          type="password"
+          name="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          data-autofocus=""
+          autoComplete="current-password"
+        />
+      </Field>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={handleSwitchAccount}
-          className="rounded-lg text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-        >
+        <Button variant="ghost" onClick={handleSwitchAccount} className="-ml-2">
           Farklı Bir Hesapla Giriş Yap
-        </button>
-        <button
-          type="submit"
-          disabled={loading}
-          className="flex min-w-28 items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-50"
-        >
+        </Button>
+        <Button type="submit" variant="primary" disabled={loading} className="min-w-28">
           {loading ? (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           ) : (
             "Devam Et"
           )}
-        </button>
+        </Button>
       </div>
-    </DialogFrame>
+    </Modal>
   )
 }
