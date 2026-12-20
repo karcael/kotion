@@ -25,12 +25,23 @@ export function Title({ initialTitle, onChange, onInstantChange }: TitleProps) {
     lastSavedRef.current = initialTitle
   }, [initialTitle])
 
-  // Sadece kullanıcı yazdığında ve değer değiştiğinde kaydet
+  // Save only when the user typed and the value actually changed.
   useEffect(() => {
     if (debouncedTitle === lastSavedRef.current) return
     lastSavedRef.current = debouncedTitle
     onChangeRef.current(debouncedTitle)
   }, [debouncedTitle])
+
+  // A change still waiting for the debounce is sent when the field loses
+  // focus or the page is left, so a quick page switch cannot drop it.
+  const latestTitleRef = useRef(title)
+  latestTitleRef.current = title
+  const flush = useCallback(() => {
+    if (latestTitleRef.current === lastSavedRef.current) return
+    lastSavedRef.current = latestTitleRef.current
+    onChangeRef.current(latestTitleRef.current)
+  }, [])
+  useEffect(() => flush, [flush])
 
   return (
     <TextareaAutosize
@@ -39,6 +50,7 @@ export function Title({ initialTitle, onChange, onInstantChange }: TitleProps) {
         setTitle(e.target.value)
         onInstantChange?.(e.target.value)
       }}
+      onBlur={flush}
       placeholder="Adsız"
       className="w-full resize-none break-words bg-transparent text-4xl font-bold outline-none placeholder:text-foreground/25"
       onKeyDown={(e) => {

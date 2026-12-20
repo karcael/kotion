@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { getSession } from "@/lib/auth"
 import { getDocumentWithAccess } from "@/lib/document-access"
@@ -29,6 +30,9 @@ function invalidUpdate(body: Record<string, unknown>): string | null {
   const cover = body.coverImage
   if (typeof cover === "string" && !/^(\/|https?:\/\/)/i.test(cover)) {
     return "Geçersiz kapak adresi."
+  }
+  if ("baseVersion" in body && !Number.isInteger(body.baseVersion)) {
+    return "Geçersiz istek."
   }
   const content = body.content
   if (
@@ -144,6 +148,30 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     }
     if ("content" in body) {
       updateData.contentText = extractPlainText(body.content)
+      updateData.contentVersion = { increment: 1 }
+
+      // Optimistic concurrency: a client that says which version its edit is
+      // based on only writes if that is still the current one. The check and
+      // the write are one statement, so two writers cannot both pass.
+      if (typeof body.baseVersion === "number") {
+        const written = await prisma.document.updateMany({
+          where: { id: documentId, contentVersion: body.baseVersion },
+          data: {
+            content: body.content as Prisma.InputJsonValue,
+            contentText: updateData.contentText as string,
+            contentVersion: { increment: 1 },
+          },
+        })
+        if (written.count === 0) {
+          return NextResponse.json(
+            { error: "Sayfa başka bir yerde değişti.", code: "VERSION_CONFLICT" },
+            { status: 409 }
+          )
+        }
+        delete updateData.content
+        delete updateData.contentText
+        delete updateData.contentVersion
+      }
     }
 
     let document
@@ -188,14 +216,22 @@ export async function PATCH(request: Request, { params }: RouteParams) {
         }
         return tx.document.update({ where: { id: documentId }, data: updateData })
       })
-    } else {
+    } else if (Object.keys(updateData).length > 0) {
       document = await prisma.document.update({
         where: { id: documentId },
         data: updateData,
       })
+    } else {
+      // Nothing left to write (the content went through the versioned write).
+      document = await prisma.document.findUniqueOrThrow({
+        where: { id: documentId },
+      })
     }
 
-    return NextResponse.json(document)
+    // The client already has the content it just sent; echoing a large page
+    // back on every save would only cost bandwidth.
+    const { content: _content, contentText: _contentText, ...saved } = document
+    return NextResponse.json(saved)
   } catch (error) {
     console.error("Update document error:", error)
     return NextResponse.json(

@@ -23,9 +23,16 @@ import {
   writeRecovery,
   type RecoveryRecord,
 } from "@/lib/recovery"
+import {
+  createSaveQueue,
+  type SaveQueue,
+  type SaveResult,
+  type SaveStatus,
+} from "@/lib/save-queue"
 import { registerSaveFlusher } from "@/lib/pending-saves"
 import { reportUnauthorized } from "@/lib/session-check"
 import { timeoutSignal } from "@/lib/abort"
+import { stableStringify } from "@/lib/utils"
 
 interface Crumb {
   id: string
@@ -37,6 +44,8 @@ interface Document {
   id: string
   title: string
   content: unknown
+  /** Incremented by the server on every content write. */
+  contentVersion: number
   icon: string | null
   coverImage: string | null
   isArchived: boolean
@@ -50,9 +59,12 @@ interface Document {
 type LoadState = "loading" | "ready" | "not-found" | "error"
 
 const SAVE_DEBOUNCE_MS = 1000
+const SAVE_RETRY_DELAYS_MS = [2000, 5000, 15000, 30000]
 const RECOVERY_SAVE_TIMEOUT_MS = 10000
 // How often a load that got 401 is retried when the session turns out valid.
 const MAX_UNAUTHORIZED_RETRIES = 2
+// Browsers refuse keepalive requests with a body above roughly 64 KB.
+const KEEPALIVE_BODY_LIMIT = 60_000
 
 export default function DocumentPage() {
   const params = useParams()
@@ -64,31 +76,36 @@ export default function DocumentPage() {
   const [loadState, setLoadState] = useState<LoadState>("loading")
   // Bumped to load the document again (retry button, sign-in after a 401).
   const [loadAttempt, setLoadAttempt] = useState(0)
-  // A local copy the user has to decide about (see decideRecovery).
+  // A local copy the user has to decide about, and why it is being offered.
   const [pendingRecovery, setPendingRecovery] = useState<RecoveryRecord | null>(
     null
   )
+  const [recoveryReason, setRecoveryReason] = useState<"copy" | "conflict">(
+    "copy"
+  )
   // Bumped to remount the editor with replaced content.
   const [editorKey, setEditorKey] = useState(0)
-  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved")
+  const queueRef = useRef<SaveQueue<unknown> | null>(null)
+  // Content as the editor shows it; null until the first local or remote change.
   const latestContentRef = useRef<unknown>(null)
-  // True while the editor holds content the server has not confirmed.
-  const dirtyRef = useRef(false)
-  // `updatedAt` of the last server version this tab has seen or written.
+  // Server state this tab's content is based on.
+  const contentVersionRef = useRef(0)
   const baseUpdatedAtRef = useRef<string | null>(null)
   const wasExpiredRef = useRef(false)
-  // The content save that is currently on its way to the server, if any.
-  const inFlightSaveRef = useRef<Promise<boolean> | null>(null)
   // `savedAt` of the recovery copy this tab wrote. Copies written by another
   // tab, or postponed by the user, must not be replaced or removed from here.
   const ownRecoverySavedAtRef = useRef<string | null>(null)
   const unauthorizedRetriesRef = useRef(0)
   const documentId = params?.documentId as string
 
-  // Sends content to the server outside the normal save path (recovery).
-  // Returns the new `updatedAt`, or null if the save did not succeed.
+  // Sends content to the server outside the save queue and without a version
+  // check (explicit recovery). Returns the saved state, or null on failure.
   const saveContent = useCallback(
-    async (content: unknown, signal?: AbortSignal): Promise<string | null> => {
+    async (
+      content: unknown,
+      signal?: AbortSignal
+    ): Promise<{ updatedAt: string; contentVersion: number } | null> => {
       const res = await fetch(`/api/documents/${documentId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -97,7 +114,13 @@ export default function DocumentPage() {
       })
       if (!res.ok) return null
       const saved = await res.json()
-      return typeof saved?.updatedAt === "string" ? saved.updatedAt : null
+      if (
+        typeof saved?.updatedAt !== "string" ||
+        typeof saved?.contentVersion !== "number"
+      ) {
+        return null
+      }
+      return { updatedAt: saved.updatedAt, contentVersion: saved.contentVersion }
     },
     [documentId]
   )
@@ -146,7 +169,18 @@ export default function DocumentPage() {
 
         const data: Document = await res.json()
         const canEdit = !data.isArchived && data.role !== "VIEWER"
-        const record = canEdit ? readRecovery(documentId) : null
+        let record = canEdit ? readRecovery(documentId) : null
+
+        // A copy written while the tab was closing is usually saved by the
+        // same closing tab. If the server already holds exactly that content
+        // there is nothing to recover.
+        if (
+          record &&
+          stableStringify(record.content) === stableStringify(data.content)
+        ) {
+          clearRecovery(documentId)
+          record = null
+        }
 
         if (record) {
           const decision = decideRecovery(record, {
@@ -161,14 +195,14 @@ export default function DocumentPage() {
             // nothing newer can be lost. Save first, then open the editor with
             // the copy; it is only dropped once the save is confirmed.
             try {
-              const updatedAt = await saveContent(
+              const saved = await saveContent(
                 record.content,
                 timeoutSignal(RECOVERY_SAVE_TIMEOUT_MS, controller.signal)
               )
-              if (updatedAt) {
+              if (saved) {
                 data.content = record.content
-                data.updatedAt = updatedAt
-                latestContentRef.current = record.content
+                data.updatedAt = saved.updatedAt
+                data.contentVersion = saved.contentVersion
                 clearRecovery(documentId)
                 toast.success("Kaydedilmemiş değişikliklerin geri yüklendi.")
               }
@@ -176,12 +210,14 @@ export default function DocumentPage() {
               // Save failed or timed out: keep the copy for the next attempt.
             }
           } else {
+            setRecoveryReason("copy")
             setPendingRecovery(record)
           }
         }
 
         if (controller.signal.aborted) return
         baseUpdatedAtRef.current = data.updatedAt
+        contentVersionRef.current = data.contentVersion
         setDocument(data)
         setLoadState("ready")
       } catch {
@@ -212,6 +248,26 @@ export default function DocumentPage() {
     if (readRecovery(documentId)?.savedAt === own) clearRecovery(documentId)
   }, [documentId])
 
+  // Writes this tab's unsaved content as a recovery copy. A copy this tab did
+  // not write (another tab's, or one the user chose to decide about later) is
+  // left alone: it exists nowhere else, while this tab's content is on screen.
+  const writeOwnRecovery = useCallback(
+    (content: unknown) => {
+      const existing = readRecovery(documentId)
+      if (existing && existing.savedAt !== ownRecoverySavedAtRef.current) return
+      const savedAt = new Date().toISOString()
+      writeRecovery(documentId, {
+        content,
+        userId: user.id,
+        savedAt,
+        baseUpdatedAt: baseUpdatedAtRef.current,
+      })
+      ownRecoverySavedAtRef.current = savedAt
+    },
+    [documentId, user.id]
+  )
+
+  // Title, icon, cover and flags. Content goes through the save queue.
   const updateDocument = useCallback(
     async (updates: Partial<Document>): Promise<boolean> => {
       if (!documentId) return false
@@ -235,7 +291,6 @@ export default function DocumentPage() {
           return false
         }
         if (!res.ok) {
-          // Shared id keeps repeated debounced-save failures from stacking toasts.
           toast.error("Değişiklikler kaydedilemedi.", {
             id: "document-save-error",
           })
@@ -245,11 +300,6 @@ export default function DocumentPage() {
         const saved = await res.json().catch(() => null)
         if (typeof saved?.updatedAt === "string") {
           baseUpdatedAtRef.current = saved.updatedAt
-        }
-        // Only clear the dirty flag if nothing was typed while the save ran.
-        if ("content" in updates && latestContentRef.current === updates.content) {
-          dirtyRef.current = false
-          clearOwnRecovery()
         }
 
         if (needsRefresh) {
@@ -267,130 +317,169 @@ export default function DocumentPage() {
         return false
       }
     },
+    [documentId]
+  )
+
+  // One content save, as the queue sees it. The write only succeeds if the
+  // server still holds the version this tab's content is based on.
+  const saveQueued = useCallback(
+    async (content: unknown): Promise<SaveResult> => {
+      try {
+        const res = await fetch(`/api/documents/${documentId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            content,
+            baseVersion: contentVersionRef.current,
+          }),
+        })
+        if (res.status === 401) {
+          reportUnauthorized()
+          return { ok: false, reason: "unauthorized" }
+        }
+        if (res.status === 409) return { ok: false, reason: "conflict" }
+        if (!res.ok) return { ok: false, reason: "error" }
+
+        const saved = await res.json().catch(() => null)
+        if (typeof saved?.contentVersion === "number") {
+          contentVersionRef.current = saved.contentVersion
+        }
+        if (typeof saved?.updatedAt === "string") {
+          baseUpdatedAtRef.current = saved.updatedAt
+        }
+        clearOwnRecovery()
+        return { ok: true }
+      } catch {
+        return { ok: false, reason: "error" }
+      }
+    },
     [documentId, clearOwnRecovery]
   )
 
-  const handleContentChange = useCallback(
-    (content: unknown) => {
-      latestContentRef.current = content
-      dirtyRef.current = true
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current)
+  // A save was refused because the page changed elsewhere. Show the current
+  // server version, keep what was typed here as a recovery copy and let the
+  // user choose between the two.
+  const handleConflict = useCallback(
+    async (content: unknown) => {
+      try {
+        const res = await fetch(`/api/documents/${documentId}`)
+        if (!res.ok) throw new Error(`Unexpected status ${res.status}`)
+        const server: Document = await res.json()
+
+        const record: RecoveryRecord = {
+          content,
+          userId: user.id,
+          savedAt: new Date().toISOString(),
+          baseUpdatedAt: baseUpdatedAtRef.current,
+        }
+        writeRecovery(documentId, record)
+        ownRecoverySavedAtRef.current = null
+
+        baseUpdatedAtRef.current = server.updatedAt
+        contentVersionRef.current = server.contentVersion
+        latestContentRef.current = null
+        queueRef.current?.reset()
+        setDocument(server)
+        setEditorKey((k) => k + 1)
+        setRecoveryReason("conflict")
+        setPendingRecovery(record)
+      } catch (error) {
+        console.error("Failed to load the current version:", error)
+        // Nothing is lost: the typed content stays in the editor and in the
+        // queue, which stays blocked until the page is reloaded.
+        writeOwnRecovery(content)
+        toast.error(
+          "Sayfa başka bir yerde değişti ve güncel hali alınamadı. Yazdıkların bu tarayıcıda yedeklendi; sayfayı yenile.",
+          { id: "document-conflict", duration: Infinity }
+        )
       }
-      saveTimeoutRef.current = setTimeout(() => {
-        inFlightSaveRef.current = updateDocument({ content })
-        // The debounce fired, so no save is pending any more. Marking that
-        // keeps the unmount/unload flush from writing the same content again
-        // (and from overwriting a collaborator's newer edit).
-        saveTimeoutRef.current = null
-      }, SAVE_DEBOUNCE_MS)
     },
-    [updateDocument]
+    [documentId, user.id, writeOwnRecovery]
   )
 
-  // Ctrl+S / Cmd+S: save immediately, bypass debounce
+  // The queue lives as long as this page instance. Its callbacks go through
+  // refs so that re-created functions never replace the queue (and with it
+  // the content waiting inside).
+  const saveQueuedRef = useRef(saveQueued)
+  saveQueuedRef.current = saveQueued
+  const handleConflictRef = useRef(handleConflict)
+  handleConflictRef.current = handleConflict
+
+  useEffect(() => {
+    const queue = createSaveQueue<unknown>({
+      debounceMs: SAVE_DEBOUNCE_MS,
+      retryDelaysMs: SAVE_RETRY_DELAYS_MS,
+      save: (content) => saveQueuedRef.current(content),
+      onStatus: setSaveStatus,
+      onConflict: (content) => void handleConflictRef.current(content),
+    })
+    queueRef.current = queue
+
+    // Lets the app wait for this page's save before it signs the user out.
+    const unregister = registerSaveFlusher(() => queue.flush())
+
+    return () => {
+      unregister()
+      // Leaving the page (SPA navigation): send what is still pending. A
+      // normal request completes after the navigation, so no keepalive (and
+      // no body-size limit) is needed. The queue is disposed afterwards.
+      void queue.flush().finally(() => queue.dispose())
+    }
+  }, [])
+
+  const handleContentChange = useCallback((content: unknown) => {
+    latestContentRef.current = content
+    queueRef.current?.change(content)
+  }, [])
+
+  // Ctrl+S / Cmd+S: save immediately, bypass the debounce.
   useEffect(() => {
     const handleKeyDown = async (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "s") {
         e.preventDefault()
-        if (saveTimeoutRef.current) {
-          clearTimeout(saveTimeoutRef.current)
-          saveTimeoutRef.current = null
-        }
-        if (latestContentRef.current) {
-          const ok = await updateDocument({ content: latestContentRef.current })
-          if (ok) toast.success("Kaydedildi.")
-        }
+        const queue = queueRef.current
+        if (!queue) return
+        await queue.flush()
+        if (!queue.hasPending()) toast.success("Kaydedildi.")
       }
     }
 
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [updateDocument])
+  }, [])
 
-  // Send pending content when the tab is closed or reloaded. keepalive lets
-  // the request outlive the page.
+  // The tab is closing or going away with unsaved content. A local copy is
+  // written first (synchronous, no size limit), then the save is attempted
+  // with keepalive so it can outlive the page. If that request does not make
+  // it, the copy is offered the next time the page is opened.
   useEffect(() => {
-    const handleBeforeUnload = () => {
-      if (saveTimeoutRef.current && latestContentRef.current && documentId) {
+    const handlePageHide = () => {
+      const content = queueRef.current?.getPending()
+      if (content == null) return
+
+      writeOwnRecovery(content)
+
+      const body = JSON.stringify({
+        content,
+        baseVersion: contentVersionRef.current,
+      })
+      if (body.length <= KEEPALIVE_BODY_LIMIT) {
         fetch(`/api/documents/${documentId}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ content: latestContentRef.current }),
+          body,
           keepalive: true,
         }).catch(() => {})
       }
     }
-    window.addEventListener("beforeunload", handleBeforeUnload)
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload)
-  }, [documentId])
-
-  // Lets the app wait for this page's saves before it signs the user out:
-  // sends a save that is still debounced and waits for one already under way.
-  useEffect(() => {
-    return registerSaveFlusher(async () => {
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current)
-        saveTimeoutRef.current = null
-        if (latestContentRef.current) {
-          inFlightSaveRef.current = updateDocument({
-            content: latestContentRef.current,
-          })
-        }
-      }
-      await inFlightSaveRef.current
-    })
-  }, [updateDocument])
-
-  // Runs when the session is back after having been lost with this page open.
-  const resumeAfterSignIn = useCallback(async () => {
-    const content = latestContentRef.current
-    if (!dirtyRef.current || !content) {
-      clearOwnRecovery()
-      return
+    // pagehide also fires where beforeunload does not (mobile Safari).
+    window.addEventListener("beforeunload", handlePageHide)
+    window.addEventListener("pagehide", handlePageHide)
+    return () => {
+      window.removeEventListener("beforeunload", handlePageHide)
+      window.removeEventListener("pagehide", handlePageHide)
     }
-
-    // Another tab or device may have changed the page while this tab was
-    // signed out, so the unsaved content is not written blindly.
-    try {
-      const res = await fetch(`/api/documents/${documentId}`)
-      if (!res.ok) return
-      const server: Document = await res.json()
-
-      const record: RecoveryRecord = {
-        content,
-        userId: user.id,
-        savedAt: new Date().toISOString(),
-        baseUpdatedAt: baseUpdatedAtRef.current,
-      }
-      const decision = decideRecovery(record, {
-        userId: user.id,
-        serverUpdatedAt: server.updatedAt,
-      })
-
-      if (decision === "apply") {
-        await updateDocument({ content })
-        return
-      }
-
-      // The server holds a newer version: show it, keep the unsaved content as
-      // a recovery copy and let the user choose between the two.
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current)
-        saveTimeoutRef.current = null
-      }
-      writeRecovery(documentId, record)
-      ownRecoverySavedAtRef.current = null
-      baseUpdatedAtRef.current = server.updatedAt
-      latestContentRef.current = null
-      dirtyRef.current = false
-      setDocument(server)
-      setEditorKey((k) => k + 1)
-      setPendingRecovery(record)
-    } catch {
-      // Network error: leave the editor and the recovery copy as they are.
-    }
-  }, [documentId, user.id, updateDocument, clearOwnRecovery])
+  }, [documentId, writeOwnRecovery])
 
   // Session lost and regained while this page is open.
   useEffect(() => {
@@ -399,23 +488,9 @@ export default function DocumentPage() {
     if (sessionExpired) {
       wasExpiredRef.current = true
       // Keep a local copy of unsaved work in case the user does not sign in
-      // again from this tab. Nothing is written when everything is saved, and
-      // a copy this tab did not write (another tab's, or one the user chose to
-      // decide about later) is left alone: it exists nowhere else, while this
-      // tab's content is still on screen.
-      if (dirtyRef.current && latestContentRef.current) {
-        const existing = readRecovery(documentId)
-        if (!existing || existing.savedAt === ownRecoverySavedAtRef.current) {
-          const savedAt = new Date().toISOString()
-          writeRecovery(documentId, {
-            content: latestContentRef.current,
-            userId: user.id,
-            savedAt,
-            baseUpdatedAt: baseUpdatedAtRef.current,
-          })
-          ownRecoverySavedAtRef.current = savedAt
-        }
-      }
+      // again from this tab. Nothing is written when everything is saved.
+      const content = queueRef.current?.getPending()
+      if (content != null) writeOwnRecovery(content)
       return
     }
 
@@ -428,50 +503,29 @@ export default function DocumentPage() {
       setLoadAttempt((n) => n + 1)
       return
     }
-    resumeAfterSignIn()
-  }, [sessionExpired, documentId, loadState, user.id, resumeAfterSignIn])
-
-  useEffect(() => {
-    return () => {
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current)
-        saveTimeoutRef.current = null
-        // Flush pending debounced content on unmount / document switch so the
-        // last edits are not dropped. No keepalive here: this is an SPA
-        // navigation (the page is not unloading), so a normal fetch completes
-        // and is not subject to the keepalive body-size limit.
-        if (latestContentRef.current && documentId) {
-          fetch(`/api/documents/${documentId}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ content: latestContentRef.current }),
-          }).catch(() => {})
-        }
-      }
-    }
-  }, [documentId])
+    // Send what was waiting. If the page changed elsewhere meanwhile, the
+    // versioned save is refused and the conflict flow takes over.
+    queueRef.current?.resume()
+  }, [sessionExpired, documentId, loadState, writeOwnRecovery])
 
   const handleRestoreRecovery = async () => {
     if (!pendingRecovery) return
     // Nothing typed before this point may be saved over the restored copy.
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current)
-      saveTimeoutRef.current = null
-    }
+    queueRef.current?.reset()
     try {
-      const updatedAt = await saveContent(
+      const saved = await saveContent(
         pendingRecovery.content,
         timeoutSignal(RECOVERY_SAVE_TIMEOUT_MS)
       )
-      if (!updatedAt) {
+      if (!saved) {
         toast.error("Yedek geri yüklenemedi. Lütfen tekrar dene.")
         return
       }
       const content = pendingRecovery.content
-      baseUpdatedAtRef.current = updatedAt
+      baseUpdatedAtRef.current = saved.updatedAt
+      contentVersionRef.current = saved.contentVersion
       latestContentRef.current = content
-      dirtyRef.current = false
-      setDocument((prev) => (prev ? { ...prev, content, updatedAt } : null))
+      setDocument((prev) => (prev ? { ...prev, content, ...saved } : null))
       setEditorKey((k) => k + 1)
       clearRecovery(documentId)
       setPendingRecovery(null)
@@ -529,6 +583,8 @@ export default function DocumentPage() {
     )
   }
 
+  const canEdit = !document.isArchived && document.role !== "VIEWER"
+
   return (
     <div className="pb-40">
       {/* The page cannot be edited while the recovery choice is open. */}
@@ -554,28 +610,42 @@ export default function DocumentPage() {
           />
           <Toolbar
             document={document}
-            content={document.content}
+            getContent={() => latestContentRef.current ?? document.content}
             onUpdate={updateDocument}
             canShare={document.canManageSharing === true}
+            saveStatus={canEdit ? saveStatus : undefined}
           />
           <Editor
             key={editorKey}
             documentId={documentId}
             initialContent={document.content}
             onChange={handleContentChange}
-            onRemoteUpdate={(content, updatedAt) => {
+            getKnownVersion={() => contentVersionRef.current}
+            hasPendingSave={() => queueRef.current?.hasPending() ?? false}
+            onRemoteUpdate={(content, meta) => {
               // The editor now shows exactly what the server holds.
               latestContentRef.current = content
-              dirtyRef.current = false
-              if (updatedAt) baseUpdatedAtRef.current = updatedAt
+              contentVersionRef.current = meta.contentVersion
+              baseUpdatedAtRef.current = meta.updatedAt
             }}
-            editable={!document.isArchived && document.role !== "VIEWER"}
+            onRemoteState={(state) => {
+              // Trashed, restored or re-shared elsewhere: follow it here.
+              setDocument((prev) =>
+                prev &&
+                (prev.isArchived !== state.isArchived || prev.role !== state.role)
+                  ? { ...prev, isArchived: state.isArchived, role: state.role }
+                  : prev
+              )
+            }}
+            onRemoteGone={() => setLoadState("not-found")}
+            editable={canEdit}
           />
         </div>
       </div>
 
       {pendingRecovery && (
         <RecoveryDialog
+          reason={recoveryReason}
           savedAt={pendingRecovery.savedAt}
           onRestore={handleRestoreRecovery}
           onDiscard={handleDiscardRecovery}

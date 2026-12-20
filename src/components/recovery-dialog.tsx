@@ -6,6 +6,11 @@ import { formatRelativeTime } from "@/lib/format-relative-time"
 import { DialogFrame } from "@/components/dialog-frame"
 
 interface RecoveryDialogProps {
+  /**
+   * Why the dialog is shown: a copy left over from an earlier visit, or a save
+   * that was refused because the page changed elsewhere in the meantime.
+   */
+  reason?: "copy" | "conflict"
   /** ISO timestamp of the local copy, if known. */
   savedAt: string | null
   /** Replace the page content with the local copy. Resolves when done. */
@@ -22,6 +27,7 @@ interface RecoveryDialogProps {
  * dismissal: both outcomes replace or delete content, so the choice is explicit.
  */
 export function RecoveryDialog({
+  reason = "copy",
   savedAt,
   onRestore,
   onDiscard,
@@ -45,8 +51,16 @@ export function RecoveryDialog({
       id="recovery"
       icon={History}
       size="lg"
-      title="Kaydedilmemiş Bir Yedek Bulundu"
-      description={`Bu sayfanın bu tarayıcıda kaydedilmemiş bir yedeği var${when}. Sayfa o zamandan beri değişmiş olabilir. Yedeği geri yüklersen sayfanın şu anki içeriğinin yerine geçer.`}
+      title={
+        reason === "conflict"
+          ? "Sayfa Başka Bir Yerde Değişti"
+          : "Kaydedilmemiş Bir Yedek Bulundu"
+      }
+      description={
+        reason === "conflict"
+          ? "Sen yazarken bu sayfa başka bir sekmede ya da cihazda değişti. Şu an güncel halini görüyorsun; senin yazdıkların yedekte duruyor. Yedeği geri yüklersen güncel içeriğin yerine geçer."
+          : `Bu sayfanın bu tarayıcıda kaydedilmemiş bir yedeği var${when}. Sayfa o zamandan beri değişmiş olabilir. Yedeği geri yüklersen sayfanın şu anki içeriğinin yerine geçer.`
+      }
     >
       <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-3">
         <button

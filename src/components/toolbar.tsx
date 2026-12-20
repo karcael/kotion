@@ -10,6 +10,8 @@ import { Title } from "./title"
 import { PageIcon, parseIcon } from "./page-icon"
 import { useSidebar } from "@/stores/use-sidebar"
 import { exportAsHTML, exportAsPDF } from "@/lib/export"
+import { SaveIndicator } from "@/components/save-indicator"
+import type { SaveStatus } from "@/lib/save-queue"
 
 interface ToolbarProps {
   document: {
@@ -18,13 +20,22 @@ interface ToolbarProps {
     icon: string | null
     coverImage: string | null
   }
-  content: unknown
+  /** Returns the content as the editor shows it right now (for export). */
+  getContent: () => unknown
   onUpdate: (updates: Record<string, unknown>) => void
   /** Whether the user may manage who the page is shared with. */
   canShare?: boolean
+  /** State of the content save; omitted on pages the user cannot edit. */
+  saveStatus?: SaveStatus
 }
 
-export function Toolbar({ document, content, onUpdate, canShare = true }: ToolbarProps) {
+export function Toolbar({
+  document,
+  getContent,
+  onUpdate,
+  canShare = true,
+  saveStatus,
+}: ToolbarProps) {
   const [showIconPicker, setShowIconPicker] = useState(false)
   const [showIconImageUpload, setShowIconImageUpload] = useState(false)
   const [showCoverUpload, setShowCoverUpload] = useState(false)
@@ -37,6 +48,7 @@ export function Toolbar({ document, content, onUpdate, canShare = true }: Toolba
     <div className="relative pb-4 pt-10">
       {/* Top-right toolbar actions: export (all roles) and share (owner only) */}
       <div className="absolute right-0 top-10 z-10 flex items-center gap-2">
+        {saveStatus && <SaveIndicator status={saveStatus} />}
         <div className="relative">
           <button
             onClick={() => setShowExport((v) => !v)}
@@ -55,7 +67,7 @@ export function Toolbar({ document, content, onUpdate, canShare = true }: Toolba
                   onClick={async () => {
                     setExporting(true)
                     try {
-                      await exportAsHTML({ ...document, content })
+                      await exportAsHTML({ ...document, content: getContent() })
                     } catch {
                       toast.error("Dışa aktarma başarısız.")
                     } finally {
@@ -72,7 +84,7 @@ export function Toolbar({ document, content, onUpdate, canShare = true }: Toolba
                   onClick={async () => {
                     setExporting(true)
                     try {
-                      await exportAsPDF({ ...document, content })
+                      await exportAsPDF({ ...document, content: getContent() })
                     } catch {
                       toast.error("Dışa aktarma başarısız.")
                     } finally {

@@ -38,6 +38,9 @@ model Document {
   title       String  @default("Adsız")
   content     Json?
   contentText String?
+  // Incremented on every content write. Lets a client detect that the page
+  // changed elsewhere without comparing the content itself.
+  contentVersion Int  @default(0)
   icon        String?
   coverImage  String?
   isArchived  Boolean @default(false)

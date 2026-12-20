@@ -14,7 +14,6 @@ import { ColumnResize } from "./column-resize"
 import { ImageUploadDialog } from "@/components/image-upload-dialog"
 import { PageLinkDialog } from "@/components/page-link-dialog"
 import { TextSelection } from "@tiptap/pm/state"
-import { stableStringify } from "@/lib/utils"
 import { backgroundFetch } from "@/lib/background-fetch"
 
 interface EditorProps {
@@ -24,7 +23,19 @@ interface EditorProps {
   // Uzak (polling) bir güncelleme uygulandığında çağrılır. Yerel değişiklik
   // değildir, bu yüzden kaydetmeyi tetiklemez; yalnızca üst bileşenin en güncel
   // içeriği (Ctrl+S ve kurtarma için) bilmesini sağlar.
-  onRemoteUpdate?: (content: unknown, updatedAt?: string) => void
+  /** Remote content was applied to the editor. */
+  onRemoteUpdate?: (
+    content: unknown,
+    meta: { contentVersion: number; updatedAt: string }
+  ) => void
+  /** The page was trashed or restored elsewhere, or the role changed. */
+  onRemoteState?: (state: { isArchived: boolean; role: string }) => void
+  /** The page no longer exists or access was removed. */
+  onRemoteGone?: () => void
+  /** Content version the page currently holds (own saves included). */
+  getKnownVersion: () => number
+  /** True while local content has not reached the server yet. */
+  hasPendingSave: () => boolean
   editable?: boolean
 }
 
@@ -33,6 +44,10 @@ export function Editor({
   initialContent,
   onChange,
   onRemoteUpdate,
+  onRemoteState,
+  onRemoteGone,
+  getKnownVersion,
+  hasPendingSave,
   editable = true,
 }: EditorProps) {
   const router = useRouter()
@@ -40,16 +55,21 @@ export function Editor({
   onChangeRef.current = onChange
   const onRemoteUpdateRef = useRef(onRemoteUpdate)
   onRemoteUpdateRef.current = onRemoteUpdate
+  const onRemoteStateRef = useRef(onRemoteState)
+  onRemoteStateRef.current = onRemoteState
+  const onRemoteGoneRef = useRef(onRemoteGone)
+  onRemoteGoneRef.current = onRemoteGone
+  const getKnownVersionRef = useRef(getKnownVersion)
+  getKnownVersionRef.current = getKnownVersion
+  const hasPendingSaveRef = useRef(hasPendingSave)
+  hasPendingSaveRef.current = hasPendingSave
 
-  // Polling durumu:
-  // - lastLocalEditRef: son yerel düzenleme zamanı (yazarken poll'u engeller).
-  // - lastLocalHashRef: editörün o an gösterdiği içeriğin kanonik hash'i.
-  // - lastRemoteHashRef: sunucuyla son mutabık kalınan içeriğin kanonik hash'i.
-  // İki ayrı hash, başarısız/uçuştaki bir kaydın ardından poll'un yerel
-  // değişiklikleri eski sunucu içeriğiyle ezmesini önler.
+  // Poll state:
+  // - lastLocalEditRef: time of the last local edit (the poll waits for a pause).
+  // - unusableVersionRef: a remote version that could not be applied, so the
+  //   same broken content is not fetched again on every tick.
   const lastLocalEditRef = useRef(0)
-  const lastLocalHashRef = useRef("")
-  const lastRemoteHashRef = useRef("")
+  const unusableVersionRef = useRef<number | null>(null)
   const dialogOpenRef = useRef(false)
   const blurTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -100,9 +120,7 @@ export function Editor({
     },
     onUpdate: ({ editor }) => {
       lastLocalEditRef.current = Date.now()
-      const json = editor.getJSON()
-      lastLocalHashRef.current = stableStringify(json)
-      onChangeRef.current?.(json)
+      onChangeRef.current?.(editor.getJSON())
     },
     onSelectionUpdate: ({ editor }) => {
       try {
@@ -194,20 +212,11 @@ export function Editor({
 
   useEffect(() => {
     if (editor) {
-      editor.setEditable(editable)
+      // Second argument false: switching editability is not a content change
+      // and must not emit an update (which would save the page on every open).
+      editor.setEditable(editable, false)
     }
   }, [editor, editable])
-
-  // Editör hazır olduğunda hash'leri başlangıç içeriğiyle başlat; böylece açılıştan
-  // sonraki ilk poll, içerik aynıyken gereksiz bir setContent tetiklemez.
-  useEffect(() => {
-    if (!editor) return
-    const hash = stableStringify(editor.getJSON())
-    lastLocalHashRef.current = hash
-    lastRemoteHashRef.current = hash
-    // Yalnızca editör örneği oluşunca bir kez çalışır.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editor])
 
   // Açılışta bekleyen blur zamanlayıcısını temizle.
   useEffect(() => {
@@ -223,62 +232,98 @@ export function Editor({
   }, [showImageDialog, showPageLinkDialog])
 
 
-  // === Polling: karşı tarafın değişikliklerini 3 saniyede bir kontrol et ===
+  // === Polling: look for changes made elsewhere every 3 seconds ===
+  // The poll asks for the page's content version only. The full page is
+  // fetched when that version differs from the one this tab holds, and it is
+  // applied only while the user is not typing and nothing waits to be saved
+  // (an unsaved local change is settled by the versioned save instead).
   useEffect(() => {
     if (!documentId || !editor) return
 
-    // Poll'un uzak içeriği güvenle uygulayıp uygulayamayacağını belirler.
+    const POLL_MS = 3000
+    let stopped = false
+    let timer: ReturnType<typeof setTimeout> | null = null
+
     const canApplyRemote = () =>
-      Date.now() - lastLocalEditRef.current >= 3000 &&
-      !editor.view.composing && // IME kompozisyonunu bozma
-      !dialogOpenRef.current // açık dialog'un bekleyen aralığını kaydırma
+      Date.now() - lastLocalEditRef.current >= POLL_MS &&
+      !editor.view.composing && // do not break an IME composition
+      !dialogOpenRef.current && // an open dialog holds a document range
+      !hasPendingSaveRef.current()
 
-    const interval = setInterval(async () => {
-      if (!canApplyRemote()) return
-
-      try {
-        const res = await backgroundFetch(`/api/documents/${documentId}`)
-        if (res.status === 401) {
-          reportUnauthorized()
-          return
-        }
-        if (!res.ok) return
-        const data = await res.json()
-
-        if (!data.content) return
-
-        const remoteHash = stableStringify(data.content)
-
-        // Sunucu içeriği son mutabık kalınandan değişmediyse atla.
-        if (remoteHash === lastRemoteHashRef.current) return
-
-        // Sunucu, editörün mevcut içeriğiyle aynı hale geldiyse (kendi kaydımız
-        // işlendi) yalnızca işareti güncelle; yerel durumu ezme.
-        if (remoteHash === lastLocalHashRef.current) {
-          lastRemoteHashRef.current = remoteHash
-          return
-        }
-
-        // Fetch süresince kullanıcı yazmış/dialog açmış olabilir; tekrar kontrol et.
-        if (!canApplyRemote()) return
-
-        // Karşı taraf farklı bir içerik yazmış: editörü güncelle. Bu değişikliği
-        // geri alma geçmişine ekleme ve yerel kaydetmeyi tetikleme.
-        const applied = applyRemoteContent(data.content)
-        // Bu uzak içeriği gördük; uygulanamasa bile hash'i güncelle ki her
-        // turda aynı (muhtemelen bozuk) içeriği yeniden denemeyelim.
-        lastRemoteHashRef.current = remoteHash
-        if (applied) {
-          lastLocalHashRef.current = remoteHash
-          onRemoteUpdateRef.current?.(data.content, data.updatedAt)
-        }
-      } catch {
-        // Ağ hatası: sessizce geç, bir sonraki turda tekrar denenir.
+    const pollOnce = async () => {
+      const res = await backgroundFetch(`/api/documents/${documentId}/version`)
+      if (res.status === 401) {
+        reportUnauthorized()
+        return
       }
-    }, 3000)
+      if (res.status === 403 || res.status === 404) {
+        onRemoteGoneRef.current?.()
+        return
+      }
+      if (!res.ok) return
 
-    return () => clearInterval(interval)
-    // applyRemoteContent editör kapanışında stabildir; bağımlılığa gerek yok.
+      const state = await res.json()
+      onRemoteStateRef.current?.({
+        isArchived: state.isArchived,
+        role: state.role,
+      })
+
+      const remoteVersion: number = state.contentVersion
+      if (
+        remoteVersion === getKnownVersionRef.current() ||
+        remoteVersion === unusableVersionRef.current ||
+        !canApplyRemote()
+      ) {
+        return
+      }
+
+      const full = await backgroundFetch(`/api/documents/${documentId}`)
+      if (!full.ok) return
+      const data = await full.json()
+
+      // The user may have typed or opened a dialog while the page loaded.
+      if (stopped || !data.content || !canApplyRemote()) return
+      if (data.contentVersion === getKnownVersionRef.current()) return
+
+      // Apply without adding to the undo history or triggering a local save.
+      if (applyRemoteContent(data.content)) {
+        onRemoteUpdateRef.current?.(data.content, {
+          contentVersion: data.contentVersion,
+          updatedAt: data.updatedAt,
+        })
+      } else {
+        unusableVersionRef.current = data.contentVersion
+      }
+    }
+
+    // One request at a time: the next tick is scheduled when this one ends.
+    const tick = async () => {
+      timer = null
+      if (stopped) return
+      try {
+        if (document.visibilityState === "visible") await pollOnce()
+      } catch {
+        // Network error: try again on the next tick.
+      }
+      if (!stopped) timer = setTimeout(tick, POLL_MS)
+    }
+
+    // A hidden tab does not poll; catch up as soon as it is visible again.
+    const onVisibility = () => {
+      if (document.visibilityState !== "visible" || stopped) return
+      if (timer) clearTimeout(timer)
+      void tick()
+    }
+
+    timer = setTimeout(tick, POLL_MS)
+    document.addEventListener("visibilitychange", onVisibility)
+
+    return () => {
+      stopped = true
+      if (timer) clearTimeout(timer)
+      document.removeEventListener("visibilitychange", onVisibility)
+    }
+    // applyRemoteContent is stable for the lifetime of the editor instance.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [documentId, editor])
 
