@@ -1,5 +1,5 @@
 // Session token and cookie helpers. This module depends only on `jose`, so it
-// can be imported from the middleware as well as from route handlers. Anything
+// can be imported from the proxy as well as from route handlers. Anything
 // that needs the database lives in `auth.ts`.
 import { SignJWT, jwtVerify } from "jose"
 import { getJwtSecret } from "./jwt-secret"

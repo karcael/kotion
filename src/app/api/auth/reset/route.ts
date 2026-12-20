@@ -4,7 +4,7 @@ import { clearedSessionCookieOptions } from "@/lib/session-token"
 // GET /api/auth/reset
 // Drops a session cookie that is signed correctly but no longer maps to a
 // user, then sends the browser to the login page. Server components cannot
-// clear cookies themselves, and without this the middleware (valid signature,
+// clear cookies themselves, and without this the proxy (valid signature,
 // so "/login" redirects to the app) and the app layout (no such user, so it
 // redirects to "/login") would bounce the browser forever.
 export async function GET() {

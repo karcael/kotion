@@ -1,6 +1,6 @@
 // Session rules shared by the server (token lifetime, renewal) and the client
 // (expired-session flag, post-login redirect). Pure functions only, so the
-// module is safe to import from the middleware, route handlers and components.
+// module is safe to import from the proxy, route handlers and components.
 
 const DAY_SECONDS = 60 * 60 * 24
 

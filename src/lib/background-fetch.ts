@@ -2,7 +2,7 @@ import { BACKGROUND_REQUEST_HEADER } from "./session-policy"
 
 /**
  * fetch() for timers and polls that run without the user doing anything.
- * The marker header tells the middleware not to renew the session for these
+ * The marker header tells the proxy not to renew the session for these
  * requests, so only real activity keeps a session alive.
  */
 export function backgroundFetch(
