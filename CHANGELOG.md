@@ -3,6 +3,22 @@
 All notable changes to Kotion are recorded here. The newest version is on top.
 Versions follow Semantic Versioning.
 
+## v1.7.0 (2026-12-21)
+
+Interface foundation and phone layout. Fourth clean-up phase, built from the approved design draft.
+
+- Added: account settings (name, password, theme, signed-in devices). A session can be ended from another device, and "sign out everywhere" and a password change end the sessions on the other devices. Signing out now ends the session on the server as well. Everyone signs in once more after this update, because sessions from before it cannot be listed or ended one by one.
+- Added: a top bar on every page with the page path, the save state, export and share. On a phone it replaces the floating menu button; the sidebar is a drawer that starts closed and no longer pushes the page off the screen.
+- Added: the icon picker opens on a short list of favourites, shows every icon grouped by category and finds icons by Turkish words. Emoji stay available for page icons.
+- Changed: the interface uses icons only. Template cards, fallback icons and menus no longer contain emoji; emoji you put on your own pages and in your text are untouched.
+- Changed: all wording addresses the user as "sen" and follows one set of capitalisation and punctuation rules; the glossary is applied throughout ("Sayfa", "Şablon", "Görüntüleyici", "Kenar Çubuğu").
+- Changed: every dialog, menu and button outside the editor is built from the same parts. Dialogs keep keyboard focus inside and give it back on close; confirmations start on "Vazgeç".
+- Changed: the sidebar shows where the open page sits (its parents open automatically), remembers which pages are expanded, and lets shared pages be expanded. Page rows are real links.
+- Changed: secondary text, the accent colour, input borders and the dark theme's borders were adjusted to meet contrast requirements. Notifications follow the theme.
+- Fixed: utility classes were silently overridden by unlayered base styles (for example borders and focus rings); the base styles now sit in their own layer.
+- Fixed: page icon, title and text did not share a left edge. Controls that only appeared on hover could not be reached by keyboard or on touch screens.
+- Fixed: search no longer flashes "no results" before the first answer, keeps the selected row in view and shows the shortcut for the user's platform.
+
 ## v1.6.2 (2026-12-21)
 
 Trash, shared lists and search. Second half of the third clean-up phase.
