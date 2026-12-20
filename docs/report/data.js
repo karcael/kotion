@@ -968,7 +968,7 @@ window.REPORT = {
         { t: "Yayın: v1.6.2 canlıda.", done: true }
       ] },
       { no: 4, name: "Arayüz Temeli ve Mobil", version: "v1.7.0", items: [
-        { t: "Tasarım taslağı hazırlandı ve onaylandı.", done: false },
+        { t: "Tasarım taslağı hazırlandı ve onaylandı.", done: true },
         { t: "Stil katmanı düzeltmesi.", done: false },
         { t: "Ortak pencere, menü, düğme ve metin kutusu bileşenleri.", done: false },
         { t: "Mobil: çekmece, üst çubuk, kenar boşlukları, dokunmatik düğmeler.", done: false },

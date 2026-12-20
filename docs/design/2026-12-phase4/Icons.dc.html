@@ -14,6 +14,7 @@ body{margin:0}
 .i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .c{display:grid;place-items:center;height:36px;border:0;border-radius:6px;background:none;color:inherit;font-size:18px;cursor:pointer}
 .c:hover,.card:hover{background:var(--hov)}
+.chip{height:28px;padding:0 10px;border:1px solid;border-radius:14px;font:inherit;font-size:13px;cursor:pointer}
 .tab{height:40px;padding:0 4px;border:0;background:none;font:inherit;font-weight:500;cursor:pointer}
 .card{display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;font:inherit;text-align:left;cursor:pointer}
 .c:focus-visible,.tab:focus-visible,.card:focus-visible{outline:2px solid #2383e2;outline-offset:1px}
@@ -21,7 +22,7 @@ body{margin:0}
 h2{margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--mut)}
 </style>
 </helmet>
-<div class="app" style="width: 880px; min-height: 470px; box-sizing: border-box; padding: 32px; display: grid; grid-template-columns: 344px minmax(0, 1fr); gap: 40px; align-items: start">
+<div class="app" style="width: 880px; min-height: 680px; box-sizing: border-box; padding: 32px; display: grid; grid-template-columns: 344px minmax(0, 1fr); gap: 40px; align-items: start">
 <div style="display: flex; flex-direction: column; gap: 10px">
 <h2>İKON SEÇİCİ</h2>
 <div style="background: var(--bg); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.14)">
@@ -37,11 +38,41 @@ h2{margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--mut)
 <sc-if value="{{isIcons}}" hint-placeholder-val="{{true}}">
 <h2>SIK KULLANILANLAR</h2>
 <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px">
-<sc-for list="{{icons}}" as="ic" hint-placeholder-count="24">
+<sc-for list="{{favs}}" as="ic" hint-placeholder-count="8">
 <button class="c" aria-label="{{ic.n}}" aria-pressed="{{ic.on}}" onClick="{{ic.pick}}" style="background: {{ic.bg}}; color: {{ic.fg}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.d}}"/></svg></button>
 </sc-for>
 </div>
-<p style="margin: 0; font-size: 13px; color: var(--mut)">Aradığında bütün ikonlar Türkçe adlarıyla listelenir.</p>
+<h2 style="margin-top: 6px">TÜM İKONLAR</h2>
+<div role="group" aria-label="Kategori" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{chips}}" as="ch" hint-placeholder-count="4">
+<button class="chip" aria-pressed="{{ch.on}}" onClick="{{ch.pick}}" style="background: {{ch.bg}}; color: {{ch.fg}}; border-color: {{ch.bd}}">{{ch.label}}</button>
+</sc-for>
+</div>
+<sc-if value="{{showA}}" hint-placeholder-val="{{true}}">
+<h2>{{nameA}}</h2>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px">
+<sc-for list="{{catA}}" as="ic" hint-placeholder-count="8">
+<button class="c" aria-label="{{ic.n}}" aria-pressed="{{ic.on}}" onClick="{{ic.pick}}" style="background: {{ic.bg}}; color: {{ic.fg}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.d}}"/></svg></button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{showB}}" hint-placeholder-val="{{true}}">
+<h2>{{nameB}}</h2>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px">
+<sc-for list="{{catB}}" as="ic" hint-placeholder-count="8">
+<button class="c" aria-label="{{ic.n}}" aria-pressed="{{ic.on}}" onClick="{{ic.pick}}" style="background: {{ic.bg}}; color: {{ic.fg}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.d}}"/></svg></button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{showC}}" hint-placeholder-val="{{true}}">
+<h2>{{nameC}}</h2>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px">
+<sc-for list="{{catC}}" as="ic" hint-placeholder-count="8">
+<button class="c" aria-label="{{ic.n}}" aria-pressed="{{ic.on}}" onClick="{{ic.pick}}" style="background: {{ic.bg}}; color: {{ic.fg}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.d}}"/></svg></button>
+</sc-for>
+</div>
+</sc-if>
+<p style="margin: 0; font-size: 13px; color: var(--mut)">Liste kaydırılır. Arama, ikonları Türkçe adlarıyla bulur.</p>
 </sc-if>
 <sc-if value="{{isEmoji}}" hint-placeholder-val="{{false}}">
 <h2>EMOJİ</h2>
@@ -69,9 +100,9 @@ h2{margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--mut)
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":880,"height":470}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":880,"height":680}}'>
 class Component extends DCLogic {
-  state = { tab: 'icons', sel: 1 };
+  state = { tab: 'icons', sel: 'Pano', cat: 'all' };
   renderVals() {
     const raw = [
       ['Sayfa', 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8M10 9H8'],
@@ -100,16 +131,16 @@ class Component extends DCLogic {
       ['Güneş', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4']
     ];
     const isIcons = this.state.tab === 'icons';
-    const icons = raw.map((r, idx) => {
-      const on = this.state.sel === idx;
-      return {
-        n: r[0],
-        d: r[1],
-        on: on,
-        bg: on ? '#e7f0fa' : 'transparent',
-        fg: on ? '#1a6ec0' : '#37352f',
-        pick: () => this.setState({ sel: idx })
-      };
+    const mk = (r) => {
+      const on = this.state.sel === r[0];
+      return { n: r[0], d: r[1], on: on, bg: on ? '#e7f0fa' : 'transparent', fg: on ? '#1a6ec0' : '#37352f', pick: () => this.setState({ sel: r[0] }) };
+    };
+    const by = (names) => names.map((n) => mk(raw.find((r) => r[0] === n)));
+    const cat = this.state.cat;
+    const cats = [['all', 'Tümü'], ['A', 'Belgeler'], ['B', 'Plan ve İş'], ['C', 'Kişiler ve Yaşam']];
+    const chips = cats.map((c) => {
+      const on = cat === c[0];
+      return { label: c[1], on: on, bg: on ? '#37352f' : '#ffffff', fg: on ? '#ffffff' : '#37352f', bd: on ? '#37352f' : '#918f8a', pick: () => this.setState({ cat: c[0] }) };
     });
     const emoji = ['📚', '📝', '📅', '📌', '⭐', '💡', '🏠', '🎯', '❤️', '🚩', '💼', '✏️', '🎵', '📍', '🏷️', '⏰', '✅', '🔖', '💬', '💰', '🌱', '☕', '🎉', '🧠'].map((c) => ({ c: c }));
     return {
@@ -121,7 +152,11 @@ class Component extends DCLogic {
       eBd: isIcons ? 'transparent' : '#37352f',
       showIcons: () => this.setState({ tab: 'icons' }),
       showEmoji: () => this.setState({ tab: 'emoji' }),
-      icons: icons,
+      favs: by(['Sayfa', 'Pano', 'Takvim', 'Liste', 'Yıldız', 'Hedef', 'Fikir', 'Kitap']),
+      chips: chips,
+      showA: cat === 'all' || cat === 'A', nameA: 'BELGELER', catA: by(['Sayfa', 'Pano', 'Klasör', 'Kitap', 'Liste', 'Kalem', 'Yer İmi', 'Kod']),
+      showB: cat === 'all' || cat === 'B', nameB: 'PLAN VE İŞ', catB: by(['Takvim', 'Hedef', 'Bayrak', 'Çanta', 'Saat', 'Onay', 'Para', 'Fikir']),
+      showC: cat === 'all' || cat === 'C', nameC: 'KİŞİLER VE YAŞAM', catC: by(['Ev', 'Kişiler', 'Kalp', 'Müzik', 'Konum', 'Mesaj', 'Güneş', 'Yıldız']),
       emoji: emoji
     };
   }
