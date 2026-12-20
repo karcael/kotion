@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Tablo seçenekleri</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.app{--bg:#fff;--fg:#37352f;--mut:#6f6e69;--line:#e8e8e3;--bd:#918f8a;--hov:#f3f2ef;--acc:#1a6ec0;--accbg:#e7f0fa;background:var(--bg);color:var(--fg);font:16px/1.6 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.lab{margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--mut)}
+.add{display:grid;place-items:center;border:1px dashed var(--bd);border-radius:6px;background:none;color:var(--mut);cursor:pointer}
+.add:hover{background:var(--hov);color:var(--fg)}
+.hd{display:grid;place-items:center;width:18px;height:24px;border:0;border-radius:4px;background:var(--hov);color:var(--mut);cursor:grab}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:15px}
+.t th,.t td{padding:8px 12px;text-align:left;vertical-align:top}
+.a th,.a td{border-bottom:1px solid var(--line)}
+.a thead th{border-bottom:2px solid var(--fg);font-weight:600}
+.a tbody tr:hover td,.a tbody tr:hover th{background:var(--hov)}
+.b{border:1px solid var(--line);border-radius:8px}
+.b th,.b td{border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+.b thead th{background:var(--hov);font-weight:600}
+.b tr th:last-child,.b tr td:last-child{border-right:0}
+.b tbody tr:last-child td,.b tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div class="app" style="width: 880px; min-height: 800px; box-sizing: border-box; padding: 40px 72px; display: flex; flex-direction: column; gap: 14px">
+<p class="lab">A: YATAY ÇİZGİLİ (ÖNERİLEN)</p>
+<p style="margin: 0">Tablo metinle aynı sol kenardan başlar ve sütunu doldurur. Başlıklar sola, sayılar sağa hizalıdır.</p>
+<div style="position: relative; padding: 0 28px 28px 0">
+<button class="hd" aria-label="Satırı Taşı ya da Menüyü Aç" style="position: absolute; left: -24px; top: 88px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></svg></button>
+<button class="hd" aria-label="Sütunu Taşı ya da Menüyü Aç" style="position: absolute; left: 330px; top: -22px; width: 24px; height: 18px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><circle cx="6" cy="9" r="1"/><circle cx="12" cy="9" r="1"/><circle cx="18" cy="9" r="1"/><circle cx="6" cy="15" r="1"/><circle cx="12" cy="15" r="1"/><circle cx="18" cy="15" r="1"/></svg></button>
+<table class="t a">
+<thead>
+<tr><th scope="col" style="width: 40%">Görev</th><th scope="col" style="width: 22%">Sorumlu</th><th scope="col" style="width: 22%">Son Tarih</th><th scope="col" style="width: 16%; text-align: right">Süre (sa)</th></tr>
+</thead>
+<tbody>
+<tr><td>Mobil görünüm taslağı</td><td>Elif</td><td>24 Aralık</td><td style="text-align: right; font-variant-numeric: tabular-nums">6</td></tr>
+<tr><td style="background: var(--hov)">Tablo düzeninin yenilenmesi</td><td style="background: var(--hov)">Kağan</td><td style="background: var(--hov)">28 Aralık</td><td style="background: var(--hov); text-align: right; font-variant-numeric: tabular-nums">12</td></tr>
+<tr><td>Yayın öncesi kontrol</td><td>Mert</td><td>30 Aralık</td><td style="text-align: right; font-variant-numeric: tabular-nums">3</td></tr>
+</tbody>
+</table>
+<button class="add" aria-label="Sütun Ekle" style="position: absolute; right: 0; top: 0; bottom: 28px; width: 22px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px"><path d="M5 12h14M12 5v14"/></svg></button>
+<button class="add" aria-label="Satır Ekle" style="position: absolute; left: 0; right: 28px; bottom: 0; height: 22px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px"><path d="M5 12h14M12 5v14"/></svg></button>
+</div>
+<p style="margin: 0; font-size: 14px; color: var(--mut)">Tutamaçlar ve artı düğmeleri yalnızca tablonun üzerine gelince ya da içine tıklayınca görünür. Dokunmatik ekranda tabloya dokununca çıkar.</p>
+<div style="height: 1px; margin: 10px 0; background: var(--line)"></div>
+<p class="lab">B: KUTULU</p>
+<p style="margin: 0">Aynı tablo, bütün hücre kenarlıkları ve gri başlık satırıyla.</p>
+<div style="padding: 0 28px 0 0">
+<table class="t b">
+<thead>
+<tr><th scope="col" style="width: 40%">Görev</th><th scope="col" style="width: 22%">Sorumlu</th><th scope="col" style="width: 22%">Son Tarih</th><th scope="col" style="width: 16%; text-align: right">Süre (sa)</th></tr>
+</thead>
+<tbody>
+<tr><td>Mobil görünüm taslağı</td><td>Elif</td><td>24 Aralık</td><td style="text-align: right; font-variant-numeric: tabular-nums">6</td></tr>
+<tr><td>Tablo düzeninin yenilenmesi</td><td>Kağan</td><td>28 Aralık</td><td style="text-align: right; font-variant-numeric: tabular-nums">12</td></tr>
+<tr><td>Yayın öncesi kontrol</td><td>Mert</td><td>30 Aralık</td><td style="text-align: right; font-variant-numeric: tabular-nums">3</td></tr>
+</tbody>
+</table>
+</div>
+<p style="margin: 0; font-size: 14px; color: var(--mut)">Geniş tablolar iki seçenekte de sayfayı taşırmaz; kendi kutusunun içinde yana kayar ve ilk sütun yerinde kalır.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":880,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

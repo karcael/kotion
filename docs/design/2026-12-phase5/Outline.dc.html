@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>İçindekiler ve başlık ölçeği</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.app{--bg:#fff;--fg:#37352f;--mut:#6f6e69;--line:#e8e8e3;--hov:#ecebe7;--acc:#1a6ec0;--accbg:#e7f0fa;background:var(--bg);color:var(--fg);font:16px/1.6 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.b{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;font-size:14px;cursor:pointer}
+.b:hover,.o:hover{background:var(--hov)}
+.b:focus-visible,.o:focus-visible{outline:2px solid #2383e2;outline-offset:1px}
+.o{display:block;padding:3px 8px;border-radius:6px;color:var(--mut);text-decoration:none;font-size:14px;line-height:1.4}
+.doc h1{margin:0;font-size:40px;line-height:1.2;font-weight:700}
+.doc h2{margin:32px 0 6px;font-size:30px;line-height:1.25;font-weight:700}
+.doc h3{margin:24px 0 4px;font-size:24px;line-height:1.3;font-weight:600}
+.doc h4{margin:18px 0 2px;font-size:20px;line-height:1.35;font-weight:600}
+.doc p{margin:0 0 6px}
+.tag{font:12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mut);font-weight:400;margin-left:10px}
+</style>
+</helmet>
+<div class="app" style="min-height: 800px; display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 48px; padding: 0 16px">
+<div style="flex: 1 1 220px; min-width: 0; font-size: 14px; color: var(--mut)">Proje Notları <span aria-hidden="true">›</span> <span style="color: var(--fg)">Yenileme Planı</span></div>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--mut)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Kaydedildi</span>
+<button class="b" aria-pressed="{{show}}" onClick="{{toggle}}" style="background: {{btnBg}}; color: {{btnFg}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h.01M3 12h.01M3 18h.01M8 6h13M8 12h13M8 18h13"/></svg>İçindekiler</button>
+<button class="b" style="background: var(--accbg); color: var(--acc); font-weight: 600">Paylaş</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 0 40px; padding: 32px 32px 64px; max-width: 1040px; width: 100%; box-sizing: border-box; margin: 0 auto">
+<article class="doc" style="flex: 999 1 560px; min-width: 0; max-width: 720px">
+<h1>Yenileme Planı</h1>
+<p style="margin-top: 12px; color: var(--mut)">Sayfa adı 40 pikseldir. Metnin içinde üç başlık düzeyi kullanılır.</p>
+<h2 id="amac">Amaç<span class="tag">Başlık 1, 30 piksel</span></h2>
+<p>Kotion'u pürüzlerinden arındırmak ve günlük kullanımı kolaylaştırmak.</p>
+<h3 id="kapsam">Kapsam<span class="tag">Başlık 2, 24 piksel</span></h3>
+<p>Oturum, kayıt, arayüz, editör ve tablolar.</p>
+<h4 id="disinda">Kapsam Dışı<span class="tag">Başlık 3, 20 piksel</span></h4>
+<p>Gerçek zamanlı ortak düzenleme bu planda yok.</p>
+<h2 id="takvim">Takvim</h2>
+<p>Her faz ayrı bir sürümle yayımlanır.</p>
+<h3 id="faz5">Faz 5: Editör ve Tablolar</h3>
+<p>Tablolar, yüzen menüler ve yeni bloklar.</p>
+<h3 id="faz6">Faz 6: Temizlik</h3>
+<p>Kod temizliği ve süreç.</p>
+<h2 id="riskler">Riskler</h2>
+<p>Büyük değişiklikler taslakla başlar ve onaydan sonra uygulanır.</p>
+</article>
+<sc-if value="{{show}}" hint-placeholder-val="{{true}}">
+<nav aria-label="İçindekiler" style="flex: 1 0 200px; max-width: 240px; padding-top: 8px">
+<p style="margin: 0 0 6px; padding: 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .06em; color: var(--mut)">İÇİNDEKİLER</p>
+<a class="o" href="#amac" style="color: var(--fg); font-weight: 600; background: var(--hov)">Amaç</a>
+<a class="o" href="#kapsam" style="padding-left: 20px">Kapsam</a>
+<a class="o" href="#disinda" style="padding-left: 32px">Kapsam Dışı</a>
+<a class="o" href="#takvim">Takvim</a>
+<a class="o" href="#faz5" style="padding-left: 20px">Faz 5: Editör ve Tablolar</a>
+<a class="o" href="#faz6" style="padding-left: 20px">Faz 6: Temizlik</a>
+<a class="o" href="#riskler">Riskler</a>
+<p style="margin: 14px 8px 0; font-size: 13px; line-height: 1.5; color: var(--mut)">Liste başlıklardan kendiliğinden oluşur ve okunan bölümü vurgular. Üstteki düğme bu sayfa için açar ya da kapatır; tercih sayfayla birlikte saklanır.</p>
+</nav>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  state = { show: true };
+  renderVals() {
+    const show = this.state.show;
+    return {
+      show: show,
+      btnBg: show ? '#ecebe7' : 'transparent',
+      btnFg: '#37352f',
+      toggle: () => this.setState({ show: !this.state.show })
+    };
+  }
+}
+</script>
+</body>
+</html>

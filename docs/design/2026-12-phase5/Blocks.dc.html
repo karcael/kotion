@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Yeni bloklar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.app{--bg:#fff;--fg:#37352f;--mut:#6f6e69;--line:#e8e8e3;--bd:#918f8a;--hov:#f3f2ef;--acc:#1a6ec0;background:var(--bg);color:var(--fg);font:16px/1.6 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.lab{margin:14px 0 0;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--mut)}
+.co{display:flex;gap:12px;padding:14px 16px;border-radius:8px}
+.co svg{margin-top:4px}
+.tg{display:flex;align-items:flex-start;gap:6px;width:100%;padding:2px 0;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer}
+.tg:focus-visible,.sw:focus-visible,.sub:focus-visible{outline:2px solid #2383e2;outline-offset:2px}
+.sub{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;color:inherit;text-decoration:none}
+.sub:hover{background:var(--hov)}
+.sw{width:24px;height:24px;border-radius:6px;border:1px solid var(--bd);cursor:pointer;display:grid;place-items:center;font-size:13px;font-weight:700;padding:0}
+</style>
+</helmet>
+<div class="app" style="width: 880px; min-height: 800px; box-sizing: border-box; padding: 32px 72px 40px; display: flex; flex-direction: column; gap: 10px">
+<p class="lab" style="margin-top: 0">BİLGİ KUTUSU</p>
+<div class="co" style="background: #e7f0fa; color: #173f66"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><div><b>Bilgi.</b> Toplantı her pazartesi saat 10.00'da başlar.</div></div>
+<div class="co" style="background: #fbf0d9; color: #5c4306"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3ZM12 9v4M12 17h.01"/></svg><div><b>Dikkat.</b> Yayından önce yedeğin alındığını kontrol et.</div></div>
+<div class="co" style="background: #e3f2e8; color: #1d4a30"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><div><b>Tamamlandı.</b> Mobil görünüm onaylandı.</div></div>
+<div class="co" style="background: #fbe6e3; color: #6e1d16"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg><div><b>Önemli.</b> Bu sayfa silinirse alt sayfaları da silinir.</div></div>
+<p style="margin: 0; font-size: 14px; color: var(--mut)">Dört renk var; ikonuna tıklayınca tür değişir. İçine her blok yazılabilir.</p>
+
+<p class="lab">AÇILIR LİSTE</p>
+<div>
+<button class="tg" aria-expanded="{{open1}}" onClick="{{toggle1}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="margin-top: 4px; color: var(--mut)"><path d="{{chev1}}"/></svg>Sunucuya nasıl bağlanılır?</button>
+<sc-if value="{{open1}}" hint-placeholder-val="{{true}}">
+<div style="padding: 2px 0 6px 24px">Önce VPN'i aç, sonra terminalden bağlan. Ayrıntılar "Altyapı" sayfasında.</div>
+</sc-if>
+<button class="tg" aria-expanded="{{open2}}" onClick="{{toggle2}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="margin-top: 4px; color: var(--mut)"><path d="{{chev2}}"/></svg>Yedekler nerede duruyor?</button>
+<sc-if value="{{open2}}" hint-placeholder-val="{{false}}">
+<div style="padding: 2px 0 6px 24px">Her gece 04.15'te alınır ve 14 gün saklanır.</div>
+</sc-if>
+</div>
+
+<p class="lab">ALT SAYFA BLOĞU</p>
+<a class="sub" href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--acc)"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span style="flex: 1; font-weight: 500">Haftalık Plan</span><span style="font-size: 14px; color: var(--mut)">Alt sayfa</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--mut)"><path d="m9 18 6-6-6-6"/></svg></a>
+<p style="margin: 0; font-size: 14px; color: var(--mut)">Slash menüsünden "Alt Sayfa" seçilince yeni sayfa açılır ve bağlantısı buraya yerleşir. Sayfanın adı ya da ikonu değişince blok da güncellenir.</p>
+
+<p class="lab">METİN VE VURGU RENGİ</p>
+<p style="margin: 0">Seçili metin <span style="color: {{textColor}}; font-weight: 600">renkli yazılabilir</span> ya da <span style="background: {{markColor}}; padding: 1px 3px; border-radius: 3px">arka planı vurgulanabilir</span>.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-self: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.1)">
+<div role="group" aria-label="Metin Rengi" style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; color: var(--mut)">Metin Rengi</span><div style="display: flex; gap: 6px">
+<sc-for list="{{texts}}" as="c" hint-placeholder-count="6"><button class="sw" aria-label="{{c.n}}" aria-pressed="{{c.on}}" onClick="{{c.pick}}" style="background: #fff; color: {{c.v}}; box-shadow: {{c.ring}}">A</button></sc-for>
+</div></div>
+<div role="group" aria-label="Vurgu Rengi" style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; color: var(--mut)">Vurgu Rengi</span><div style="display: flex; gap: 6px">
+<sc-for list="{{marks}}" as="c" hint-placeholder-count="6"><button class="sw" aria-label="{{c.n}}" aria-pressed="{{c.on}}" onClick="{{c.pick}}" style="background: {{c.v}}; box-shadow: {{c.ring}}"></button></sc-for>
+</div></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":880,"height":800}}'>
+class Component extends DCLogic {
+  state = { open1: true, open2: false, text: '#1a6ec0', mark: '#fbf0d9' };
+  renderVals() {
+    const s = this.state;
+    const chev = (o) => (o ? 'm6 9 6 6 6-6' : 'm9 18 6-6-6-6');
+    const ring = (on) => (on ? '0 0 0 2px #fff, 0 0 0 4px #37352f' : 'none');
+    const texts = [['Varsayılan', '#37352f'], ['Gri', '#6f6e69'], ['Mavi', '#1a6ec0'], ['Yeşil', '#2f7a4d'], ['Turuncu', '#b25a09'], ['Kırmızı', '#c2362b']];
+    const marks = [['Yok', '#ffffff'], ['Sarı', '#fbf0d9'], ['Mavi', '#e7f0fa'], ['Yeşil', '#e3f2e8'], ['Pembe', '#f9e4ef'], ['Kırmızı', '#fbe6e3']];
+    return {
+      open1: s.open1, open2: s.open2, chev1: chev(s.open1), chev2: chev(s.open2),
+      toggle1: () => this.setState({ open1: !this.state.open1 }),
+      toggle2: () => this.setState({ open2: !this.state.open2 }),
+      textColor: s.text, markColor: s.mark,
+      texts: texts.map((c) => ({ n: c[0], v: c[1], on: s.text === c[1], ring: ring(s.text === c[1]), pick: () => this.setState({ text: c[1] }) })),
+      marks: marks.map((c) => ({ n: c[0], v: c[1], on: s.mark === c[1], ring: ring(s.mark === c[1]), pick: () => this.setState({ mark: c[1] }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

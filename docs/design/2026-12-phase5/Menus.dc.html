@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Editör menüleri</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.app{--bg:#fff;--fg:#37352f;--mut:#6f6e69;--line:#e8e8e3;--bd:#918f8a;--hov:#ecebe7;--acc:#1a6ec0;--accbg:#e7f0fa;--red:#c2362b;background:#f7f6f3;color:var(--fg);font:14px/1.5 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.r{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 8px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;box-sizing:border-box;width:100%}
+.r:hover,.f:hover{background:var(--hov)}
+.ic{display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--line);border-radius:6px;background:var(--bg);flex:none}
+.d{display:block;font-size:13px;color:var(--mut)}
+.pop{box-sizing:border-box;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.f{display:grid;place-items:center;height:32px;min-width:32px;padding:0 6px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;cursor:pointer}
+.r:focus-visible,.f:focus-visible{outline:2px solid #2383e2;outline-offset:-2px}
+.g{display:flex;flex-direction:column;gap:10px}
+.g h2,.sec{margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--mut)}
+</style>
+</helmet>
+<div class="app" style="width: 880px; min-height: 680px; box-sizing: border-box; padding: 32px; display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 40px; align-items: start">
+<div class="g">
+<h2>SLASH MENÜSÜ</h2>
+<div style="font-size: 16px">/bil</div>
+<div class="pop" role="listbox" aria-label="Blok Ekle" style="padding: 4px; display: flex; flex-direction: column; gap: 1px">
+<p class="sec" style="padding: 6px 8px 2px">EŞLEŞENLER</p>
+<button class="r" role="option" aria-selected="true" style="background: var(--accbg)"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></span><span><span style="font-weight: 500"><b>Bil</b>gi Kutusu</span><span class="d">Renkli kutu içinde not.</span></span></button>
+<button class="r" role="option" aria-selected="false"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 10h18M9 5v14"/></svg></span><span><span style="font-weight: 500">Tablo</span><span class="d">Anahtar kelime: <b>bil</b>gi, çizelge.</span></span></button>
+<div style="display: flex; gap: 12px; padding: 8px; border-top: 1px solid var(--line); font-size: 12px; color: var(--mut)"><span>↑↓ Gezin</span><span>Enter Ekle</span><span>Esc Kapat</span></div>
+</div>
+<p style="margin: 0; color: var(--mut)">Arama Türkçe harfleri ve anahtar kelimeleri tanır. Sonuç yoksa menü kapanır ve tuşlar yazıya geçer. Menü ekranın altına sığmazsa yukarı açılır.</p>
+<div class="pop" style="padding: 4px; display: flex; flex-direction: column; gap: 1px">
+<p class="sec" style="padding: 6px 8px 2px">YENİ BLOKLAR</p>
+<button class="r"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span><span><span style="font-weight: 500">Açılır Liste</span><span class="d">Tıklayınca açılan içerik.</span></span></button>
+<button class="r"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM12 18v-6M9 15h6"/></svg></span><span><span style="font-weight: 500">Alt Sayfa</span><span class="d">Bu sayfanın altında yeni sayfa.</span></span></button>
+<button class="r"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h.01M3 12h.01M3 18h.01M8 6h13M8 12h13M8 18h13"/></svg></span><span><span style="font-weight: 500">İçindekiler</span><span class="d">Başlıklardan oluşan liste.</span></span></button>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 32px">
+<div class="g">
+<h2>BİÇİM ÇUBUĞU</h2>
+<div class="pop" role="toolbar" aria-label="Biçim" style="display: flex; align-items: center; gap: 2px; padding: 4px; align-self: flex-start">
+<button class="f" aria-label="Kalın" aria-pressed="true" style="background: var(--hov); font-weight: 700">B</button>
+<button class="f" aria-label="İtalik" style="font-style: italic">I</button>
+<button class="f" aria-label="Altı Çizili" style="text-decoration: underline">U</button>
+<button class="f" aria-label="Üstü Çizili" style="text-decoration: line-through">S</button>
+<button class="f" aria-label="Kod"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg></button>
+<span aria-hidden="true" style="width: 1px; height: 20px; margin: 0 2px; background: var(--line)"></span>
+<button class="f" aria-label="Metin ve Vurgu Rengi" style="gap: 2px; display: inline-flex; align-items: center"><span style="font-weight: 700; border-bottom: 3px solid var(--acc); line-height: 1.1">A</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="m6 9 6 6 6-6"/></svg></button>
+<button class="f" aria-label="Bağlantı"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.800 1.700M14 11a5 5 0 0 0-7.500-.5l-3 3a5 5 0 0 0 7 7l1.700-1.700"/></svg></button>
+<span aria-hidden="true" style="width: 1px; height: 20px; margin: 0 2px; background: var(--line)"></span>
+<button class="f" style="display: inline-flex; align-items: center; gap: 4px; padding: 0 8px">Metin<svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="m6 9 6 6 6-6"/></svg></button>
+</div>
+<p style="margin: 0; color: var(--mut)">Seçimin üstünde durur, sayfa kayınca seçimle birlikte hareket eder ve yazıyı örtmez. Düğmeler seçimi bozmaz; etkin biçim dolgulu görünür.</p>
+</div>
+<div class="g">
+<h2>BAĞLANTI PENCERESİ</h2>
+<div class="pop" style="padding: 12px; display: flex; flex-direction: column; gap: 10px; max-width: 380px">
+<label for="m-url" style="font-weight: 500">Bağlantı Adresi</label>
+<input id="m-url" type="url" placeholder="https://ornek.com" style="height: 36px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--bd); border-radius: 6px; background: var(--bg); color: inherit; font: inherit">
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button class="f" style="padding: 0 14px; height: 36px; background: var(--acc); color: #fff; font-weight: 500">Uygula</button>
+<button class="f" style="padding: 0 12px; height: 36px; display: inline-flex; align-items: center; gap: 6px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>Bağlantıyı Aç</button>
+<button class="f" style="padding: 0 12px; height: 36px; color: var(--red)">Bağlantıyı Kaldır</button>
+</div>
+</div>
+<p style="margin: 0; color: var(--mut)">Tarayıcının kendi sorgu penceresinin yerine geçer. "ornek.com" yazılırsa başına "https://" eklenir.</p>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":880,"height":680}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

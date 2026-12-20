@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Kod bloğu ve görsel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.app{--bg:#fff;--fg:#37352f;--mut:#6f6e69;--line:#e8e8e3;--hov:#ecebe7;--acc:#1a6ec0;--code:#f7f6f3;background:var(--bg);color:var(--fg);font:16px/1.6 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.lab{margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--mut)}
+.f{display:inline-flex;align-items:center;gap:6px;height:28px;min-width:28px;justify-content:center;padding:0 8px;border:0;border-radius:6px;background:none;color:inherit;font-family:inherit;font-size:13px;line-height:1;cursor:pointer}
+.f:hover{background:var(--hov)}
+.f:focus-visible{outline:2px solid #2383e2;outline-offset:-2px}
+.h{position:absolute;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--acc)}
+pre{margin:0;padding:4px 16px 16px;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto}
+.k{color:#8a3ea8}.s{color:#2f7a4d}.c{color:#6f6e69}.n{color:#b25a09}
+</style>
+</helmet>
+<div class="app" style="width: 880px; min-height: 680px; box-sizing: border-box; padding: 36px 72px; display: flex; flex-direction: column; gap: 12px">
+<p class="lab">KOD BLOĞU</p>
+<div style="border-radius: 8px; background: var(--code); border: 1px solid var(--line)">
+<div style="display: flex; align-items: center; gap: 4px; padding: 6px 8px 2px">
+<button class="f" aria-haspopup="listbox" style="color: var(--mut)">TypeScript<svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="m6 9 6 6 6-6"/></svg></button>
+<span style="flex: 1"></span>
+<button class="f" style="color: var(--mut)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/></svg>Kopyala</button>
+</div>
+<pre><span class="c">// Sayfa başlığı boşsa "Adsız" gösterilir.</span>
+<span class="k">export function</span> displayTitle(title: <span class="n">string</span> | <span class="n">null</span>) {
+  <span class="k">const</span> trimmed = title?.trim()
+  <span class="k">return</span> trimmed ? trimmed : <span class="s">"Adsız"</span>
+}</pre>
+</div>
+<p style="margin: 0; font-size: 14px; color: var(--mut)">Tab girinti ekler, Shift ile Tab geri alır. Renkler açık ve koyu temada okunur. Dil listesinde arama var; kopyalama başarısız olursa bildirim çıkar.</p>
+
+<div style="height: 1px; margin: 10px 0; background: var(--line)"></div>
+<p class="lab">GÖRSEL</p>
+<div style="align-self: center; display: flex; flex-direction: column; align-items: center; gap: 8px">
+<div role="toolbar" aria-label="Görsel" style="display: flex; align-items: center; gap: 2px; padding: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12)">
+<button class="f" aria-label="Sola Hizala"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 6H3M15 12H3M17 18H3"/></svg></button>
+<button class="f" aria-label="Ortala" aria-pressed="true" style="background: var(--hov)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 6H3M17 12H7M19 18H5"/></svg></button>
+<button class="f" aria-label="Sağa Hizala"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 6H3M21 12H9M21 18H7"/></svg></button>
+<span aria-hidden="true" style="width: 1px; height: 18px; margin: 0 2px; background: var(--line)"></span>
+<button class="f">Alt Yazı</button>
+<button class="f">Değiştir</button>
+<button class="f" style="color: #c2362b">Sil</button>
+</div>
+<div style="position: relative; width: 460px; outline: 2px solid var(--acc); border-radius: 6px">
+<div aria-hidden="true" style="height: 230px; border-radius: 6px; background: #dfe9f3; display: grid; place-items: center; color: #4a6785"><svg class="i" viewBox="0 0 24 24" style="width: 56px; height: 56px; stroke-width: 1.25"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.100-3.100a2 2 0 0 0-2.800 0L6 21"/></svg></div>
+<span class="h" aria-hidden="true" style="left: -6px; top: -6px"></span><span class="h" aria-hidden="true" style="right: -6px; top: -6px"></span><span class="h" aria-hidden="true" style="left: -6px; bottom: -6px"></span><span class="h" aria-hidden="true" style="right: -6px; bottom: -6px"></span>
+</div>
+<span style="font-size: 14px; color: var(--mut)">Yeni ana sayfa taslağı, 21 Aralık.</span>
+</div>
+<p style="margin: 0; font-size: 14px; color: var(--mut)">Görsel panodan yapıştırılabilir ya da sayfaya sürüklenip bırakılabilir. Köşelerden boyutlandırılır, hizalanır ve altına yazı eklenir.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":880,"height":680}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -201,6 +201,34 @@ direct collaboration on each of them.
 - **Removing a collaborator**: pages they created inside the tree pass to the
   tree owner when they have no access left.
 
+### 3.1.2 Server-Side Sessions (v1.7.0)
+
+A signed token is no longer enough on its own. Each sign-in creates a `Session`
+row and the token carries its id (`sid`). `getSessionContext()` in
+`src/lib/auth.ts` accepts a request only when `sessionVerdict()`
+(`src/lib/session-rules.ts`, pure and tested) says the session is live: the
+token names a record and the record exists.
+
+- Signing out deletes the record; so does ending a session from the account
+  settings. "Sign out everywhere" deletes all of the user's records.
+- A password change deletes every record of the user, including the caller's,
+  and creates a new one for the caller in the same transaction. A copied
+  cookie therefore does not survive it.
+- Sign-in re-reads the password hash after creating the record and takes the
+  record back if the hash changed meanwhile, so a sign-in with the old
+  password cannot slip past a concurrent password change.
+- Tokens issued before v1.7.0 name no record and are refused. Those browsers
+  sign in once more after the upgrade (an open tab gets the in-place sign-in
+  dialog and keeps its unsaved text). An independent review showed that
+  keeping them valid would leave sessions that cannot be ended one by one.
+- `/api/files` checks the live session too, not only the signature.
+
+The proxy still verifies only the signature (it cannot reach the database)
+and carries `sid` over when it renews a token. A revoked session therefore
+passes the proxy and is refused by the route handler or the layout.
+`lastSeenAt` is written at most every 10 minutes; rows not seen for longer
+than a token can live are removed at the user's next sign-in.
+
 ### 3.2 Access Control Model
 
 `src/lib/document-access.ts` centralizes authorization. `getDocumentWithAccess`
@@ -314,6 +342,41 @@ server content while a save is in flight. Reconciliation logic per tick:
   form, length-preserving so snippet offsets stay valid; the SQL side applies
   the same folding with `translate()`. The reachable set is a recursive query
   over own pages, shared pages and their descendants.
+
+### 3.4.10 Interface Foundation (v1.7.0)
+
+- **Shared primitives** live in `src/components/ui/`: `Modal` (portal, focus
+  kept inside and returned to the opener, Escape and backdrop close only when
+  `onClose` is given), `Popover` and `Menu` (positioned with
+  `@floating-ui/dom`, rendered at the top of the page so no scrolling
+  container clips them), `Button`, `IconButton` (a label is mandatory),
+  `Input` and `Field`. Dialogs, menus and buttons outside the editor are
+  built from these; do not hand-write a backdrop or a click-outside handler.
+- **Base layer:** element defaults in `globals.css` sit in `@layer base`.
+  Outside a layer they override Tailwind utilities, which was the root cause
+  of several ignored classes.
+- **Colours:** `text-danger` is red text (differs per theme),
+  `bg-destructive` is the red fill, `accent` is readable as text and as a
+  fill in both themes, `accent-soft` is its pale background, `border-input`
+  is the 3:1 input border. Secondary text is `text-muted-foreground` at full
+  strength; do not add opacity to text colours.
+- **Layout:** `MainLayout` sets `--sidebar-w` and renders `TopBar` above a
+  scrolling area. Pages put their own content into the bar with
+  `TopBarSlot`. On a desktop the sidebar pushes the page aside; below 768
+  pixels it is a drawer (`mobileOpen` in `useSidebar`) that starts closed,
+  closes on navigation and is `inert` while hidden. Visibility is decided by
+  responsive classes, not by JavaScript, so the first paint is right.
+- **Touch:** controls that appear on hover also appear on keyboard focus and
+  are always visible on coarse pointers (`pointer-coarse:`), where hit areas
+  grow to 44 pixels.
+- **Sidebar tree:** a row is a real link with its actions next to it.
+  Expanded pages are remembered (`expanded` in `useSidebar`, persisted) and
+  the open page's ancestors are expanded automatically. Shared pages can be
+  expanded but offer no actions there.
+- **Helpers:** `displayTitle()` for empty titles, `createPage()` for every
+  "new page" control, `searchIconNames()` for the Turkish-aware icon search.
+- **Icons:** the interface uses lucide icons only. Emoji remain available
+  as page icons and in text, because that is the user's content.
 
 ### 3.5.0 Save Queue and Versioned Saves (v1.6.0, supersedes the debounce description below)
 

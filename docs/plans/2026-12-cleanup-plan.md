@@ -75,6 +75,8 @@ Sahip "Selam, yenileme işine devam edelim" ya da benzerini dediğinde:
 - **Hata sayfaları ve küçükler:** arama yükleniyor durumu ve seçili satırın kaydırılması; çöp kutusunda arama boş durumu; başlığı boş sayfalar için yedek; `⌘K` ipucu platforma göre.
 
 ## Faz 5: Editör ve Tablolar (v1.8.0)
+- **Tasarım taslağı 21 Aralık 2026'da onaylandı.** Tuval: https://claude.ai/artifact/GvWc844L3CVfYoQ9dQUR85 (kimlik `80f1bea9-9440-409b-be0b-6721873bd5a2`). Kaynağı: `docs/design/2026-12-phase5/`. Sahibin kararı: tabloda **B (kutulu: bütün hücre kenarlıkları, gri başlık satırı)**; A yalnızca karşılaştırma içindi. İçindekiler listesi sağ kenarda, telefonda üst çubuktaki düğmeyle açılır. Geri kalan çizimler olduğu gibi uygulanır.
+- Faz 6 için sahibin isteği: onay gerektiren bir şey varsa ona sunulsun. Tek konu dosya temizliği: önce silinecek dosyaların listesi çıkarılır ve sahibine gösterilir, onaydan sonra silinir.
 - **Tablolar:** `.tableWrapper` metin sütununa hizalanır ve varsayılan olarak sütunu doldurur; taşınca sütunun içinde yana kayar. Başlık hücreleri sola hizalı; zebra yerine satır vurgusu. Altta ve sağda artı düğmeleri; satır ve sütun başında tutamaç (yazılı menü: ekle, sil, taşı); hücre birleştirme ve ayırma, başlık sütunu; ekleme sırasında boyut seçimi; sayı hücreleri sağa hizalı. Dışa aktarma aynı stili kullanır.
 - **Yüzen menüler:** biçim, tablo ve sütun menüleri Floating UI tabanlı tek bileşende; kaydırmayı izler, içeriği örtmez; düğmeler editörün odağını almaz; etkin durumlar `useEditorState` ile.
 - **Slash menüsü:** konum gerçek yüksekliğe göre; sonuç yokken tuşlar editöre kalır; anahtar kelimeler ve `foldForSearch` ile Türkçe arama; pencere iptalinde eğik çizgi metni kalmaz.

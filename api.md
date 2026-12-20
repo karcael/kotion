@@ -81,6 +81,32 @@ The two distinct 401 bodies returned by middleware for protected API routes:
 - Every protected handler also re-checks `getSession()` as defense in depth, returning
   `401 { "error": "Yetkisiz erişim." }` if the session is missing.
 
+### Added in v1.7.0
+
+Sessions are now recorded on the server (see `architecture.md` 3.1.2). A
+request with a correctly signed token whose session was ended answers `401`.
+
+- **`POST /api/auth/logout`** also deletes the session record.
+- Tokens issued before v1.7.0 are refused; those browsers sign in once more.
+- **`POST /api/auth/logout`** answers `500` and keeps the cookie when the
+  record could not be deleted, so the user can try again.
+- **`GET /api/files/...`** requires a live session, not only a valid signature.
+- **`PATCH /api/account`** body `{ name }`. Updates the caller's name.
+  `200 { user }`, `400` for an empty or invalid name.
+- **`POST /api/account/password`** body `{ currentPassword, newPassword }`.
+  Changes the password, ends every session of the user and gives the caller
+  a new one (new cookie), so the caller stays signed in. `400` when the current password is wrong, the new one is too
+  short or equal to the current one; `429` after 8 wrong attempts in 15
+  minutes.
+- **`GET /api/account/sessions`** `200 { sessions: [{ id, label, createdAt,
+  lastSeenAt, current }] }`, the caller's own browser first. `label` is a
+  short device and browser name derived from the user agent.
+- **`DELETE /api/account/sessions/{sessionId}`** ends one other session of the
+  caller. `400` for the caller's own session (use logout), `404` when the id
+  is not one of the caller's sessions.
+- **`DELETE /api/account/sessions`** signs the caller out everywhere,
+  including this browser, and clears the cookie.
+
 ### Added in v1.6.2
 
 - **`GET /api/documents?parentId=`** lists **all** children of a page for anyone with access

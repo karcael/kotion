@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Tablo menüleri</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.app{--bg:#fff;--fg:#37352f;--mut:#6f6e69;--line:#e8e8e3;--bd:#918f8a;--hov:#ecebe7;--acc:#1a6ec0;--accbg:#e7f0fa;--red:#c2362b;background:#f7f6f3;color:var(--fg);font:14px/1.5 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.r{display:flex;align-items:center;gap:8px;min-height:30px;padding:0 8px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;box-sizing:border-box;width:100%}
+.r:hover{background:var(--hov)}
+.r:focus-visible{outline:2px solid #2383e2;outline-offset:-2px}
+.pop{box-sizing:border-box;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);display:flex;flex-direction:column;gap:1px}
+.sep{height:1px;margin:3px 0;background:var(--line)}
+.g{display:flex;flex-direction:column;gap:10px}
+.g h2{margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--mut)}
+.c{width:20px;height:20px;border-radius:3px;border:1px solid var(--bd);background:var(--bg)}
+.c.on{background:var(--accbg);border-color:var(--acc)}
+</style>
+</helmet>
+<div class="app" style="width: 880px; min-height: 560px; box-sizing: border-box; padding: 32px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; align-items: start">
+<div class="g">
+<h2>SATIR MENÜSÜ</h2>
+<div class="pop" role="menu" aria-label="Satır">
+<button class="r" role="menuitem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Üste Satır Ekle</button>
+<button class="r" role="menuitem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>Alta Satır Ekle</button>
+<button class="r" role="menuitem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/></svg>Satırı Çoğalt</button>
+<div class="sep"></div>
+<button class="r" role="menuitem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>Yukarı Taşı</button>
+<button class="r" role="menuitem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>Aşağı Taşı</button>
+<button class="r" role="menuitemcheckbox" aria-checked="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v6H3zM3 15h18M3 19h18"/></svg><span style="flex: 1">Başlık Satırı</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--acc)"><path d="M20 6 9 17l-5-5"/></svg></button>
+<div class="sep"></div>
+<button class="r" role="menuitem" style="color: var(--red)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Satırı Sil</button>
+</div>
+</div>
+<div class="g">
+<h2>SÜTUN MENÜSÜ</h2>
+<div class="pop" role="menu" aria-label="Sütun">
+<button class="r" role="menuitem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Sola Sütun Ekle</button>
+<button class="r" role="menuitem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>Sağa Sütun Ekle</button>
+<div class="sep"></div>
+<button class="r" role="menuitem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 6H3M15 12H3M17 18H3"/></svg><span style="flex: 1">Hizala</span><span style="color: var(--mut)">Sola</span></button>
+<button class="r" role="menuitemcheckbox" aria-checked="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h6v18H5zM15 7h4M15 12h4M15 17h4"/></svg>Başlık Sütunu</button>
+<button class="r" role="menuitem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3M12 20v2M12 14v2M12 8v2M12 2v2"/></svg>Genişlikleri Eşitle</button>
+<div class="sep"></div>
+<button class="r" role="menuitem" style="color: var(--red)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Sütunu Sil</button>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 28px">
+<div class="g">
+<h2>TABLO EKLEME</h2>
+<div class="pop" style="padding: 12px; gap: 10px; align-self: flex-start">
+<div aria-hidden="true" style="display: grid; grid-template-columns: repeat(6, 20px); gap: 4px">
+<span class="c on"></span><span class="c on"></span><span class="c on"></span><span class="c on"></span><span class="c"></span><span class="c"></span>
+<span class="c on"></span><span class="c on"></span><span class="c on"></span><span class="c on"></span><span class="c"></span><span class="c"></span>
+<span class="c on"></span><span class="c on"></span><span class="c on"></span><span class="c on"></span><span class="c"></span><span class="c"></span>
+<span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span>
+<span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span>
+</div>
+<span>4 sütun, 3 satır</span>
+</div>
+<p style="margin: 0; color: var(--mut)">Slash menüsünden "Tablo" seçilince boyut burada belirlenir.</p>
+</div>
+<div class="g">
+<h2>HÜCRE SEÇİMİ</h2>
+<div class="pop" style="flex-direction: row; align-self: flex-start">
+<button class="r" style="width: auto"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6 4-4 4 4M12 2v8M8 18l4 4 4-4M12 22v-8M4 12h16"/></svg>Hücreleri Birleştir</button>
+<button class="r" style="width: auto; color: var(--mut)">Hücreyi Ayır</button>
+</div>
+<p style="margin: 0; color: var(--mut)">Birden çok hücre seçilince seçimin üstünde belirir.</p>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":880,"height":560}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

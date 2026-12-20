@@ -107,6 +107,21 @@ Represents an account. Authentication is handled elsewhere (JWT + bcrypt, see
 | `receivedInvitations` | `Invitation[]` | `Invitation` (`ReceivedInvitations`) | Invitations linked to this user's account as the invitee. |
 | `collaborations` | `Collaborator[]` | `Collaborator` | Documents this user has Editor/Viewer access to as a non-owner. |
 
+### 2.1.1 Session (v1.7.0)
+
+One signed-in browser. The session token carries `id`; deleting the row signs
+that browser out on its next request.
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | `String` (cuid) | Primary key; the `sid` claim of the token. |
+| `userId` | `String` | Owner. Cascade delete with the user. Indexed. |
+| `userAgent` | `String?` | First 300 characters of the user agent at sign-in; shown as a short label. |
+| `createdAt` | `DateTime` | Sign-in time. |
+| `lastSeenAt` | `DateTime` | Updated at most every 10 minutes while the session is used. |
+
+The table is additive; `prisma db push` creates it without touching existing data.
+
 ### 2.2 Document
 
 The core content entity - a single page. Pages can be nested to form a tree via
