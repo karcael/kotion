@@ -89,7 +89,9 @@ src/
 │   ├── toolbar.tsx            Page title, icon/cover controls, export, share
 │   ├── share-dialog.tsx       Invite by email, role picker, collaborator mgmt
 │   ├── search-command.tsx     Ctrl/Cmd+K search modal with snippets
-│   ├── session-expired-dialog.tsx   Blocking modal on 401
+│   ├── relogin-dialog.tsx           In-place sign-in when the session ends
+│   ├── recovery-dialog.tsx          Choice between a local unsaved copy and the server version
+│   ├── status-screen.tsx            Shared not-found / load-error / error screen
 │   ├── icon-picker.tsx / page-icon.tsx   Emoji/Lucide/image icon UI + rendering
 │   ├── image-upload-dialog.tsx / page-link-dialog.tsx   Insert dialogs
 │   ├── cover.tsx / banner.tsx / title.tsx / confirm-modal.tsx / spinner.tsx / logo.tsx
@@ -125,10 +127,29 @@ prisma/
 
 ### 3.1 Authentication (JWT in an httpOnly cookie)
 
-- On login/register the server signs an HS256 JWT (`{ userId, email }`, 7-day
+- On login/register the server signs an HS256 JWT (`{ userId, email }`, 12-day
   expiry) with `jose` and sets it as the `kotion-token` cookie: `httpOnly`,
-  `sameSite=lax`, `secure` in production, `path=/`, `maxAge` 7 days
-  (`src/lib/auth.ts`). Logout clears it with `maxAge: 0`.
+  `sameSite=lax`, `secure` in production, `path=/`, `maxAge` 12 days. Token and
+  cookie helpers live in `src/lib/session-token.ts` (jose only, so the
+  middleware can import it); `src/lib/auth.ts` adds the database lookup. Logout
+  clears the cookie with the same attributes and `maxAge: 0`.
+- **Sliding expiry:** the middleware replaces a valid token that is older than
+  one day with a fresh 12-day one, so the session lasts as long as the app is
+  used and ends 12 days after the last activity. Background polls (editor sync,
+  session check, invitation list) go through `backgroundFetch`, which sends the
+  `x-kotion-background` header; those requests never renew the session, so an
+  idle open tab does not keep it alive. Renewal stops 90 days after the
+  password was last entered (`sst` claim, carried across renewals), so every
+  session eventually asks for the password again. The rules are pure functions
+  in `src/lib/session-policy.ts`.
+- **Return path:** a page request without a session is redirected to
+  `/login?next=<path>`. After sign-in the login page does a full page load to
+  `safeNextPath(next)`, which only accepts same-origin application paths.
+- **Stale cookie:** a correctly signed cookie whose user no longer exists would
+  loop between the middleware (valid signature: `/login` goes to the app) and
+  the `(main)` layout (no user: back to `/login`). The layout therefore
+  redirects to `GET /api/auth/reset`, which clears the cookie first.
+  `/api/auth/me` also clears the cookie when it answers 401.
 - The signing secret is loaded once through `src/lib/jwt-secret.ts`, which
   **throws at startup if `JWT_SECRET` is unset** - the app never falls back to a
   hardcoded secret. Docker Compose also refuses to start without it.
@@ -140,8 +161,9 @@ prisma/
   **page** request it **redirects to `/login`**. This split matters - if API
   routes redirected instead, client `fetch` would follow the redirect, receive
   HTML, and the client-side 401 session handling would never fire. The matcher
-  excludes `_next/static`, `_next/image`, `favicon.ico`, and `api/files`
-  (the file route does its own cookie verification).
+  excludes `_next/static`, `_next/image`, `api/files` (the file route does its
+  own cookie verification) and static assets by extension, so the login page
+  can load its favicon and logo without a session.
 - `getSession()` (`src/lib/auth.ts`) is the server-side accessor used by every
   API route and the `(main)` layout: it reads the cookie, verifies the token, and
   loads the user record.
@@ -241,8 +263,8 @@ server content while a save is in flight. Reconciliation logic per tick:
   (so it is neither undoable nor treated as a local edit that would trigger a
   save), and restores the cursor within safe bounds. On failure it leaves the
   editor untouched and returns `false`.
-- A `401` during polling flips the `sessionExpired` store flag, surfacing the
-  blocking session dialog.
+- A `401` during polling raises the `sessionExpired` store flag, which opens
+  the in-place sign-in dialog.
 
 ### 3.5 Autosave, Manual Save, and Recovery
 
@@ -263,8 +285,33 @@ In `app/(main)/documents/[documentId]/page.tsx`:
   **first**, and only removes the local copy once the save succeeds (retried
   otherwise), then shows a recovery toast.
 - **Session guard:** `main-layout.tsx` polls `/api/auth/me` on mount, on tab
-  re-focus (`visibilitychange`), and every 5 minutes; a 401 raises the blocking
-  `SessionExpiredDialog`.
+  re-focus (`visibilitychange`), and every 5 minutes, through `checkSession()`
+  in `src/lib/session-check.ts`. The `sessionExpired` flag follows the answer
+  in both directions: 401 raises it, a successful answer for the same user
+  clears it (so signing in from another tab also unblocks this one), and a
+  different user reloads the tab. Code that receives a 401 from any API call
+  never raises the flag itself; it calls `reportUnauthorized()`, which re-checks
+  the session, because a 401 can belong to a request sent before a sign-in.
+  While the flag is raised the whole app is `inert` and `ReloginDialog` asks
+  for the password in place; the page behind and its unsaved content stay
+  untouched. When the session is back, the open document compares the server
+  version with the one its unsaved content was based on: unchanged means the
+  content is saved, newer means the server version is shown and the user is
+  asked (`RecoveryDialog`). (Before v1.5.1 the flag was never cleared, which
+  left the dialog stuck after signing in again.)
+- **Recovery copy rules** (`src/lib/recovery.ts`): the copy stores the content,
+  the user, the time, and the server `updatedAt` it was based on, and is only
+  written when the editor holds unsaved content. On open, `decideRecovery`
+  discards a copy from another user, applies it silently only if the server
+  version is unchanged since, and otherwise shows `RecoveryDialog` so newer
+  server content is never overwritten without asking. Copies written before
+  v1.5.1 carry no metadata and always ask. A tab only replaces or removes the
+  copy it wrote itself. Sign-out first awaits pending saves
+  (`src/lib/pending-saves.ts`) and then removes all copies.
+- **Load failures:** the document page shows `StatusScreen` for not-found /
+  no-access (403, 404) and for load errors (with retry) instead of redirecting
+  to the welcome screen. `src/app/not-found.tsx` and `src/app/error.tsx` cover
+  unknown routes and unexpected errors.
 
 ---
 

@@ -4,8 +4,8 @@ Running record of important decisions and changes. Check this file before starti
 
 ## Current state
 
-- **Version 1.5.0**, on `main` (pushed to github.com/karcael/kotion).
-- **Deployed** on the Ubuntu VM (`~/kotion`, compose project `kotion`) since 2026-07-16, running commit `5f88e3d`.
+- **Version 1.5.1** (2026-12-20): session and data-loss fixes, phase 1 of the December 2026 clean-up. See "December 2026 audit and clean-up" below for the plan and where it stands.
+- **Production** (Ubuntu VM, `~/kotion`, compose project `kotion`) was running v1.5.0, commit `5f88e3d`, deployed 2026-07-16, when the clean-up started. Update this line after each deploy.
 - Self-hosted Notion alternative: Next.js 16 (App Router, Turbopack), React 19, TypeScript 5.9, Tiptap 3.20, Prisma 7 + PostgreSQL 17, Tailwind 4, Zustand, JWT (jose + bcryptjs), Docker Compose + Cloudflare Tunnel.
 
 ## History & key decisions
@@ -37,8 +37,35 @@ Three bugs surfaced that only appear in a Docker/production build; all three are
 
 Deploy procedure: back up first (`pg_dump` + `docker run --rm -v kotion_uploads:/from -v <dest>:/to alpine tar czf ...`), then `git pull` (it also updates `docker-compose.yml`/`Dockerfile`; `.env` is gitignored and survives), then `docker compose up -d --build`. The backfill script is not in the runner image - run it from the builder stage: `docker build --target builder -t kotion-backfill . && docker run --rm --network kotion_default -e DATABASE_URL=... kotion-backfill npx tsx scripts/backfill-content-text.ts`.
 
+### December 2026 audit and clean-up (started 2026-12-20)
+The owner reported two problems (logged out while the tab sat in the background; after signing in again a modal stayed stuck until the URL was reloaded by hand) and asked for a full review. Three audit rounds (code audits of backend, UI and editor; hands-on browser testing of every block, template and page; a four-account API test of sharing flows) produced **117 findings**. The report is an artifact, "Kotion Sağlık Raporu": https://claude.ai/artifact/E5r1j1kVc7r4BLaN8PbeNB. Work lists kept in the repo: `docs/audit/2026-12-copy-inventory.md` (all 437 user-facing strings with corrected text and the glossary) and `docs/audit/2026-12-templates-report.md` (20 templates, lucide icon mapping).
+
+**Owner decisions (2026-12-20):**
+- The owner owns the product; Claude manages the technical work. Commit, push and production work are approved for this clean-up. Still: state what a server command will do before running it, and never deploy without a backup.
+- Form of address is informal **"sen"** everywhere. Turkish spelling and punctuation matter a lot to the owner; headings and buttons are title case (conjunctions like "ve" stay lowercase), sentences end with a period.
+- Session: **12 days, sliding**. Registration: **closed** (invited addresses only). Upload quota: **none**. Trash: auto-purge after a retention period (30 days proposed, owner has not objected); deleted files must not be kept forever.
+- **No emoji anywhere** in the interface or templates (they render differently per device); lucide icons only, emoji tab leaves the icon picker. Emoji icons already saved on the owner's pages are not converted without asking.
+
+**Plan (7 phases, each releasable):**
+1. Session and data loss, v1.5.1. **Done 2026-12-20** (see below).
+2. Security and updates, v1.5.2: Next 16.5.3 and `npm audit fix`, `middleware.ts` to `proxy.ts`, close registration, login rate limit, request validation (400 instead of 500), sharing authorization holes (an EDITOR can permanently delete the owner's pages by deleting their own child page above them; EDITOR can invite third parties into the owner's tree; a lower direct role overrides inherited ownership; access breaks beyond 21 levels), server-side session revocation on logout (`tokenVersion`), security headers, bind the app port to 127.0.0.1, nightly backup.
+3. Save and sync robustness, v1.6.0: save state machine with a visible status, retry, safe flush on close, version precondition (409), single-flight poll paused in hidden tabs, lightweight version endpoint, trash consistency and retention, version history, child-page listing for shared trees, Turkish-aware search.
+4. UI foundation and mobile, v1.7.0: shared Modal/Menu/Button/Input, unlayered CSS rules that override Tailwind utilities (`globals.css:82-89,137-141`), mobile, alignment, contrast, copy pass using the inventory, emoji to icons, sidebar (active path, favorites, duplicate/move), templates rebuilt, account settings. **Present a design draft (artifact) first.**
+5. Editor and tables, v1.8.0: tables aligned with the text column and filling it, row/column handles, merge cells, header column; heading scale and outline; floating menus; slash menu; code block Tab and syntax colours; columns (cursor lands in the second column, empty column invisible); image paste/resize; callout, toggle, sub-page block, text colour. **Design draft first.**
+6. Clean-up and process, v1.8.1: English comments, dead code, ESLint, Prisma migrations, docs sync, fill the "Proje" section of CLAUDE.md.
+7. New modules, v1.9.0: chosen with the owner at that point (own templates, daily note, file attachments, link cards, Markdown import/export, public read-only links, tags).
+
+**Phase 1, v1.5.1 (2026-12-20):**
+- Root cause of the stuck modal: the zustand `sessionExpired` flag was raised in four places and never cleared, and the modal's button navigated to `/login`, which the middleware bounced back to `/documents` once the session was valid again. Now the flag follows `/api/auth/me` in both directions and the dialog signs the user in **in place** (`relogin-dialog.tsx`); the app behind is `inert`.
+- Root cause of the background logouts: a fixed 7-day JWT with no renewal. Now 12 days sliding, renewed by the middleware; background polls send `x-kotion-background` and do not renew. Renewal stops 90 days after the last password entry (`sst` claim); this cap was added on the code reviewer's advice and the owner was told, not asked.
+- The local recovery copy used to be PATCHed over the server version unconditionally on the next open. It now carries user, time and base version, and asks when the server version is newer (`src/lib/recovery.ts`).
+- Also: `?next=` return path, `GET /api/auth/reset` for a stale cookie, not-found/error screens instead of silent redirects, sign-out flushes saves and clears local copies, version shown from `package.json`, CHANGELOG started.
+- Verified in the browser against the local dev server: the original scenario, unsaved text surviving a session end, return to the page after login, the legacy-copy prompt, sign-out. 44 unit tests.
+
+**Local test data left by the audit (dev database only):** accounts `audit-test@kotion.test` and eight `qa-*@kotion.test`, about 70 pages, a few tiny files under `data/uploads/`. Safe to delete.
+
 ## Conventions
-- User-facing strings Turkish (sentence-final period, no em/en dash). Code and comments English. Clickables get `cursor-pointer`; icon-only buttons get `aria-label`; in-app modals, never `window.confirm/alert`.
+- User-facing strings Turkish, informal "sen" address (decided 2026-12-20), sentence-final period, no em/en dash, no emoji; use the glossary in `docs/audit/2026-12-copy-inventory.md`. Code and comments English. Clickables get `cursor-pointer`; icon-only buttons get `aria-label`; in-app modals, never `window.confirm/alert`.
 - Git commits carry no AI signature / Co-Authored-By.
 - Env files (2026-09-29): `.env` has never been committed and stays git-ignored (`.env`, `.env.*`, except `.env.example`). The current copy lives in the Bitwarden secure note "env / Kotion"; update the note whenever `.env` changes. `.env.example` lists every key.
 
@@ -56,5 +83,13 @@ Deploy procedure: back up first (`pg_dump` + `docker run --rm -v kotion_uploads:
 - No true real-time collaboration (polling last-write-wins).
 - `getAncestors` runs on the editor's 3s poll GET (the poll doesn't use `ancestors`; could add `?ancestors=true`).
 - No Prisma migration history yet (`db push`); moving to `prisma migrate` is the recommended next step (`.gitignore` no longer ignores `prisma/migrations/`).
-- No rate limiting; JWT has no server-side revocation (no `tokenVersion`).
+- No rate limiting; JWT has no server-side revocation (no `tokenVersion`): a token stays valid after logout until it expires. Both are planned for phase 2 of the December 2026 clean-up.
 - Export failures now show a toast; PDF fidelity depends on the browser print dialog.
+
+## Gotchas added in December 2026
+- The middleware runs without Prisma: anything it imports must stay database-free. Token and cookie helpers are in `src/lib/session-token.ts` for that reason; do not import `src/lib/auth.ts` from the middleware.
+- Client polls must use `backgroundFetch` (`src/lib/background-fetch.ts`), otherwise an idle open tab renews the session forever.
+- Never call `setSessionExpired(true)` from a fetch handler. A 401 may belong to a request sent before a sign-in; call `reportUnauthorized()` (`src/lib/session-check.ts`) and let the flag follow `/api/auth/me`.
+- Route handlers behind the standalone server see `request.url` with the internal bind address (`0.0.0.0:3000`). Redirect with a relative `Location` header, not `new URL(path, request.url)`. Middleware redirects are fine (Next rewrites them).
+- After login and logout the app does a **full page load** on purpose (clean client state). Do not switch these back to `router.push`.
+- Testing in the owner's Chrome: the Bitwarden extension overlays an invisible notification bar after a login form submit and swallows clicks. It is not an app bug.

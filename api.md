@@ -46,21 +46,26 @@ Version: 1.5.0. Additions introduced in v1.5 are marked with **[v1.5]**.
 Authentication is stateless, based on a signed JWT stored in an **httpOnly cookie**.
 
 - **Cookie name:** `kotion-token`
-- **Token:** JWT signed with HS256 (`jose`), payload `{ userId, email }`, issued-at set, **7-day expiration**.
-- **Cookie flags:** `httpOnly`, `path=/`, `sameSite=lax`, `secure` only when `NODE_ENV=production`, `maxAge` = 7 days.
+- **Token:** JWT signed with HS256 (`jose`), payload `{ userId, email }`, issued-at set, **12-day expiration**.
+- **Cookie flags:** `httpOnly`, `path=/`, `sameSite=lax`, `secure` only when `NODE_ENV=production`, `maxAge` = 12 days.
+- **Sliding renewal:** when a request carries a valid token older than one day, the middleware
+  answers with a fresh 12-day cookie. Requests that send the `x-kotion-background` header
+  (client polls) are never renewed, so only user activity extends a session. Renewal stops
+  90 days after the last password entry (`sst` claim); after that the token runs out.
 
 ### Middleware (`src/middleware.ts`)
 
 A global middleware enforces auth before requests reach handlers. Its matcher covers
-everything except `_next/static`, `_next/image`, `favicon.ico`, and **`/api/files`**.
+everything except `_next/static`, `_next/image`, **`/api/files`**, and static assets by
+extension (`svg`, `png`, `jpg`, `jpeg`, `gif`, `webp`, `ico`, `txt`, `webmanifest`).
 
 | Path pattern | Behavior |
 | --- | --- |
 | `/` | Redirect to `/documents` if the token is valid, otherwise to `/login`. |
-| `/login`, `/register` | Redirect to `/documents` if the token is valid; otherwise render the page. |
+| `/login`, `/register` | If the token is valid, redirect to the validated `next` query parameter (default `/documents`); otherwise render the page. |
 | `/api/auth/*` | **Public** - passed through without a token check. |
 | Any other `/api/*` | If no token or invalid/expired token, return **401 JSON** (does not redirect). |
-| Any other page | If no token or invalid/expired token, **redirect to `/login`**. |
+| Any other page | If no token or invalid/expired token, **redirect to `/login?next=<path>`** (the parameter is omitted for the default landing page). |
 
 The two distinct 401 bodies returned by middleware for protected API routes:
 
@@ -114,7 +119,7 @@ Create a new user account and sign them in.
   - `409` - email already registered (`"Bu e-posta adresi zaten kullanılıyor."`).
   - `500` - server error.
 
-- **Side effects:** creates a `User` row; issues a 7-day session cookie.
+- **Side effects:** creates a `User` row; issues a 12-day session cookie.
 
 ---
 
@@ -156,8 +161,20 @@ Return the currently authenticated user. Used by the client for periodic session
 - **Body / params:** none.
 - **Responses:**
   - `200` - `{ "user": { "id", "name", "email", "image" } }`.
-  - `401` - no active session (`"Oturum bulunamadı."`).
+  - `401` - no active session (`"Oturum bulunamadı."`). The response also clears the
+    session cookie, so a stale cookie does not survive.
   - `500` - server error.
+
+### GET /api/auth/reset
+
+Clear the session cookie and redirect to `/login`. Used by the app layout when the cookie
+is correctly signed but its user no longer exists, which would otherwise cause a redirect
+loop between the middleware and the layout.
+
+- **Auth:** none.
+- **Body / params:** none.
+- **Responses:** `307` with a relative `Location: /login` and a cookie-clearing `Set-Cookie`.
+- **Side effects:** ends the session in this browser. Nothing else changes.
 
 ---
 
