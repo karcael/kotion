@@ -1,36 +1,26 @@
-import { SignJWT, jwtVerify } from "jose"
 import { cookies } from "next/headers"
 import { prisma } from "./prisma"
-import { getJwtSecret } from "./jwt-secret"
+import {
+  AUTH_COOKIE_NAME,
+  sessionCookieOptions,
+  signSessionToken,
+  verifySessionToken,
+} from "./session-token"
 
-const COOKIE_NAME = "kotion-token"
+export { AUTH_COOKIE_NAME }
 
-export const AUTH_COOKIE_NAME = COOKIE_NAME
+export const createToken = signSessionToken
+export const verifyToken = verifySessionToken
+export const getAuthCookieOptions = sessionCookieOptions
 
-export async function createToken(userId: string, email: string) {
-  return new SignJWT({ userId, email })
-    .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt()
-    .setExpirationTime("7d")
-    .sign(getJwtSecret())
-}
-
-export async function verifyToken(token: string) {
-  try {
-    const { payload } = await jwtVerify(token, getJwtSecret())
-    return payload as { userId: string; email: string }
-  } catch {
-    return null
-  }
-}
-
+/** Resolves the signed-in user from the session cookie, or null. */
 export async function getSession() {
   const cookieStore = await cookies()
-  const token = cookieStore.get(COOKIE_NAME)?.value
+  const token = cookieStore.get(AUTH_COOKIE_NAME)?.value
 
   if (!token) return null
 
-  const payload = await verifyToken(token)
+  const payload = await verifySessionToken(token)
   if (!payload) return null
 
   const user = await prisma.user.findUnique({
@@ -39,16 +29,4 @@ export async function getSession() {
   })
 
   return user
-}
-
-export function getAuthCookieOptions(token: string) {
-  return {
-    name: COOKIE_NAME,
-    value: token,
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax" as const,
-    path: "/",
-    maxAge: 60 * 60 * 24 * 7, // 7 gün
-  }
 }

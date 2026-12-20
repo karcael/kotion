@@ -1,13 +1,12 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { Loader2 } from "lucide-react"
 import { Logo } from "@/components/logo"
+import { safeNextPath } from "@/lib/session-policy"
 
 export default function LoginPage() {
-  const router = useRouter()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
@@ -28,15 +27,17 @@ export default function LoginPage() {
       const data = await res.json()
 
       if (!res.ok) {
-        setError(data.error || "Giriş başarısız.")
+        setError(data.error || "Giriş yapılamadı.")
+        setLoading(false)
         return
       }
 
-      router.push("/documents")
-      router.refresh()
+      // Full page load on purpose: it starts the app with clean client state
+      // and returns the user to the page they were on before signing in.
+      const next = new URLSearchParams(window.location.search).get("next")
+      window.location.assign(safeNextPath(next))
     } catch {
-      setError("Bir hata oluştu. Lütfen tekrar deneyin.")
-    } finally {
+      setError("Bir hata oluştu. Lütfen tekrar dene.")
       setLoading(false)
     }
   }

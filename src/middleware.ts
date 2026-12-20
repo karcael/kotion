@@ -1,68 +1,95 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
-import { jwtVerify } from "jose"
-import { getJwtSecret } from "@/lib/jwt-secret"
+import {
+  AUTH_COOKIE_NAME,
+  sessionCookieOptions,
+  signSessionToken,
+  verifySessionToken,
+} from "@/lib/session-token"
+import {
+  BACKGROUND_REQUEST_HEADER,
+  DEFAULT_AFTER_LOGIN_PATH,
+  safeNextPath,
+  shouldRenewSession,
+} from "@/lib/session-policy"
+
+function redirectToLogin(request: NextRequest) {
+  const { pathname, search } = request.nextUrl
+  const url = new URL("/login", request.url)
+  const next = safeNextPath(`${pathname}${search}`)
+  // Carry the page the user was on, so signing in returns them to it.
+  if (next !== DEFAULT_AFTER_LOGIN_PATH) url.searchParams.set("next", next)
+  return NextResponse.redirect(url)
+}
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
-  const token = request.cookies.get("kotion-token")?.value
+  const token = request.cookies.get(AUTH_COOKIE_NAME)?.value
+  const session = token ? await verifySessionToken(token) : null
   const isApiRoute = pathname.startsWith("/api")
 
-  // Genel sayfalar - kimlik doğrulama gerekmez
+  // Entry point: send the visitor to the app or to the login page.
   if (pathname === "/") {
-    if (token) {
-      try {
-        await jwtVerify(token, getJwtSecret())
-        return NextResponse.redirect(new URL("/documents", request.url))
-      } catch {
-        return NextResponse.redirect(new URL("/login", request.url))
-      }
-    }
-    return NextResponse.redirect(new URL("/login", request.url))
+    return NextResponse.redirect(
+      new URL(session ? DEFAULT_AFTER_LOGIN_PATH : "/login", request.url)
+    )
   }
 
-  // Auth sayfaları - giriş yapmış kullanıcıları yönlendir
+  // Auth pages: a signed-in user has nothing to do here.
   if (pathname.startsWith("/login") || pathname.startsWith("/register")) {
-    if (token) {
-      try {
-        await jwtVerify(token, getJwtSecret())
-        return NextResponse.redirect(new URL("/documents", request.url))
-      } catch {
-        // Token geçersiz, auth sayfasına devam et
-      }
+    if (session) {
+      const next = safeNextPath(request.nextUrl.searchParams.get("next"))
+      return NextResponse.redirect(new URL(next, request.url))
     }
     return NextResponse.next()
   }
 
-  // Auth API rotaları - herkese açık
+  // Auth API routes are public.
   if (pathname.startsWith("/api/auth")) {
     return NextResponse.next()
   }
 
-  // Korunan rotalar - kimlik doğrulama gerekli.
-  // API rotalarında yönlendirme yerine 401 döndür; aksi halde fetch redirect'i
-  // izleyip HTML aldığından istemcideki oturum kontrolü (401) hiç tetiklenmez.
-  if (!token) {
-    if (isApiRoute) {
-      return NextResponse.json({ error: "Yetkisiz erişim." }, { status: 401 })
-    }
-    return NextResponse.redirect(new URL("/login", request.url))
-  }
-
-  try {
-    await jwtVerify(token, getJwtSecret())
-    return NextResponse.next()
-  } catch {
+  // Protected routes. API routes answer 401 instead of redirecting: a fetch
+  // would follow the redirect, receive HTML and never notice the session ended.
+  if (!session) {
     if (isApiRoute) {
       return NextResponse.json(
-        { error: "Oturum süresi doldu." },
+        { error: token ? "Oturum süresi doldu." : "Yetkisiz erişim." },
         { status: 401 }
       )
     }
-    return NextResponse.redirect(new URL("/login", request.url))
+    return redirectToLogin(request)
   }
+
+  const response = NextResponse.next()
+
+  // Sliding expiry: while the user keeps using the app the session is renewed,
+  // up to an absolute limit counted from the last password entry. Background
+  // polls are excluded so an idle open tab does not extend it.
+  const isBackground = request.headers.has(BACKGROUND_REQUEST_HEADER)
+  if (
+    !isBackground &&
+    shouldRenewSession(
+      session.iat,
+      Math.floor(Date.now() / 1000),
+      session.startedAt
+    )
+  ) {
+    const renewed = await signSessionToken(
+      session.userId,
+      session.email,
+      session.startedAt
+    )
+    response.cookies.set(sessionCookieOptions(renewed))
+  }
+
+  return response
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/files).*)"],
+  // Static assets in /public must stay reachable without a session, otherwise
+  // the login page cannot load its own favicon and logo.
+  matcher: [
+    "/((?!_next/static|_next/image|api/files|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|webmanifest)$).*)",
+  ],
 }

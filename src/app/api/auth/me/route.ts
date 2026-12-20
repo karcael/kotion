@@ -1,15 +1,20 @@
 import { NextResponse } from "next/server"
 import { getSession } from "@/lib/auth"
+import { clearedSessionCookieOptions } from "@/lib/session-token"
 
 export async function GET() {
   try {
     const user = await getSession()
 
     if (!user) {
-      return NextResponse.json(
+      const response = NextResponse.json(
         { error: "Oturum bulunamadı." },
         { status: 401 }
       )
+      // Drop a cookie that no longer maps to a session (expired, or its user
+      // was removed) so the next page load goes straight to the login page.
+      response.cookies.set(clearedSessionCookieOptions())
+      return response
     }
 
     return NextResponse.json({ user })
