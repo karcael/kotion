@@ -92,6 +92,22 @@ export function deletionVerdict(input: {
   return foreign ? "foreign-pages" : "ok"
 }
 
+/**
+ * Whether a page and everything under it may be moved to the trash. The
+ * trash is emptied automatically after the retention period, so trashing is
+ * a delayed permanent deletion and follows the same ownership rule: only the
+ * tree owner may send other people's pages there.
+ */
+export function archiveVerdict(input: {
+  requesterId: string
+  rootOwnerId: string
+  subtreeOwnerIds: string[]
+}): "ok" | "foreign-pages" {
+  if (input.requesterId === input.rootOwnerId) return "ok"
+  const foreign = input.subtreeOwnerIds.some((id) => id !== input.requesterId)
+  return foreign ? "foreign-pages" : "ok"
+}
+
 export type RestoreVerdict = "ok" | "parent-archived"
 
 /**

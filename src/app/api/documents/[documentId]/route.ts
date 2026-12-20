@@ -3,7 +3,11 @@ import { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { getSession } from "@/lib/auth"
 import { getDocumentWithAccess } from "@/lib/document-access"
-import { deletionVerdict, restoreVerdict } from "@/lib/access-rules"
+import {
+  archiveVerdict,
+  deletionVerdict,
+  restoreVerdict,
+} from "@/lib/access-rules"
 import { readJsonObject } from "@/lib/validation"
 
 const TITLE_MAX_LENGTH = 500
@@ -179,11 +183,27 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       // Move the page and everything below it to the trash in one
       // transaction. Pages trashed together share one timestamp; pages below
       // that were already in the trash keep their own.
+      const descendants = await collectDescendants(documentId)
+      const verdict = archiveVerdict({
+        requesterId: user.id,
+        rootOwnerId: access.rootOwnerId,
+        subtreeOwnerIds: [
+          access.document.userId,
+          ...descendants.map((d) => d.userId),
+        ],
+      })
+      if (verdict !== "ok") {
+        return NextResponse.json(
+          {
+            error:
+              "Bu sayfanın altında başka kişilere ait sayfalar var. Sayfayı yalnızca çalışma alanının sahibi çöp kutusuna taşıyabilir.",
+          },
+          { status: 409 }
+        )
+      }
       const archivedAt = new Date()
       updateData.archivedAt = archivedAt
-      const descendantIds = (await collectDescendants(documentId)).map(
-        (d) => d.id
-      )
+      const descendantIds = descendants.map((d) => d.id)
       document = await prisma.$transaction(async (tx) => {
         if (descendantIds.length > 0) {
           await tx.document.updateMany({

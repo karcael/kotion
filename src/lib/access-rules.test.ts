@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest"
 import {
   accessibleAncestorCount,
+  archiveVerdict,
   canManageSharing,
   deletionVerdict,
   resolveRole,
@@ -160,5 +161,37 @@ describe("restoreVerdict", () => {
         archivedAncestorOwnerIds: ["owner"],
       })
     ).toBe("parent-archived")
+  })
+})
+
+describe("archiveVerdict", () => {
+  it("lets a user trash a subtree that only holds their own pages", () => {
+    expect(
+      archiveVerdict({
+        requesterId: "editor",
+        rootOwnerId: "owner",
+        subtreeOwnerIds: ["editor", "editor"],
+      })
+    ).toBe("ok")
+  })
+
+  it("refuses when someone else's pages would go to the trash with it", () => {
+    expect(
+      archiveVerdict({
+        requesterId: "editor",
+        rootOwnerId: "owner",
+        subtreeOwnerIds: ["editor", "owner"],
+      })
+    ).toBe("foreign-pages")
+  })
+
+  it("lets the tree owner trash anything inside the tree", () => {
+    expect(
+      archiveVerdict({
+        requesterId: "owner",
+        rootOwnerId: "owner",
+        subtreeOwnerIds: ["editor", "owner"],
+      })
+    ).toBe("ok")
   })
 })

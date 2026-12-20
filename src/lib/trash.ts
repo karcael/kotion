@@ -29,6 +29,9 @@ export async function sweepTrash(now: Date = new Date()): Promise<void> {
     const cutoff = new Date(now.getTime() - TRASH_RETENTION_DAYS * DAY_MS)
     // Archiving cascades to every page below, so a whole trashed subtree
     // carries timestamps at or before its top page's and goes together.
+    // No ownership check is needed here: archiveVerdict() already refuses to
+    // put another person's pages in the trash unless the tree owner does it,
+    // so nothing reaches this point against its owner's rules.
     const result = await prisma.document.deleteMany({
       where: { isArchived: true, archivedAt: { lt: cutoff } },
     })
