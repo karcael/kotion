@@ -1,9 +1,11 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 import { LogOut, Moon, Sun, ChevronDown } from "lucide-react"
 import { useTheme } from "next-themes"
 import { useState, useRef, useEffect } from "react"
+import { toast } from "sonner"
+import { clearAllRecovery } from "@/lib/recovery"
+import { flushPendingSaves } from "@/lib/pending-saves"
 
 interface UserItemProps {
   user: {
@@ -14,7 +16,6 @@ interface UserItemProps {
 }
 
 export function UserItem({ user }: UserItemProps) {
-  const router = useRouter()
   const { resolvedTheme, setTheme } = useTheme()
   const [showMenu, setShowMenu] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -30,9 +31,22 @@ export function UserItem({ user }: UserItemProps) {
   }, [])
 
   const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" })
-    router.push("/login")
-    router.refresh()
+    // Finish pending saves while the session cookie is still valid. Waiting
+    // for them also means no response can arrive after the sign out and put a
+    // renewed session cookie back.
+    await flushPendingSaves()
+    try {
+      const res = await fetch("/api/auth/logout", { method: "POST" })
+      if (!res.ok) throw new Error(`Logout failed with status ${res.status}`)
+    } catch (error) {
+      console.error("Logout error:", error)
+      toast.error("Çıkış yapılamadı. Lütfen tekrar dene.")
+      return
+    }
+    // Leave nothing of this account behind in a shared browser, and load the
+    // login page from scratch so no in-memory state survives the sign out.
+    clearAllRecovery()
+    window.location.assign("/login")
   }
 
   return (
