@@ -18,12 +18,16 @@ services:
     build: .
     restart: unless-stopped
     ports:
-      - "${APP_PORT:-3000}:3000"
+      # Bound to loopback: the app is reached through the Cloudflare Tunnel on
+      # this host, never directly from the network.
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
     environment:
       DATABASE_URL: "postgresql://kotion:${POSTGRES_PASSWORD:-kotion}@postgres:5432/kotion"
       # JWT_SECRET is required; startup fails if it is not set (no insecure default).
       JWT_SECRET: "${JWT_SECRET:?JWT_SECRET must be set in .env}"
       UPLOAD_DIR: "/app/data/uploads"
+      # Closed by default: only invited addresses and the first user may register.
+      REGISTRATION_OPEN: "${REGISTRATION_OPEN:-false}"
     depends_on:
       postgres:
         condition: service_healthy
