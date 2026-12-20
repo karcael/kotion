@@ -5,7 +5,8 @@ Running record of important decisions and changes. Check this file before starti
 ## Current state
 
 - **Version 1.5.1** (2026-12-20): session and data-loss fixes, phase 1 of the December 2026 clean-up. See "December 2026 audit and clean-up" below for the plan and where it stands.
-- **Production** (Ubuntu VM, `~/kotion`, compose project `kotion`) was running v1.5.0, commit `5f88e3d`, deployed 2026-07-16, when the clean-up started. Update this line after each deploy.
+- **Production** (Ubuntu VM, `~/kotion`, compose project `kotion`) runs **v1.5.1**, commit `23db401`, deployed 2026-12-20. Update this line after each deploy.
+- Pre-deploy backups live on the VM under `~/kotion-backups/<timestamp>-before-<version>/` (`db.sql.gz` from `pg_dump`, `uploads.tgz` from the `kotion_uploads` volume). There is still no automatic backup (planned for phase 2).
 - Self-hosted Notion alternative: Next.js 16 (App Router, Turbopack), React 19, TypeScript 5.9, Tiptap 3.20, Prisma 7 + PostgreSQL 17, Tailwind 4, Zustand, JWT (jose + bcryptjs), Docker Compose + Cloudflare Tunnel.
 
 ## History & key decisions
@@ -60,7 +61,8 @@ The owner reported two problems (logged out while the tab sat in the background;
 - Root cause of the background logouts: a fixed 7-day JWT with no renewal. Now 12 days sliding, renewed by the middleware; background polls send `x-kotion-background` and do not renew. Renewal stops 90 days after the last password entry (`sst` claim); this cap was added on the code reviewer's advice and the owner was told, not asked.
 - The local recovery copy used to be PATCHed over the server version unconditionally on the next open. It now carries user, time and base version, and asks when the server version is newer (`src/lib/recovery.ts`).
 - Also: `?next=` return path, `GET /api/auth/reset` for a stale cookie, not-found/error screens instead of silent redirects, sign-out flushes saves and clears local copies, version shown from `package.json`, CHANGELOG started.
-- Verified in the browser against the local dev server: the original scenario, unsaved text surviving a session end, return to the page after login, the legacy-copy prompt, sign-out. 44 unit tests.
+- Verified in the browser against the local dev server: the original scenario, unsaved text surviving a session end, return to the page after login, the legacy-copy prompt, a newer server version winning over stale unsaved content, sign-out. 51 unit tests. An independent code review before release found seven real issues (all fixed before the tag).
+- Deployed 2026-12-20 with `git pull` + `docker compose build app` + `docker compose up -d app` after a backup; Postgres was not touched, the schema did not change, existing sessions kept working. On production only the public behaviour was checked (login page, favicon, `?next=` redirect, 401 for the API, relative redirect of `/api/auth/reset`); signed-in flows were verified locally, not with a real production account.
 
 **Local test data left by the audit (dev database only):** accounts `audit-test@kotion.test` and eight `qa-*@kotion.test`, about 70 pages, a few tiny files under `data/uploads/`. Safe to delete.
 
