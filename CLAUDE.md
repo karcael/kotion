@@ -70,5 +70,9 @@
 - Paydos'ta .env kontrolü de yap: bu session'da herhangi bir .env veya gizli dosya değiştiyse Bitwarden'daki ilgili notun güncel olup olmadığını kontrol et. Güncel değilse yukarıdaki Gizli Bilgiler ve .env kuralına göre güncelle veya bana ne yapacağımı net söyle. Session'u bu iş kapanmadan bitirme.
 - "Paydos", bir sohbete kaldığımız yerden devam etmek için değil, en son yaptıklarımızı son kez güncellemek ve eksik kalmamasını sağlamak için kullanılır.
 
+## Tasarım Taslakları
+- Görsel bir şeyin (arayüz, sayfa, logo, renk ve tema gibi) taslağı istendiğinde metinle tarif etme; artifact olarak sun. Taslak görsel olmalı, uygun yerlerde animasyon ve etkileşim içermelidir.
+- Birden çok seçenek varsa seçenekleri aynı artifact içinde karşılaştırılabilir göster. Karşılaştırmada örnekler olabildiğince birbirine benzesin: içerik ve bağlam aynı kalsın, yalnızca karşılaştırılan fark değişsin.
+
 ## Proje
 - Bu dosya genel kuralları içerir. Projeye özel build, test ve çalıştırma komutlarını, klasör yapısını ve dokunulmaması gereken alanları bu başlığın altına yaz. Bu başlık boşsa ilk oturumda projeyi inceleyip doldurmayı öner.
