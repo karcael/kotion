@@ -43,6 +43,7 @@ interface Document {
   isFavorite: boolean
   updatedAt: string
   role?: string
+  canManageSharing?: boolean
   ancestors?: Crumb[]
 }
 
@@ -555,7 +556,7 @@ export default function DocumentPage() {
             document={document}
             content={document.content}
             onUpdate={updateDocument}
-            isOwner={document.role === "OWNER"}
+            canShare={document.canManageSharing === true}
           />
           <Editor
             key={editorKey}

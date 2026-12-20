@@ -1,7 +1,45 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { getSession } from "@/lib/auth"
-import { getAncestors, getDocumentWithAccess } from "@/lib/document-access"
+import { getDocumentWithAccess } from "@/lib/document-access"
+import { deletionVerdict, restoreVerdict } from "@/lib/access-rules"
+import { readJsonObject } from "@/lib/validation"
+
+const TITLE_MAX_LENGTH = 500
+
+// Returns a message when a field of a page update has the wrong shape.
+function invalidUpdate(body: Record<string, unknown>): string | null {
+  if ("title" in body) {
+    if (typeof body.title !== "string" || body.title.length > TITLE_MAX_LENGTH) {
+      return `Başlık en fazla ${TITLE_MAX_LENGTH} karakter olabilir.`
+    }
+  }
+  for (const field of ["isArchived", "isFavorite", "isPublished"]) {
+    if (field in body && typeof body[field] !== "boolean") {
+      return "Geçersiz istek."
+    }
+  }
+  for (const field of ["icon", "coverImage"]) {
+    const value = body[field]
+    if (field in body && value !== null && typeof value !== "string") {
+      return "Geçersiz istek."
+    }
+  }
+  // A cover is an uploaded file or a web address, never a script URL.
+  const cover = body.coverImage
+  if (typeof cover === "string" && !/^(\/|https?:\/\/)/i.test(cover)) {
+    return "Geçersiz kapak adresi."
+  }
+  const content = body.content
+  if (
+    "content" in body &&
+    content !== null &&
+    (typeof content !== "object" || Array.isArray(content))
+  ) {
+    return "Geçersiz sayfa içeriği."
+  }
+  return null
+}
 import { extractPlainText } from "@/lib/tiptap-text"
 
 type RouteParams = { params: Promise<{ documentId: string }> }
@@ -24,8 +62,14 @@ export async function GET(request: Request, { params }: RouteParams) {
       )
     }
 
-    const ancestors = await getAncestors(access.document.parentId, user.id)
-    return NextResponse.json({ ...access.document, role: access.role, ancestors })
+    // contentText is a search mirror of content; the client never needs it.
+    const { contentText: _contentText, ...document } = access.document
+    return NextResponse.json({
+      ...document,
+      role: access.role,
+      canManageSharing: access.canManageSharing,
+      ancestors: access.ancestors,
+    })
   } catch (error) {
     console.error("Get document error:", error)
     return NextResponse.json(
@@ -44,7 +88,14 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     }
 
     const { documentId } = await params
-    const body = await request.json()
+    const body = await readJsonObject(request)
+    if (!body) {
+      return NextResponse.json({ error: "Geçersiz istek." }, { status: 400 })
+    }
+    const invalid = invalidUpdate(body)
+    if (invalid) {
+      return NextResponse.json({ error: invalid }, { status: 400 })
+    }
     const access = await getDocumentWithAccess(documentId, user.id)
 
     if (!access) {
@@ -98,7 +149,9 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     let document
     if (body.isArchived === true) {
       // Sayfayı ve tüm alt ağacını tek transaction içinde arşivle.
-      const descendantIds = await collectDescendantIds(documentId)
+      const descendantIds = (await collectDescendants(documentId)).map(
+        (d) => d.id
+      )
       document = await prisma.$transaction(async (tx) => {
         if (descendantIds.length > 0) {
           await tx.document.updateMany({
@@ -108,11 +161,24 @@ export async function PATCH(request: Request, { params }: RouteParams) {
         }
         return tx.document.update({ where: { id: documentId }, data: updateData })
       })
-    } else if (body.isArchived === false && access.document.parentId) {
-      // Geri yüklerken arşivli üst zinciri de aynı transaction içinde geri yükle.
-      const ancestorIds = await collectArchivedAncestorIds(
-        access.document.parentId
-      )
+    } else if (body.isArchived === false && access.archivedAncestors.length > 0) {
+      // Restoring a page also restores the archived pages above it, but only
+      // if they are the requester's to restore.
+      const verdict = restoreVerdict({
+        requesterId: user.id,
+        rootOwnerId: access.rootOwnerId,
+        archivedAncestorOwnerIds: access.archivedAncestors.map((a) => a.ownerId),
+      })
+      if (verdict !== "ok") {
+        return NextResponse.json(
+          {
+            error:
+              "Önce üst sayfanın çöp kutusundan geri yüklenmesi gerekiyor.",
+          },
+          { status: 409 }
+        )
+      }
+      const ancestorIds = access.archivedAncestors.map((a) => a.id)
       document = await prisma.$transaction(async (tx) => {
         if (ancestorIds.length > 0) {
           await tx.document.updateMany({
@@ -164,10 +230,38 @@ export async function DELETE(request: Request, { params }: RouteParams) {
       )
     }
 
-    // Sayfayı ve tüm alt ağacını tek atomik işlemde sil.
-    const descendantIds = await collectDescendantIds(documentId)
+    const descendants = await collectDescendants(documentId)
+    const verdict = deletionVerdict({
+      requesterId: user.id,
+      rootOwnerId: access.rootOwnerId,
+      isArchived: access.document.isArchived,
+      subtreeOwnerIds: [
+        access.document.userId,
+        ...descendants.map((d) => d.userId),
+      ],
+    })
+    if (verdict === "not-archived") {
+      return NextResponse.json(
+        {
+          error:
+            "Sayfa kalıcı olarak silinmeden önce çöp kutusuna taşınmalı.",
+        },
+        { status: 409 }
+      )
+    }
+    if (verdict === "foreign-pages") {
+      return NextResponse.json(
+        {
+          error:
+            "Bu sayfanın altında başka kişilere ait sayfalar var. Sayfayı yalnızca çalışma alanının sahibi kalıcı olarak silebilir.",
+        },
+        { status: 409 }
+      )
+    }
+
+    // Delete the page and its whole subtree in one statement.
     await prisma.document.deleteMany({
-      where: { id: { in: [documentId, ...descendantIds] } },
+      where: { id: { in: [documentId, ...descendants.map((d) => d.id)] } },
     })
 
     return NextResponse.json({ success: true })
@@ -180,46 +274,23 @@ export async function DELETE(request: Request, { params }: RouteParams) {
   }
 }
 
-// Collects all descendant ids of a node level by level (one query per depth
-// level instead of one per node). Bounded to avoid runaway loops on cycles.
-async function collectDescendantIds(rootId: string): Promise<string[]> {
-  const ids: string[] = []
+// Collects every page below a node, level by level (one query per depth
+// level instead of one per page). Bounded to avoid runaway loops on cycles.
+async function collectDescendants(
+  rootId: string
+): Promise<{ id: string; userId: string }[]> {
+  const found: { id: string; userId: string }[] = []
   let frontier = [rootId]
   let depth = 0
-  while (frontier.length > 0 && depth < 100) {
+  while (frontier.length > 0 && depth < 200) {
     const children = await prisma.document.findMany({
       where: { parentId: { in: frontier } },
-      select: { id: true },
+      select: { id: true, userId: true },
     })
-    const childIds = children.map((c) => c.id)
-    if (childIds.length === 0) break
-    ids.push(...childIds)
-    frontier = childIds
+    if (children.length === 0) break
+    found.push(...children)
+    frontier = children.map((c) => c.id)
     depth++
   }
-  return ids
-}
-
-// Collects ids of archived ancestors walking up the parent chain.
-async function collectArchivedAncestorIds(
-  parentId: string
-): Promise<string[]> {
-  const ids: string[] = []
-  let currentId: string | null = parentId
-  let depth = 0
-  while (currentId && depth < 100) {
-    const parent: {
-      id: string
-      isArchived: boolean
-      parentId: string | null
-    } | null = await prisma.document.findUnique({
-      where: { id: currentId },
-      select: { id: true, isArchived: true, parentId: true },
-    })
-    if (!parent || !parent.isArchived) break
-    ids.push(parent.id)
-    currentId = parent.parentId
-    depth++
-  }
-  return ids
+  return found
 }

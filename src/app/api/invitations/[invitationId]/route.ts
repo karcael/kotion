@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { getSession } from "@/lib/auth"
+import { getAccessInfo } from "@/lib/document-access"
 
 type RouteParams = { params: Promise<{ invitationId: string }> }
 
@@ -38,6 +39,16 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     }
 
     if (status === "ACCEPTED") {
+      const target = await prisma.document.findUnique({
+        where: { id: invitation.documentId },
+        select: { isArchived: true },
+      })
+      if (!target || target.isArchived) {
+        return NextResponse.json(
+          { error: "Bu sayfa çöp kutusunda olduğu için davet kabul edilemiyor." },
+          { status: 409 }
+        )
+      }
       // İşbirlikçi kaydı oluştur
       await prisma.collaborator.upsert({
         where: {
@@ -86,13 +97,17 @@ export async function DELETE(request: Request, { params }: RouteParams) {
 
     const { invitationId } = await params
 
-    const invitation = await prisma.invitation.findFirst({
-      where: {
-        id: invitationId,
-        inviterId: user.id,
-        status: "PENDING",
-      },
+    const pending = await prisma.invitation.findFirst({
+      where: { id: invitationId, status: "PENDING" },
     })
+    // The sender may cancel an invitation, and so may the owner of the tree
+    // the page lives in.
+    const invitation =
+      pending &&
+      (pending.inviterId === user.id ||
+        (await getAccessInfo(pending.documentId, user.id))?.canManageSharing)
+        ? pending
+        : null
 
     if (!invitation) {
       return NextResponse.json(

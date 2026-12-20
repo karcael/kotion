@@ -1,123 +1,136 @@
+import type { Document } from "@prisma/client"
 import { prisma } from "./prisma"
+import {
+  accessibleAncestorCount,
+  canManageSharing,
+  resolveRole,
+  rootOwnerId,
+  type ChainNode,
+  type DocumentRole,
+} from "./access-rules"
 
-export type DocumentRole = "OWNER" | "EDITOR" | "VIEWER"
+export type { DocumentRole }
 
-interface DocumentWithAccess {
-  document: {
-    id: string
-    title: string
-    content: unknown
-    icon: string | null
-    coverImage: string | null
-    isArchived: boolean
-    isFavorite: boolean
-    isPublished: boolean
-    parentId: string | null
-    userId: string
-    createdAt: Date
-    updatedAt: Date
-  }
+/** One page on the way from a document up to its root. */
+interface ChainRow {
+  id: string
+  userId: string
+  title: string
+  icon: string | null
+  isArchived: boolean
+  collabRole: "EDITOR" | "VIEWER" | null
+}
+
+// Upper bound of the walk towards the root. Creation limits real trees to
+// MAX_NESTING_DEPTH; this only stops a corrupted parent loop from spinning.
+const CHAIN_WALK_LIMIT = 200
+
+export interface AccessInfo {
   role: DocumentRole
+  /** Number of pages above the document. 0 for a root page. */
+  depth: number
+  isArchived: boolean
+  /** Owner of the tree (the root page) the document lives in. */
+  rootOwnerId: string
+  /** Only the tree owner may invite, list or remove people. */
+  canManageSharing: boolean
+  /** Ancestors the user may see, root first. Used for the breadcrumb. */
+  ancestors: { id: string; title: string; icon: string | null }[]
+  /** Archived pages directly above the document, nearest first. */
+  archivedAncestors: { id: string; ownerId: string }[]
+}
+
+export interface DocumentWithAccess extends AccessInfo {
+  document: Document
+}
+
+// Loads the page and all its ancestors in one query, together with the
+// user's direct collaboration on each of them. First row is the page itself.
+async function loadChain(documentId: string, userId: string) {
+  return prisma.$queryRaw<ChainRow[]>`
+    WITH RECURSIVE chain AS (
+      SELECT d.id, d."parentId", d."userId", d.title, d.icon, d."isArchived",
+             0 AS depth
+      FROM "Document" d
+      WHERE d.id = ${documentId}
+      UNION ALL
+      SELECT p.id, p."parentId", p."userId", p.title, p.icon, p."isArchived",
+             c.depth + 1
+      FROM "Document" p
+      JOIN chain c ON p.id = c."parentId"
+      WHERE c.depth < ${CHAIN_WALK_LIMIT}
+    )
+    SELECT chain.id, chain."userId", chain.title, chain.icon,
+           chain."isArchived", col.role::text AS "collabRole"
+    FROM chain
+    LEFT JOIN "Collaborator" col
+      ON col."documentId" = chain.id AND col."userId" = ${userId}
+    ORDER BY chain.depth
+  `
 }
 
 /**
- * Belge erişim kontrolü: sahip, işbirlikçi veya üst sayfa zinciri yoluyla erişim.
+ * What a user may do with a page: ownership, a direct collaboration, or a
+ * grant inherited from any ancestor. Returns null when the page does not
+ * exist or the user has no access to it (callers answer 404 in both cases, so
+ * the existence of a page is not revealed).
  */
+export async function getAccessInfo(
+  documentId: string,
+  userId: string
+): Promise<AccessInfo | null> {
+  const rows = await loadChain(documentId, userId)
+  if (rows.length === 0) return null
+
+  const chain: ChainNode[] = rows.map((r) => ({
+    id: r.id,
+    ownerId: r.userId,
+    collabRole: r.collabRole,
+  }))
+
+  const role = resolveRole(chain, userId)
+  if (!role) return null
+
+  const visible = accessibleAncestorCount(chain, userId)
+  const ancestors = rows
+    .slice(1, visible + 1)
+    .map((r) => ({ id: r.id, title: r.title, icon: r.icon }))
+    .reverse()
+
+  const archivedAncestors: AccessInfo["archivedAncestors"] = []
+  for (const row of rows.slice(1)) {
+    if (!row.isArchived) break
+    archivedAncestors.push({ id: row.id, ownerId: row.userId })
+  }
+
+  return {
+    role,
+    depth: rows.length - 1,
+    isArchived: rows[0].isArchived,
+    rootOwnerId: rootOwnerId(chain),
+    canManageSharing: canManageSharing(chain, userId),
+    ancestors,
+    archivedAncestors,
+  }
+}
+
+/** Access information plus the full page record. */
 export async function getDocumentWithAccess(
   documentId: string,
   userId: string
 ): Promise<DocumentWithAccess | null> {
+  const access = await getAccessInfo(documentId, userId)
+  if (!access) return null
+
   const document = await prisma.document.findUnique({
     where: { id: documentId },
   })
-
   if (!document) return null
 
-  // Sahip mi?
-  if (document.userId === userId) {
-    return { document, role: "OWNER" }
-  }
-
-  // Doğrudan işbirlikçi mi?
-  const collab = await prisma.collaborator.findUnique({
-    where: { documentId_userId: { documentId, userId } },
-  })
-
-  if (collab) {
-    return { document, role: collab.role as DocumentRole }
-  }
-
-  // Üst sayfa zincirinde erişim var mı?
-  const ancestorAccess = await checkAncestorAccess(document.parentId, userId)
-  if (ancestorAccess) {
-    return { document, role: ancestorAccess }
-  }
-
-  return null
+  return { ...access, document }
 }
 
-/**
- * Üst sayfa zincirini yukarı doğru tarayarak işbirlikçi erişimini kontrol eder.
- */
-async function checkAncestorAccess(
-  parentId: string | null,
-  userId: string,
-  depth = 0
-): Promise<DocumentRole | null> {
-  if (!parentId || depth > 20) return null
-
-  const parent = await prisma.document.findUnique({
-    where: { id: parentId },
-    select: { userId: true, parentId: true, id: true },
-  })
-
-  if (!parent) return null
-
-  // Üst sayfanın sahibi mi?
-  if (parent.userId === userId) return "OWNER"
-
-  // Üst sayfada işbirlikçi mi?
-  const collab = await prisma.collaborator.findUnique({
-    where: { documentId_userId: { documentId: parent.id, userId } },
-  })
-
-  if (collab) return collab.role as DocumentRole
-
-  // Daha yukarı bak
-  return checkAncestorAccess(parent.parentId, userId, depth + 1)
-}
-
-/**
- * Collects the parent chain of a document, root first, excluding the document
- * itself. Bounded depth to guard against cycles.
- */
-export async function getAncestors(
-  parentId: string | null,
-  userId: string
-): Promise<{ id: string; title: string; icon: string | null }[]> {
-  const chain: { id: string; title: string; icon: string | null }[] = []
-  let currentId = parentId
-  let depth = 0
-  while (currentId && depth < 50) {
-    const parent = await prisma.document.findUnique({
-      where: { id: currentId },
-      select: { id: true, title: true, icon: true, parentId: true },
-    })
-    if (!parent) break
-    // Only include ancestors the user can actually access; stop at the first
-    // inaccessible one so the breadcrumb never leaks hidden parent metadata.
-    const access = await getDocumentWithAccess(parent.id, userId)
-    if (!access) break
-    chain.push({ id: parent.id, title: parent.title, icon: parent.icon })
-    currentId = parent.parentId
-    depth++
-  }
-  return chain.reverse()
-}
-
-/**
- * Kullanıcının erişebildiği paylaşılan belgeleri listeler.
- */
+/** Pages shared with the user through a direct collaboration. */
 export async function getSharedDocuments(userId: string) {
   const collaborations = await prisma.collaborator.findMany({
     where: { userId },

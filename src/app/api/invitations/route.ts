@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { getSession } from "@/lib/auth"
+import { getAccessInfo } from "@/lib/document-access"
+import { isValidEmail } from "@/lib/validation"
 
 // POST /api/invitations — Davet gönder
 export async function POST(request: Request) {
@@ -10,11 +12,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Yetkisiz erişim." }, { status: 401 })
     }
 
-    const { documentId, email, role = "EDITOR" } = await request.json()
+    const body = await request.json().catch(() => null)
+    const { documentId, email, role = "EDITOR" } = body ?? {}
 
-    if (!documentId || !email) {
+    if (typeof documentId !== "string" || typeof email !== "string") {
       return NextResponse.json(
-        { error: "Doküman ID ve e-posta gereklidir." },
+        { error: "Sayfa ve e-posta adresi gerekli." },
         { status: 400 }
       )
     }
@@ -26,23 +29,29 @@ export async function POST(request: Request) {
       )
     }
 
-    const normalizedEmail = String(email).trim().toLowerCase()
+    const normalizedEmail = email.trim().toLowerCase()
 
-    if (normalizedEmail === user.email) {
+    if (!isValidEmail(normalizedEmail)) {
       return NextResponse.json(
-        { error: "Kendinizi davet edemezsiniz." },
+        { error: "Geçerli bir e-posta adresi gir." },
         { status: 400 }
       )
     }
 
-    // Doküman sahibi mi?
-    const document = await prisma.document.findFirst({
-      where: { id: documentId, userId: user.id },
-    })
-
-    if (!document) {
+    if (normalizedEmail === user.email) {
       return NextResponse.json(
-        { error: "Doküman bulunamadı veya yetkiniz yok." },
+        { error: "Kendini davet edemezsin." },
+        { status: 400 }
+      )
+    }
+
+    // Only the owner of the tree decides who it is shared with. A page that a
+    // collaborator created inside someone else's tree cannot be used to let
+    // third parties in.
+    const access = await getAccessInfo(documentId, user.id)
+    if (!access || !access.canManageSharing) {
+      return NextResponse.json(
+        { error: "Sayfa bulunamadı ya da paylaşma yetkin yok." },
         { status: 404 }
       )
     }

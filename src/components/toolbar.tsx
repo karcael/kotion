@@ -20,10 +20,11 @@ interface ToolbarProps {
   }
   content: unknown
   onUpdate: (updates: Record<string, unknown>) => void
-  isOwner?: boolean
+  /** Whether the user may manage who the page is shared with. */
+  canShare?: boolean
 }
 
-export function Toolbar({ document, content, onUpdate, isOwner = true }: ToolbarProps) {
+export function Toolbar({ document, content, onUpdate, canShare = true }: ToolbarProps) {
   const [showIconPicker, setShowIconPicker] = useState(false)
   const [showIconImageUpload, setShowIconImageUpload] = useState(false)
   const [showCoverUpload, setShowCoverUpload] = useState(false)
@@ -87,7 +88,7 @@ export function Toolbar({ document, content, onUpdate, isOwner = true }: Toolbar
             </>
           )}
         </div>
-        {isOwner && (
+        {canShare && (
           <button
             onClick={() => setShowShareDialog(true)}
             className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-accent/10 px-3 py-1.5 text-xs font-semibold text-accent transition-all hover:bg-accent/20 active:scale-95"

@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { getSession } from "@/lib/auth"
-import { getSharedDocuments, getDocumentWithAccess } from "@/lib/document-access"
+import { getSharedDocuments, getAccessInfo } from "@/lib/document-access"
+import { MAX_NESTING_DEPTH } from "@/lib/access-rules"
+import { readJsonObject } from "@/lib/validation"
 import { extractPlainText } from "@/lib/tiptap-text"
 
 // GET /api/documents - Dokümanları listele
@@ -106,18 +108,46 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Yetkisiz erişim." }, { status: 401 })
     }
 
-    const body = await request.json()
-    const { title, parentId, content, icon } = body
+    const body = await readJsonObject(request)
+    if (!body) {
+      return NextResponse.json({ error: "Geçersiz istek." }, { status: 400 })
+    }
+    const { parentId, content, icon } = body
+    const title = typeof body.title === "string" ? body.title.trim() : ""
+    if (
+      title.length > 500 ||
+      (parentId != null && typeof parentId !== "string") ||
+      (icon != null && typeof icon !== "string") ||
+      (content != null && (typeof content !== "object" || Array.isArray(content)))
+    ) {
+      return NextResponse.json({ error: "Geçersiz istek." }, { status: 400 })
+    }
 
     // Bir üst sayfaya bağlanıyorsa, kullanıcının o sayfada en az düzenleme
     // yetkisi olduğunu doğrula; aksi halde yabancı bir sayfanın altına ekleme
     // (cross-tenant) yapılabilir.
     if (parentId) {
-      const parentAccess = await getDocumentWithAccess(parentId, user.id)
+      const parentAccess = await getAccessInfo(String(parentId), user.id)
       if (!parentAccess || parentAccess.role === "VIEWER") {
         return NextResponse.json(
-          { error: "Üst sayfaya erişim yetkiniz yok." },
+          { error: "Üst sayfaya erişim yetkin yok." },
           { status: 403 }
+        )
+      }
+      // A page created under a trashed page would show up neither in the
+      // tree nor in the trash.
+      if (parentAccess.isArchived || parentAccess.archivedAncestors.length > 0) {
+        return NextResponse.json(
+          { error: "Çöp kutusundaki bir sayfanın altına sayfa eklenemez." },
+          { status: 409 }
+        )
+      }
+      if (parentAccess.depth + 1 >= MAX_NESTING_DEPTH) {
+        return NextResponse.json(
+          {
+            error: `Sayfalar en fazla ${MAX_NESTING_DEPTH} düzey iç içe olabilir.`,
+          },
+          { status: 400 }
         )
       }
     }
