@@ -6,6 +6,7 @@ import { Check, X, Mail } from "lucide-react"
 import { toast } from "sonner"
 import { useSidebar } from "@/stores/use-sidebar"
 import { PageIcon } from "@/components/page-icon"
+import { backgroundFetch } from "@/lib/background-fetch"
 
 interface Invitation {
   id: string
@@ -22,7 +23,7 @@ export function InvitationList() {
 
   const fetchInvitations = async () => {
     try {
-      const res = await fetch("/api/invitations")
+      const res = await backgroundFetch("/api/invitations")
       if (res.ok) {
         const data = await res.json()
         setInvitations(data)

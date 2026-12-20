@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { Search } from "lucide-react"
 import { PageIcon } from "@/components/page-icon"
 import { useSearch } from "@/stores/use-search"
-import { useSession } from "@/stores/use-session"
+import { reportUnauthorized } from "@/lib/session-check"
 import { useDebounce } from "@/hooks/use-debounce"
 
 interface SearchResult {
@@ -48,7 +48,6 @@ function highlight(snippet: string, query: string) {
 export function SearchCommand() {
   const router = useRouter()
   const { isOpen, close } = useSearch()
-  const setSessionExpired = useSession((s) => s.setSessionExpired)
   const [query, setQuery] = useState("")
   const [results, setResults] = useState<SearchResult[]>([])
   const [selectedIndex, setSelectedIndex] = useState(0)
@@ -80,7 +79,7 @@ export function SearchCommand() {
     })
       .then(async (res) => {
         if (res.status === 401) {
-          setSessionExpired(true)
+          reportUnauthorized()
           return
         }
         if (!res.ok) {
@@ -96,7 +95,7 @@ export function SearchCommand() {
       })
 
     return () => controller.abort()
-  }, [debouncedQuery, setSessionExpired])
+  }, [debouncedQuery])
 
   useEffect(() => {
     if (!isOpen) {

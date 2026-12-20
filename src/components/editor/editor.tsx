@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from "react"
 import { useRouter } from "next/navigation"
-import { useSession } from "@/stores/use-session"
+import { reportUnauthorized } from "@/lib/session-check"
 import { useEditor, EditorContent } from "@tiptap/react"
 import { getEditorExtensions } from "./extensions"
 import { BubbleMenuBar } from "./bubble-menu-bar"
@@ -15,6 +15,7 @@ import { ImageUploadDialog } from "@/components/image-upload-dialog"
 import { PageLinkDialog } from "@/components/page-link-dialog"
 import { TextSelection } from "@tiptap/pm/state"
 import { stableStringify } from "@/lib/utils"
+import { backgroundFetch } from "@/lib/background-fetch"
 
 interface EditorProps {
   documentId?: string
@@ -23,7 +24,7 @@ interface EditorProps {
   // Uzak (polling) bir güncelleme uygulandığında çağrılır. Yerel değişiklik
   // değildir, bu yüzden kaydetmeyi tetiklemez; yalnızca üst bileşenin en güncel
   // içeriği (Ctrl+S ve kurtarma için) bilmesini sağlar.
-  onRemoteUpdate?: (content: unknown) => void
+  onRemoteUpdate?: (content: unknown, updatedAt?: string) => void
   editable?: boolean
 }
 
@@ -35,7 +36,6 @@ export function Editor({
   editable = true,
 }: EditorProps) {
   const router = useRouter()
-  const setSessionExpired = useSession((s) => s.setSessionExpired)
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
   const onRemoteUpdateRef = useRef(onRemoteUpdate)
@@ -237,9 +237,9 @@ export function Editor({
       if (!canApplyRemote()) return
 
       try {
-        const res = await fetch(`/api/documents/${documentId}`)
+        const res = await backgroundFetch(`/api/documents/${documentId}`)
         if (res.status === 401) {
-          setSessionExpired(true)
+          reportUnauthorized()
           return
         }
         if (!res.ok) return
@@ -270,7 +270,7 @@ export function Editor({
         lastRemoteHashRef.current = remoteHash
         if (applied) {
           lastLocalHashRef.current = remoteHash
-          onRemoteUpdateRef.current?.(data.content)
+          onRemoteUpdateRef.current?.(data.content, data.updatedAt)
         }
       } catch {
         // Ağ hatası: sessizce geç, bir sonraki turda tekrar denenir.
@@ -280,7 +280,7 @@ export function Editor({
     return () => clearInterval(interval)
     // applyRemoteContent editör kapanışında stabildir; bağımlılığa gerek yok.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [documentId, editor, setSessionExpired])
+  }, [documentId, editor])
 
   // Uzak içeriği editöre uygular: geçmişe eklemez, onUpdate tetiklemez ve
   // imleç pozisyonunu güvenli sınırlar içinde korur. Başarılıysa true döner;
