@@ -176,42 +176,66 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 
     let document
     if (body.isArchived === true) {
-      // Sayfayı ve tüm alt ağacını tek transaction içinde arşivle.
+      // Move the page and everything below it to the trash in one
+      // transaction. Pages trashed together share one timestamp; pages below
+      // that were already in the trash keep their own.
+      const archivedAt = new Date()
+      updateData.archivedAt = archivedAt
       const descendantIds = (await collectDescendants(documentId)).map(
         (d) => d.id
       )
       document = await prisma.$transaction(async (tx) => {
         if (descendantIds.length > 0) {
           await tx.document.updateMany({
-            where: { id: { in: descendantIds } },
-            data: { isArchived: true },
+            where: { id: { in: descendantIds }, isArchived: false },
+            data: { isArchived: true, archivedAt },
           })
         }
         return tx.document.update({ where: { id: documentId }, data: updateData })
       })
-    } else if (body.isArchived === false && access.archivedAncestors.length > 0) {
-      // Restoring a page also restores the archived pages above it, but only
-      // if they are the requester's to restore.
-      const verdict = restoreVerdict({
-        requesterId: user.id,
-        rootOwnerId: access.rootOwnerId,
-        archivedAncestorOwnerIds: access.archivedAncestors.map((a) => a.ownerId),
-      })
-      if (verdict !== "ok") {
-        return NextResponse.json(
-          {
-            error:
-              "Önce üst sayfanın çöp kutusundan geri yüklenmesi gerekiyor.",
-          },
-          { status: 409 }
-        )
+    } else if (body.isArchived === false) {
+      // Restoring brings back the pages that went to the trash together with
+      // this one, and the archived pages above it if they are the requester's
+      // to restore.
+      if (access.archivedAncestors.length > 0) {
+        const verdict = restoreVerdict({
+          requesterId: user.id,
+          rootOwnerId: access.rootOwnerId,
+          archivedAncestorOwnerIds: access.archivedAncestors.map(
+            (a) => a.ownerId
+          ),
+        })
+        if (verdict !== "ok") {
+          return NextResponse.json(
+            {
+              error:
+                "Önce üst sayfanın çöp kutusundan geri yüklenmesi gerekiyor.",
+            },
+            { status: 409 }
+          )
+        }
       }
+      updateData.archivedAt = null
       const ancestorIds = access.archivedAncestors.map((a) => a.id)
+      const trashedWith = access.document.archivedAt
+      const descendantIds = trashedWith
+        ? (await collectDescendants(documentId)).map((d) => d.id)
+        : []
       document = await prisma.$transaction(async (tx) => {
         if (ancestorIds.length > 0) {
           await tx.document.updateMany({
             where: { id: { in: ancestorIds } },
-            data: { isArchived: false },
+            data: { isArchived: false, archivedAt: null },
+          })
+        }
+        if (descendantIds.length > 0 && trashedWith) {
+          await tx.document.updateMany({
+            where: {
+              id: { in: descendantIds },
+              isArchived: true,
+              archivedAt: trashedWith,
+            },
+            data: { isArchived: false, archivedAt: null },
           })
         }
         return tx.document.update({ where: { id: documentId }, data: updateData })

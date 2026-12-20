@@ -1,5 +1,7 @@
+import { foldForSearch } from "./text-fold"
+
 /**
- * Returns a plain-text window around the first case-insensitive occurrence of
+ * Returns a plain-text window around the first occurrence (case-insensitive, Turkish-aware) of
  * `query` in `text`, trimmed to word boundaries, with ellipses when truncated.
  * Returns null when there is no match. Output is plain text (the caller applies
  * highlighting), never HTML.
@@ -10,8 +12,8 @@ export function buildSnippet(
   radius = 75
 ): string | null {
   if (!text || !query) return null
-  const lower = text.toLowerCase()
-  const idx = lower.indexOf(query.toLowerCase())
+  // Folding keeps the length of the text, so the index is valid in `text`.
+  const idx = foldForSearch(text).indexOf(foldForSearch(query))
   if (idx === -1) return null
 
   let start = Math.max(0, idx - radius)

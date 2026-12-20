@@ -81,6 +81,20 @@ The two distinct 401 bodies returned by middleware for protected API routes:
 - Every protected handler also re-checks `getSession()` as defense in depth, returning
   `401 { "error": "Yetkisiz erişim." }` if the session is missing.
 
+### Added in v1.6.2
+
+- **`GET /api/documents?parentId=`** lists **all** children of a page for anyone with access
+  to that page, whoever created them (previously only the caller's own). No access: `[]`.
+- **`GET /api/documents?favorites=true`** lists favourites flat, including nested pages.
+- **`POST /api/documents`** places a new page at the end of its list.
+- **Trash:** `PATCH isArchived:true` stamps `archivedAt` on the page and everything trashed
+  with it; `isArchived:false` restores those pages together. Listing the trash
+  (`?archived=true`) returns `archivedAt` and triggers the retention sweep: pages in the
+  trash for more than 30 days are deleted permanently.
+- **`GET /api/search`** covers every reachable page (own, shared, and everything below
+  them), folds case and Turkish letters on both sides (`IŞIK`, `ışık` and `isik` are equal),
+  treats `%` and `_` literally and caps the query at 200 characters.
+
 ### Added in v1.6.0
 
 - **`GET /api/documents/:id/version`**: `{ contentVersion, updatedAt, isArchived, role }`.

@@ -44,6 +44,9 @@ model Document {
   icon        String?
   coverImage  String?
   isArchived  Boolean @default(false)
+  // When the page went to the trash. Pages trashed together share the same
+  // timestamp, which is how a restore finds them and how retention is counted.
+  archivedAt  DateTime?
   isFavorite  Boolean @default(false)
   isPublished Boolean @default(false)
   position    Int     @default(0)

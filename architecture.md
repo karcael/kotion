@@ -299,6 +299,22 @@ server content while a save is in flight. Reconciliation logic per tick:
 - A `401` during polling raises the `sessionExpired` store flag, which opens
   the in-place sign-in dialog.
 
+### 3.4.9 Trash, Lists and Search (v1.6.2)
+
+- **Trash:** archiving stamps `archivedAt` on the page and on every page that
+  goes to the trash with it; restoring brings back the pages with the same
+  stamp (pages trashed separately stay). `sweepTrash()` in `src/lib/trash.ts`
+  deletes pages 30 days after `archivedAt`; it runs at most every 6 hours,
+  triggered by listing the trash, because the app has no scheduler. Old trash
+  without a stamp is stamped on the first sweep, so nothing is deleted the day
+  this ships. Uploaded files of deleted pages are **not** removed yet.
+- **Lists:** children of a page are listed for everyone with access to it.
+  New pages get the next `position`. Favourites are a flat list.
+- **Search:** `src/lib/text-fold.ts` folds case and Turkish letters to a common
+  form, length-preserving so snippet offsets stay valid; the SQL side applies
+  the same folding with `translate()`. The reachable set is a recursive query
+  over own pages, shared pages and their descendants.
+
 ### 3.5.0 Save Queue and Versioned Saves (v1.6.0, supersedes the debounce description below)
 
 - **Save queue** (`src/lib/save-queue.ts`, unit tested): content changes go into

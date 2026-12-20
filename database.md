@@ -119,6 +119,7 @@ The core content entity - a single page. Pages can be nested to form a tree via
 | `content` | `Json?` | optional | `null` | The page body as Tiptap/ProseMirror JSON - the editor's native document format. |
 | `contentText` | `String?` | optional | `null` | **v1.5 addition.** A denormalized, plain-text copy of `content`. See below. |
 | `contentVersion` | `Int` | required | `0` | **v1.6 addition.** Incremented on every content write. Clients send the version their edit is based on (`baseVersion`) and the write is refused with 409 if it is no longer current; the editor polls this number instead of the page. |
+| `archivedAt` | `DateTime?` | optional | `null` | **v1.6.2 addition.** When the page went to the trash. Pages trashed together share the timestamp: a restore brings back exactly those, and the trash is emptied 30 days after it (`src/lib/trash.ts`). |
 | `icon` | `String?` | optional | `null` | Page icon. Stores one of: a raw emoji character, a `lucide:<IconName>:<color>` encoded string for colored Lucide icons (e.g. `lucide:Star:yellow`), or an uploaded image path/URL. Dispatched by prefix in `src/components/page-icon.tsx`. |
 | `coverImage` | `String?` | optional | `null` | URL/path to the cover image banner shown above the title. |
 | `isArchived` | `Boolean` | required | `false` | Soft-delete ("Trash") flag. `true` means the page has been moved to Trash. |

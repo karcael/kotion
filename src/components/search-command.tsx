@@ -6,6 +6,7 @@ import { Search } from "lucide-react"
 import { PageIcon } from "@/components/page-icon"
 import { useSearch } from "@/stores/use-search"
 import { reportUnauthorized } from "@/lib/session-check"
+import { foldForSearch } from "@/lib/text-fold"
 import { useDebounce } from "@/hooks/use-debounce"
 
 interface SearchResult {
@@ -24,8 +25,9 @@ interface SearchResult {
 function highlight(snippet: string, query: string) {
   if (!query) return snippet
   const parts: React.ReactNode[] = []
-  const lower = snippet.toLowerCase()
-  const q = query.toLowerCase()
+  // Same folding as the server search, so what matched is what lights up.
+  const lower = foldForSearch(snippet)
+  const q = foldForSearch(query)
   let i = 0
   let key = 0
   while (i < snippet.length) {

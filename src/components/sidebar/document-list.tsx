@@ -43,10 +43,12 @@ export function DocumentList({
     const fetchDocuments = async () => {
       try {
         let url = "/api/documents?"
-        if (type === "favorites") {
-          url += "favorites=true"
-        } else if (parentId) {
+        // A nested list always shows the children of its page, also under
+        // a favourite; only the top-level favourites list asks for favourites.
+        if (parentId) {
           url += `parentId=${parentId}`
+        } else if (type === "favorites") {
+          url += "favorites=true"
         }
 
         const res = await fetch(url)

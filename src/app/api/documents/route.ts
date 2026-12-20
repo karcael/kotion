@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth"
 import { getSharedDocuments, getAccessInfo } from "@/lib/document-access"
 import { MAX_NESTING_DEPTH } from "@/lib/access-rules"
 import { readJsonObject } from "@/lib/validation"
+import { sweepTrash } from "@/lib/trash"
 import { extractPlainText } from "@/lib/tiptap-text"
 
 // GET /api/documents - Dokümanları listele
@@ -60,17 +61,26 @@ export async function GET(request: Request) {
       return NextResponse.json(documents)
     }
 
+    if (archived) void sweepTrash()
+
+    // Children of a page: everyone with access to the parent sees all of
+    // them, whoever created them. Without access the list is simply empty.
+    if (parentId) {
+      const parentAccess = await getAccessInfo(parentId, user.id)
+      if (!parentAccess) return NextResponse.json([])
+    }
+
+    const where = parentId
+      ? { parentId, isArchived: false }
+      : favorites
+        ? // Favourites are listed flat, wherever they sit in the tree.
+          { userId: user.id, isFavorite: true, isArchived: false }
+        : archived
+          ? { userId: user.id, isArchived: true }
+          : { userId: user.id, isArchived: false, parentId: null }
+
     const documents = await prisma.document.findMany({
-      where: {
-        userId: user.id,
-        isArchived: archived,
-        ...(favorites ? { isFavorite: true, isArchived: false } : {}),
-        ...(parentId
-          ? { parentId }
-          : archived
-            ? {}
-            : { parentId: null }),
-      },
+      where,
       orderBy: [{ position: "asc" }, { createdAt: "asc" }],
       select: {
         id: true,
@@ -78,6 +88,7 @@ export async function GET(request: Request) {
         icon: true,
         coverImage: true,
         isArchived: true,
+        archivedAt: true,
         isFavorite: true,
         isPublished: true,
         parentId: true,
@@ -152,11 +163,21 @@ export async function POST(request: Request) {
       }
     }
 
+    // A new page goes to the end of its list. Without this every new page
+    // would share position 0 and land second after any manual reordering.
+    const last = await prisma.document.aggregate({
+      where: parentId
+        ? { parentId }
+        : { userId: user.id, parentId: null },
+      _max: { position: true },
+    })
+
     const document = await prisma.document.create({
       data: {
         title: title || "Adsız",
         parentId: parentId || null,
         userId: user.id,
+        position: (last._max.position ?? -1) + 1,
         ...(content ? { content, contentText: extractPlainText(content) } : {}),
         ...(icon ? { icon } : {}),
       },

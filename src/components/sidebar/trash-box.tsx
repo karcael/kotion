@@ -6,6 +6,7 @@ import { Search, Trash2, Undo, X } from "lucide-react"
 import { toast } from "sonner"
 import { useSidebar } from "@/stores/use-sidebar"
 import { ConfirmModal } from "@/components/confirm-modal"
+import { TRASH_RETENTION_DAYS } from "@/lib/trash-policy"
 
 interface TrashDocument {
   id: string
@@ -126,6 +127,10 @@ export function TrashBox({ onClose }: TrashBoxProps) {
               autoFocus
             />
           </div>
+          <p className="mt-2 px-1 text-xs text-muted-foreground">
+            Çöp kutusundaki sayfalar {TRASH_RETENTION_DAYS} gün sonra kalıcı
+            olarak silinir.
+          </p>
         </div>
 
         <div className="max-h-64 overflow-y-auto px-2 pb-3">
