@@ -3,6 +3,22 @@
 All notable changes to Kotion are recorded here. The newest version is on top.
 Versions follow Semantic Versioning.
 
+## v1.6.0 (2026-12-21)
+
+Save and sync robustness. First half of the third clean-up phase.
+
+- Added: the page shows whether it is saved, saving, or could not be saved.
+- Fixed: a failed save is retried until it succeeds instead of being dropped after one error message.
+- Fixed: two tabs or devices editing the same page no longer overwrite each other silently. A save based on an outdated version is refused; the current version is shown, what was typed is kept as a local copy, and the user chooses.
+- Fixed: content typed just before closing a tab is kept as a local copy when the closing save does not get through.
+- Fixed: opening a page caused a save even when nothing was changed.
+- Fixed: a title changed right before switching pages was lost.
+- Fixed: export uses what the editor shows, not the last loaded content.
+- Changed: an open page now asks the server only for a version number every three seconds, one request at a time, and not at all while its tab is hidden. The full page is fetched only when it changed. Typing no longer serializes the whole page on every key.
+- Changed: a page trashed, restored or removed elsewhere is reflected in open tabs.
+- Changed: Prisma client and adapter aligned with the CLI at 7.10.1.
+- Removed: the global handler that hid editor position errors.
+
 ## v1.5.2 (2026-12-20)
 
 Security and sharing rules. Second phase of the December 2026 clean-up.
