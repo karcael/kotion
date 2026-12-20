@@ -40,24 +40,11 @@ RUN rm -f ./prisma.config.ts
 # Prisma şeması ve yapılandırması
 COPY --from=builder /app/prisma ./prisma
 
-# Prisma istemci + adapter dosyaları
-COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
-COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
-COPY --from=builder /app/node_modules/pg ./node_modules/pg
-COPY --from=builder /app/node_modules/pg-types ./node_modules/pg-types
-COPY --from=builder /app/node_modules/pg-pool ./node_modules/pg-pool
-COPY --from=builder /app/node_modules/pg-protocol ./node_modules/pg-protocol
-COPY --from=builder /app/node_modules/pg-connection-string ./node_modules/pg-connection-string
-COPY --from=builder /app/node_modules/pgpass ./node_modules/pgpass
-COPY --from=builder /app/node_modules/pg-cloudflare ./node_modules/pg-cloudflare
-COPY --from=builder /app/node_modules/pg-int8 ./node_modules/pg-int8
-COPY --from=builder /app/node_modules/postgres-array ./node_modules/postgres-array
-COPY --from=builder /app/node_modules/postgres-bytea ./node_modules/postgres-bytea
-COPY --from=builder /app/node_modules/postgres-date ./node_modules/postgres-date
-COPY --from=builder /app/node_modules/postgres-interval ./node_modules/postgres-interval
-COPY --from=builder /app/node_modules/postgres-range ./node_modules/postgres-range
-COPY --from=builder /app/node_modules/obuf ./node_modules/obuf
-COPY --from=builder /app/node_modules/split2 ./node_modules/split2
+# No packages are copied by hand. The standalone output above already holds
+# everything the server needs at runtime: Next.js traces the Prisma client,
+# the pg adapter, pg and all of their dependencies into its own node_modules.
+# A hand-kept list of pg's transitive dependencies used to live here and broke
+# the build as soon as that dependency tree changed.
 
 # Yükleme dizini
 RUN mkdir -p /app/data/uploads && chown -R nextjs:nodejs /app
