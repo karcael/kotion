@@ -3,6 +3,23 @@
 All notable changes to Kotion are recorded here. The newest version is on top.
 Versions follow Semantic Versioning.
 
+## v1.5.2 (2026-12-20)
+
+Security and sharing rules. Second phase of the December 2026 clean-up.
+
+- Security: Next.js 16.2.1 to 16.5.3, Prisma 7.5 to 7.10, Tiptap 3.20 to 3.35 and other patched dependencies. Known advisories went from 28 (2 critical) to 3, all in the Prisma command line tool.
+- Fixed: a collaborator with edit rights could permanently delete the owner's pages by deleting a page of their own above them. Permanent deletion now only works from the trash and never removes other people's pages unless the owner of the workspace does it.
+- Fixed: a collaborator could invite third parties into the owner's page tree through a page they created there, and the owner could not undo it. Sharing is now decided by the owner of the tree only.
+- Fixed: a lower direct permission could override a higher inherited one, including ownership.
+- Fixed: pages nested more than 21 levels deep answered "not found" even to their owner. Access is now resolved in one query at any depth; nesting is limited to 50 levels when a page is created.
+- Fixed: restoring a page could pull someone else's page out of the trash; a page could be created under a trashed page and then appear nowhere.
+- Changed: when a person is removed from a shared page, the pages they created inside it pass to the owner of the tree.
+- Changed: registration is closed. Only invited e-mail addresses (and the first user of a new installation) can create an account. Set `REGISTRATION_OPEN=true` to open it.
+- Added: sign-in and registration are rate limited.
+- Fixed: malformed requests answer 400 instead of 500; names, e-mail addresses, passwords, titles, cover addresses and page content are validated.
+- Added: security headers (no framing, no MIME sniffing, referrer policy, HSTS).
+- Changed: `middleware.ts` became `proxy.ts` (Next.js 16 convention); the application port is bound to the loopback interface in Docker Compose.
+
 ## v1.5.1 (2026-12-20)
 
 Session and data-loss fixes. First phase of the December 2026 clean-up.
