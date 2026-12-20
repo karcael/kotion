@@ -28,9 +28,23 @@ model User {
   sentInvitations     Invitation[]   @relation("SentInvitations")
   receivedInvitations Invitation[]   @relation("ReceivedInvitations")
   collaborations      Collaborator[]
+  sessions            Session[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// One signed-in browser. The session token carries the id; deleting the
+// record signs that browser out on its next request.
+model Session {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 model Document {

@@ -54,7 +54,11 @@ export async function proxy(request: NextRequest) {
   if (!session) {
     if (isApiRoute) {
       return NextResponse.json(
-        { error: token ? "Oturum süresi doldu." : "Yetkisiz erişim." },
+        {
+          error: token
+            ? "Oturum süresi doldu."
+            : "Oturum bulunamadı. Lütfen tekrar giriş yap.",
+        },
         { status: 401 }
       )
     }
@@ -78,7 +82,8 @@ export async function proxy(request: NextRequest) {
     const renewed = await signSessionToken(
       session.userId,
       session.email,
-      session.startedAt
+      session.startedAt,
+      session.sessionId
     )
     response.cookies.set(sessionCookieOptions(renewed))
   }

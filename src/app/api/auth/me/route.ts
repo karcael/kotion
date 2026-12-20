@@ -11,8 +11,9 @@ export async function GET() {
         { error: "Oturum bulunamadı." },
         { status: 401 }
       )
-      // Drop a cookie that no longer maps to a session (expired, or its user
-      // was removed) so the next page load goes straight to the login page.
+      // Drop a cookie that no longer maps to a session (expired, signed out
+      // elsewhere, or its user was removed) so the next page load goes
+      // straight to the login page.
       response.cookies.set(clearedSessionCookieOptions())
       return response
     }

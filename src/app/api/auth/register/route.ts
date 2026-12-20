@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import bcrypt from "bcryptjs"
 import { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
-import { createToken, getAuthCookieOptions } from "@/lib/auth"
+import { getAuthCookieOptions, startSession } from "@/lib/auth"
 import { clientAddress, createRateLimiter } from "@/lib/rate-limit"
 import {
   PASSWORD_MIN_LENGTH,
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
 
     if (!name || !email || !password) {
       return NextResponse.json(
-        { error: "Tüm alanları doldur." },
+        { error: "Lütfen tüm alanları doldur." },
         { status: 400 }
       )
     }
@@ -101,7 +101,7 @@ export async function POST(request: Request) {
       data: { name, email, password: hashedPassword },
     })
 
-    const token = await createToken(user.id, user.email)
+    const { token } = await startSession(user, request)
 
     const response = NextResponse.json(
       { user: { id: user.id, name: user.name, email: user.email } },

@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server"
 import { readFile, stat } from "fs/promises"
 import { join, resolve, sep } from "path"
-import { cookies } from "next/headers"
-import { verifyToken, AUTH_COOKIE_NAME } from "@/lib/auth"
+import { getSession } from "@/lib/auth"
 
 const UPLOAD_DIR =
   process.env.UPLOAD_DIR || join(process.cwd(), "data", "uploads")
@@ -22,10 +21,11 @@ export async function GET(
 ) {
   try {
     // Uploaded files are private; require a valid session before serving them.
-    const cookieStore = await cookies()
-    const token = cookieStore.get(AUTH_COOKIE_NAME)?.value
-    if (!token || !(await verifyToken(token))) {
-      return NextResponse.json({ error: "Yetkisiz erişim." }, { status: 401 })
+    if (!(await getSession())) {
+      return NextResponse.json(
+        { error: "Oturum bulunamadı. Lütfen tekrar giriş yap." },
+        { status: 401 }
+      )
     }
 
     const { path } = await params

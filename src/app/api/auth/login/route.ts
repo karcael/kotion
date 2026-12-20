@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import bcrypt from "bcryptjs"
 import { prisma } from "@/lib/prisma"
-import { createToken, getAuthCookieOptions } from "@/lib/auth"
+import { getAuthCookieOptions, startSession } from "@/lib/auth"
 import { clientAddress, createRateLimiter } from "@/lib/rate-limit"
 import { readJsonObject } from "@/lib/validation"
 
@@ -69,7 +69,22 @@ export async function POST(request: Request) {
 
     accountLimiter.reset(accountKey)
 
-    const token = await createToken(user.id, user.email)
+    const { token, sessionId } = await startSession(user, request)
+
+    // A password change ends every session. If one was committed while this
+    // sign-in was checking the old password, the record just created would
+    // outlive it: compare again and take the record back.
+    const current = await prisma.user.findUnique({
+      where: { id: user.id },
+      select: { password: true },
+    })
+    if (current?.password !== user.password) {
+      await prisma.session.deleteMany({ where: { id: sessionId } })
+      return NextResponse.json(
+        { error: "Geçersiz e-posta veya şifre." },
+        { status: 401 }
+      )
+    }
 
     const response = NextResponse.json({
       user: { id: user.id, name: user.name, email: user.email },

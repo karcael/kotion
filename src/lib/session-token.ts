@@ -18,18 +18,30 @@ export interface SessionPayload {
    * SESSION_ABSOLUTE_MAX_SECONDS.
    */
   startedAt?: number
+  /**
+   * Id of the Session record this token belongs to. Missing on tokens issued
+   * before v1.7.0.
+   */
+  sessionId?: string
 }
 
 /**
  * Signs a session token. Pass `startedAt` when renewing an existing session;
- * leave it out for a fresh sign-in.
+ * leave it out for a fresh sign-in. `sessionId` names the Session record and
+ * must be carried over on renewal.
  */
 export async function signSessionToken(
   userId: string,
   email: string,
-  startedAt: number = Math.floor(Date.now() / 1000)
+  startedAt: number = Math.floor(Date.now() / 1000),
+  sessionId?: string
 ) {
-  return new SignJWT({ userId, email, sst: startedAt })
+  return new SignJWT({
+    userId,
+    email,
+    sst: startedAt,
+    ...(sessionId ? { sid: sessionId } : {}),
+  })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${SESSION_MAX_AGE_SECONDS}s`)
@@ -54,6 +66,7 @@ export async function verifySessionToken(
       // Tokens issued before v1.5.1 have no start claim; their own issue time
       // is the sign-in time, because they were never renewed.
       startedAt: typeof payload.sst === "number" ? payload.sst : payload.iat,
+      sessionId: typeof payload.sid === "string" ? payload.sid : undefined,
     }
   } catch {
     return null
