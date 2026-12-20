@@ -10,14 +10,14 @@ window.REPORT = {
       "Canlı sunucuya dokunulmadı",
       "İkinci tur: tablolar, başlıklar, kullanım kolaylığı",
       "Üçüncü tur: bütün bloklar, şablonlar, paylaşım akışları, modül önerileri",
-      "Faz 1, Faz 2 ve Faz 3 tamamlandı: v1.6.2 canlıda"
+      "Faz 1, 2, 3 ve 4 tamamlandı: v1.7.0 canlıda"
     ],
     verdictTitle: "Genel Durum",
     verdict: [
       "Temel sağlam: tip denetimi temiz, 22 testin tamamı geçiyor, mimari okunaklı. Sorunlar üç yerde toplanıyor: oturum akışı, kaydetme ve eşitleme güvenliği, arayüzde ortaklaştırılmamış parçalar.",
       "Anlattığın takılma tek bir eksikten kaynaklanıyor ve kesin olarak düzeltilebilir. Onu incelerken daha ciddi bir şey çıktı: oturum düştüğünde alınan yedek, sonradan sayfanın daha yeni halini sormadan ezebiliyor.",
       "İkinci ve üçüncü turda tabloları, başlıkları, eğik çizgiyle açılan bütün blokları, şablonları ve paylaşım akışlarını elle denedim. Üçüncü turda bir kritik bulgu daha çıktı: düzenleyici yetkisi olan biri, sahibin sayfalarını dolaylı yoldan kalıcı silebiliyor.",
-      "Kararların rapora işlendi, modül önerileri en altta. İşe başladım: Faz 1, Faz 2 ve Faz 3 bitti, v1.6.2 canlıda. Sırada tasarım taslağıyla başlayacak olan Faz 4 var. Bulgu listesi denetim anındaki durumu gösterir; Faz 1 ve Faz 2 etiketli olanların çoğu artık düzeltildi."
+      "Kararların rapora işlendi, modül önerileri en altta. Faz 1, 2, 3 ve 4 bitti, v1.7.0 canlıda. Faz 5'in taslağı onaylandı, sırada uygulaması var. Bulgu listesi denetim anındaki durumu gösterir; Faz 1 ve Faz 2 etiketli olanların çoğu artık düzeltildi."
     ]
   },
 
@@ -969,20 +969,20 @@ window.REPORT = {
       ] },
       { no: 4, name: "Arayüz Temeli ve Mobil", version: "v1.7.0", items: [
         { t: "Tasarım taslağı hazırlandı ve onaylandı.", done: true },
-        { t: "Stil katmanı düzeltmesi.", done: false },
-        { t: "Ortak pencere, menü, düğme ve metin kutusu bileşenleri.", done: false },
-        { t: "Mobil: çekmece, üst çubuk, kenar boşlukları, dokunmatik düğmeler.", done: false },
-        { t: "Hizalama ve kontrast; bildirimlerin temayı izlemesi.", done: false },
-        { t: "Metinler: sen hitabı, terim sözlüğü, yazım denetimi.", done: false },
-        { t: "Arayüz ikonları ve ikon seçici.", done: false },
-        { t: "Kenar çubuğu: etkin sayfa yolu, açılabilir paylaşılanlar.", done: false },
-        { t: "Şablon metinleri ve ikonları.", done: false },
-        { t: "Hesap Ayarları ve oturumların sunucuda yönetimi.", done: false },
-        { t: "Arama, çöp kutusu ve boş durum düzeltmeleri.", done: false },
-        { t: "Yayın: v1.7.0 canlıda.", done: false }
+        { t: "Stil katmanı düzeltmesi.", done: true },
+        { t: "Ortak pencere, menü, düğme ve metin kutusu bileşenleri.", done: true },
+        { t: "Mobil: çekmece, üst çubuk, kenar boşlukları, dokunmatik düğmeler.", done: true },
+        { t: "Hizalama ve kontrast; bildirimlerin temayı izlemesi.", done: true },
+        { t: "Metinler: sen hitabı, terim sözlüğü, yazım denetimi.", done: true },
+        { t: "Arayüz ikonları ve ikon seçici.", done: true },
+        { t: "Kenar çubuğu: etkin sayfa yolu, açılabilir paylaşılanlar.", done: true },
+        { t: "Şablon metinleri ve ikonları.", done: true },
+        { t: "Hesap Ayarları ve oturumların sunucuda yönetimi.", done: true },
+        { t: "Arama, çöp kutusu ve boş durum düzeltmeleri.", done: true },
+        { t: "Yayın: v1.7.0 canlıda.", done: true }
       ] },
       { no: 5, name: "Editör ve Tablolar", version: "v1.8.0", items: [
-        { t: "Tasarım taslağı hazırlandı ve onaylandı.", done: false },
+        { t: "Tasarım taslağı hazırlandı ve onaylandı.", done: true },
         { t: "Tablolar: hizalı düzen ve taşma.", done: false },
         { t: "Tablolar: artı düğmeleri, tutamaçlar, hücre birleştirme.", done: false },
         { t: "Yüzen menüler.", done: false },
