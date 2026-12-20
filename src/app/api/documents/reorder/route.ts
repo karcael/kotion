@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { getSession } from "@/lib/auth"
+import { readJsonObject } from "@/lib/validation"
 
 // PATCH /api/documents/reorder — Sayfa sıralamasını güncelle
 export async function PATCH(request: Request) {
@@ -10,14 +11,16 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Yetkisiz erişim." }, { status: 401 })
     }
 
-    const { orderedIds } = await request.json()
+    const body = await readJsonObject(request)
+    const orderedIds = body?.orderedIds
 
     if (
       !Array.isArray(orderedIds) ||
+      orderedIds.length > 1000 ||
       orderedIds.some((id) => typeof id !== "string")
     ) {
       return NextResponse.json(
-        { error: "orderedIds bir string dizisi olmalı." },
+        { error: "Sayfa sırası kaydedilemedi." },
         { status: 400 }
       )
     }

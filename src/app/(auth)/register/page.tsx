@@ -36,7 +36,7 @@ export default function RegisterPage() {
       router.push("/documents")
       router.refresh()
     } catch {
-      setError("Bir hata oluştu. Lütfen tekrar deneyin.")
+      setError("Bir hata oluştu. Lütfen tekrar dene.")
     } finally {
       setLoading(false)
     }
@@ -54,7 +54,7 @@ export default function RegisterPage() {
             Kotion&apos;a Katıl
           </h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            Ücretsiz hesap oluştur
+            Davet edildiğin e-posta adresiyle hesabını oluştur.
           </p>
         </div>
 
@@ -108,7 +108,7 @@ export default function RegisterPage() {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
               required
-              minLength={6}
+              minLength={8}
               autoComplete="new-password"
               className="w-full rounded-xl border border-input bg-background px-4 py-2.5 text-sm outline-none transition-all duration-200 placeholder:text-muted-foreground/50 focus:border-accent focus:ring-2 focus:ring-accent/20"
             />

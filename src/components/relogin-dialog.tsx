@@ -38,6 +38,11 @@ export function ReloginDialog() {
         setError("Şifre hatalı. Lütfen tekrar dene.")
         return
       }
+      if (res.status === 429) {
+        const data = await res.json().catch(() => null)
+        setError(data?.error || "Çok fazla deneme yaptın. Biraz sonra tekrar dene.")
+        return
+      }
       if (!res.ok) {
         setError("Giriş yapılamadı. Lütfen tekrar dene.")
         return

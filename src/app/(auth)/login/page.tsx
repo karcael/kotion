@@ -112,7 +112,7 @@ export default function LoginPage() {
         </form>
 
         <p className="mt-6 text-center text-sm text-muted-foreground">
-          Hesabın yok mu?{" "}
+          Davet mi aldın?{" "}
           <Link
             href="/register"
             className="font-semibold text-accent transition-colors hover:text-accent/80"

@@ -2,6 +2,21 @@ import { NextResponse } from "next/server"
 import bcrypt from "bcryptjs"
 import { prisma } from "@/lib/prisma"
 import { createToken, getAuthCookieOptions } from "@/lib/auth"
+import { clientAddress, createRateLimiter } from "@/lib/rate-limit"
+import { readJsonObject } from "@/lib/validation"
+
+// Password guessing is slowed down two ways: per address and account, and per
+// address overall. A successful login clears the per-account counter.
+const WINDOW_MS = 15 * 60 * 1000
+const accountLimiter = createRateLimiter({ limit: 8, windowMs: WINDOW_MS })
+const addressLimiter = createRateLimiter({ limit: 40, windowMs: WINDOW_MS })
+
+function tooManyAttempts(retryAfterSeconds: number) {
+  return NextResponse.json(
+    { error: "Çok fazla deneme yaptın. Lütfen birkaç dakika sonra tekrar dene." },
+    { status: 429, headers: { "Retry-After": String(retryAfterSeconds) } }
+  )
+}
 
 // Constant bcrypt hash used when no user is found so the response time does not
 // reveal whether an email is registered (timing-based user enumeration).
@@ -10,16 +25,30 @@ const DUMMY_HASH =
 
 export async function POST(request: Request) {
   try {
-    const { email, password } = await request.json()
+    const body = await readJsonObject(request)
+    const email = body?.email
+    const password = body?.password
 
-    if (!email || !password) {
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !email ||
+      !password
+    ) {
       return NextResponse.json(
-        { error: "E-posta ve şifre gereklidir." },
+        { error: "E-posta ve şifre gerekli." },
         { status: 400 }
       )
     }
 
-    const normalizedEmail = String(email).trim().toLowerCase()
+    const normalizedEmail = email.trim().toLowerCase()
+
+    const address = clientAddress(request)
+    const accountKey = `${address}|${normalizedEmail}`
+    const byAddress = addressLimiter.hit(address)
+    if (!byAddress.allowed) return tooManyAttempts(byAddress.retryAfterSeconds)
+    const byAccount = accountLimiter.hit(accountKey)
+    if (!byAccount.allowed) return tooManyAttempts(byAccount.retryAfterSeconds)
 
     const user = await prisma.user.findUnique({
       where: { email: normalizedEmail },
@@ -37,6 +66,8 @@ export async function POST(request: Request) {
         { status: 401 }
       )
     }
+
+    accountLimiter.reset(accountKey)
 
     const token = await createToken(user.id, user.email)
 
