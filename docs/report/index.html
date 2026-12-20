@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kotion Sağlık Raporu</title>
+<meta name="claude:search" content="Kotion not uygulamasının v1.5.0 sürümü için hazırlanmış denetim raporu. Oturum sonu modalının takılı kalma hatasını adım adım oynatan etkileşimli bir canlandırma, ekran görüntüleriyle işaretlenmiş arayüz sorunları, önem ve alana göre süzülebilen bulgu listesi ve fazlara bölünmüş toparlama planı içerir. Kod denetimi, sağlık kontrolü, UI UX incelemesi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one reading column (max 1080px), summary first, then the reported bug as an
+   interactive replay, then annotated screenshots, the filterable findings list and the plan. */
+:root {
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --sunken: #e9edf3;
+  --ink: #141d2b;
+  --muted: #566376;
+  --line: #d9dfe8;
+  --accent: #1c5bb8;
+  --accent-soft: #e4edfb;
+  --crit: #bb2f26;
+  --crit-soft: #fbe9e7;
+  --high: #b85c0c;
+  --high-soft: #fbeedd;
+  --med: #8a6c05;
+  --med-soft: #f8f1d2;
+  --low: #566376;
+  --low-soft: #e9edf3;
+  --ok: #17794f;
+  --ok-soft: #dff3ea;
+  --font-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0f1319;
+    --surface: #171d26;
+    --sunken: #11161d;
+    --ink: #e6ebf2;
+    --muted: #97a3b4;
+    --line: #293240;
+    --accent: #72aaf6;
+    --accent-soft: #1a2940;
+    --crit: #f27d72;
+    --crit-soft: #3a1c1a;
+    --high: #f0a45c;
+    --high-soft: #382614;
+    --med: #dfc050;
+    --med-soft: #322b10;
+    --low: #97a3b4;
+    --low-soft: #212a36;
+    --ok: #62cfa1;
+    --ok-soft: #14301f;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1319;
+  --surface: #171d26;
+  --sunken: #11161d;
+  --ink: #e6ebf2;
+  --muted: #97a3b4;
+  --line: #293240;
+  --accent: #72aaf6;
+  --accent-soft: #1a2940;
+  --crit: #f27d72;
+  --crit-soft: #3a1c1a;
+  --high: #f0a45c;
+  --high-soft: #382614;
+  --med: #dfc050;
+  --med-soft: #322b10;
+  --low: #97a3b4;
+  --low-soft: #212a36;
+  --ok: #62cfa1;
+  --ok-soft: #14301f;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.45rem, 3vw, 1.9rem); font-weight: 700; letter-spacing: -0.015em; }
+h3 { font-size: 1.08rem; font-weight: 600; }
+p { margin: 0; }
+code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
+code { background: var(--sunken); padding: 0.08em 0.36em; border-radius: 5px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+img { max-width: 100%; height: auto; display: block; }
+
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+.lede { color: var(--muted); max-width: 65ch; }
+section { padding: 44px 0; border-top: 1px solid var(--line); }
+.sec-head { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+
+/* Header */
+header.top { padding: 44px 0 36px; }
+.meta-row { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 14px 0 0; color: var(--muted); font-size: 0.9rem; }
+.meta-row span { display: inline-flex; align-items: center; gap: 6px; }
+.verdict { margin-top: 22px; display: grid; gap: 14px; grid-template-columns: 1.3fr 1fr; align-items: stretch; }
+.verdict-text { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; }
+.verdict-text p { max-width: 62ch; }
+.tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; border-left: 4px solid var(--sev, var(--line)); }
+.tile b { font-family: var(--font-display); font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.tile span { font-size: 0.85rem; color: var(--muted); }
+.nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.nav a { text-decoration: none; font-size: 0.88rem; font-weight: 500; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.nav a:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Pills */
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.76rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.pill.kritik { color: var(--crit); background: var(--crit-soft); }
+.pill.yuksek { color: var(--high); background: var(--high-soft); }
+.pill.orta { color: var(--med); background: var(--med-soft); }
+.pill.dusuk { color: var(--low); background: var(--low-soft); }
+.tag { display: inline-flex; align-items: center; gap: 5px; font-size: 0.76rem; font-weight: 500; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.tag.canli { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); background: var(--ok-soft); }
+.tag svg { width: 12px; height: 12px; }
+
+/* Session replay */
+.replay { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.modes { display: inline-flex; padding: 3px; border-radius: 9px; background: var(--sunken); border: 1px solid var(--line); gap: 3px; }
+.modes button { border: 0; background: transparent; padding: 6px 14px; border-radius: 7px; font-size: 0.9rem; font-weight: 500; color: var(--muted); }
+.modes button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+.browser { border-radius: 12px; overflow: hidden; border: 1px solid #2c2c2c; background: #191919; color: #e6e6e6; box-shadow: 0 12px 32px -18px rgb(0 0 0 / 0.5); font-family: var(--font-body); }
+.chrome { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: #262626; border-bottom: 1px solid #333; }
+.dots { display: flex; gap: 5px; }
+.dots i { width: 9px; height: 9px; border-radius: 50%; background: #4a4a4a; display: block; }
+.url { flex: 1; min-width: 0; background: #1a1a1a; border-radius: 6px; padding: 4px 10px; font-family: var(--font-mono); font-size: 0.76rem; color: #b9b9b9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.url b { color: #fff; font-weight: 500; transition: background-color 0.4s; border-radius: 3px; }
+.url b.flash { background: #2f6fd0; }
+.stage { position: relative; height: 330px; overflow: hidden; }
+.view { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity 0.3s; }
+.view.on { opacity: 1; visibility: visible; }
+.app { display: grid; grid-template-columns: 30% 1fr; height: 100%; }
+.app aside { background: #202020; border-right: 1px solid #2c2c2c; padding: 14px 12px; display: flex; flex-direction: column; gap: 9px; }
+.sk { height: 9px; border-radius: 4px; background: #333; }
+.sk.w40 { width: 40%; } .sk.w55 { width: 55%; } .sk.w70 { width: 70%; } .sk.w85 { width: 85%; } .sk.w100 { width: 100%; }
+.sk.sel { background: #3a3a3a; height: 20px; }
+.app main { padding: 22px 26px; display: flex; flex-direction: column; gap: 11px; }
+.app main .ttl { font-family: var(--font-body); font-weight: 600; font-size: 1.15rem; color: #f0f0f0; margin-bottom: 4px; }
+.typed { font-size: 0.8rem; color: #cfcfcf; border-left: 2px solid #2f6fd0; padding-left: 8px; }
+.typed small { display: block; color: #8b8b8b; font-size: 0.7rem; }
+.login { display: grid; place-items: center; height: 100%; background: linear-gradient(135deg, #191919, #232323); }
+.login-card { width: min(250px, 80%); border: 1px solid #303030; background: #202020; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 9px; text-align: center; font-size: 0.84rem; }
+.field { height: 26px; border-radius: 7px; border: 1px solid #353535; background: #191919; text-align: left; padding: 4px 9px; font-size: 0.7rem; color: #8d8d8d; }
+.field.filled { color: #d6d6d6; }
+.btn-mock { height: 28px; border-radius: 7px; background: #2f6fd0; color: #fff; font-size: 0.76rem; font-weight: 600; display: grid; place-items: center; }
+.scrim { position: absolute; inset: 0; background: rgb(0 0 0 / 0.62); backdrop-filter: blur(2px); display: grid; place-items: center; opacity: 0; visibility: hidden; transition: opacity 0.25s; }
+.scrim.on { opacity: 1; visibility: visible; }
+.dialog { width: min(300px, 86%); background: #262626; border: 1px solid #383838; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 9px; font-size: 0.78rem; transform: scale(0.96); transition: transform 0.25s; }
+.scrim.on .dialog { transform: scale(1); }
+.dialog strong { font-size: 0.9rem; color: #fff; display: flex; align-items: center; gap: 8px; }
+.dialog strong svg { width: 16px; height: 16px; color: #f0a43a; flex: none; }
+.dialog p { color: #a9a9a9; line-height: 1.4; }
+.dialog .btn-mock { align-self: flex-end; padding: 0 14px; }
+.dialog .btn-mock.pulse { animation: pulse 1.4s infinite; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(47 111 208 / 0.6); } 50% { box-shadow: 0 0 0 7px rgb(47 111 208 / 0); } }
+.loop-badge { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: #bb2f26; color: #fff; font-size: 0.74rem; font-weight: 600; padding: 4px 11px; border-radius: 999px; opacity: 0; transition: opacity 0.3s; white-space: nowrap; }
+.loop-badge.on { opacity: 1; }
+.state { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid #333; background: #1d1d1d; font-family: var(--font-mono); font-size: 0.72rem; }
+.state div { padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid #2c2c2c; min-width: 0; }
+.state div:last-child { border-right: 0; }
+.state span { color: #868686; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.state b { font-weight: 500; transition: color 0.3s; }
+.state b.good { color: #62cfa1; }
+.state b.bad { color: #f27d72; }
+.steps { display: flex; flex-direction: column; gap: 6px; list-style: none; margin: 0; padding: 0; counter-reset: s; }
+.steps li { counter-increment: s; }
+.steps button { width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px 10px 42px; position: relative; display: flex; flex-direction: column; gap: 3px; }
+.steps button::before { content: counter(s); position: absolute; left: 12px; top: 10px; width: 21px; height: 21px; border-radius: 50%; background: var(--sunken); color: var(--muted); font-family: var(--font-mono); font-size: 0.72rem; display: grid; place-items: center; }
+.steps button b { font-weight: 600; font-size: 0.93rem; }
+.steps button span { font-size: 0.86rem; color: var(--muted); display: none; }
+.steps button[aria-current="step"] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.steps button[aria-current="step"]::before { background: var(--accent); color: var(--surface); }
+.steps button[aria-current="step"] span { display: block; }
+.step-nav { display: flex; gap: 8px; margin-top: 10px; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 7px 14px; font-size: 0.9rem; font-weight: 500; }
+.btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.btn.primary:hover:not(:disabled) { color: var(--surface); filter: brightness(1.08); }
+.causes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card p { color: var(--muted); font-size: 0.95rem; }
+.card p strong { color: var(--ink); font-weight: 600; }
+.card > .pill { align-self: flex-start; }
+pre { margin: 0; background: var(--sunken); border: 1px solid var(--line); border-radius: 8px; padding: 11px 13px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.5; }
+pre .hl { background: var(--crit-soft); color: var(--crit); display: inline-block; width: 100%; }
+pre .c { color: var(--muted); }
+
+/* Annotated screenshots */
+.shots { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+.shot { grid-column: span 6; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; margin: 0; }
+.shot.wide { grid-column: span 8; }
+.shot.narrow { grid-column: span 4; }
+.shot.full { grid-column: 1 / -1; }
+.frame { position: relative; background: var(--sunken); border-bottom: 1px solid var(--line); }
+.frame.phone { padding: 14px 0; display: grid; place-items: center; }
+.frame.phone .inner { position: relative; width: min(250px, 70%); border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+.mark { position: absolute; border: 2px solid #e5352b; border-radius: 6px; box-shadow: 0 0 0 2px rgb(255 255 255 / 0.55); pointer-events: none; }
+.mark.line { border: 0; border-left: 2px dashed #e5352b; border-radius: 0; box-shadow: none; width: 0; }
+.mark.line.b { border-left-color: #1c7fe0; }
+.mark i { position: absolute; top: -11px; left: -11px; width: 21px; height: 21px; border-radius: 50%; background: #e5352b; color: #fff; font: 600 0.72rem var(--font-mono); display: grid; place-items: center; font-style: normal; }
+.mark.line i { top: 6px; left: -11px; }
+.mark.line.b i { background: #1c7fe0; }
+.shot figcaption { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; }
+.shot figcaption p { font-size: 0.9rem; color: var(--muted); }
+.shot figcaption ol { margin: 2px 0 0; padding-left: 1.2em; font-size: 0.9rem; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
+
+/* Findings */
+.filters { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chips > span { font-size: 0.8rem; color: var(--muted); width: 52px; flex: none; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 11px; font-size: 0.84rem; font-weight: 500; display: inline-flex; gap: 6px; align-items: center; }
+.chip em { font-style: normal; font-family: var(--font-mono); font-size: 0.74rem; color: var(--muted); }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.chip[aria-pressed="true"] em { color: inherit; opacity: 0.7; }
+.count { font-size: 0.86rem; color: var(--muted); margin-bottom: 10px; }
+.findings { display: flex; flex-direction: column; gap: 8px; }
+.finding { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--sev); border-radius: var(--radius); }
+.finding.kritik { --sev: var(--crit); } .finding.yuksek { --sev: var(--high); } .finding.orta { --sev: var(--med); } .finding.dusuk { --sev: var(--low); }
+.finding summary { list-style: none; cursor: pointer; padding: 13px 16px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 14px; align-items: start; }
+.finding summary::-webkit-details-marker { display: none; }
+.finding summary h3 { font-family: var(--font-body); font-size: 0.99rem; font-weight: 600; line-height: 1.35; }
+.finding summary .badges { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.finding summary .what { grid-column: 1 / -1; color: var(--muted); font-size: 0.92rem; max-width: 80ch; }
+.finding .body { padding: 0 16px 15px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; border-top: 1px dashed var(--line); padding-top: 13px; margin: 0 0 0; }
+.finding .body h4 { margin: 0 0 4px; font-size: 0.74rem; font-family: var(--font-mono); font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.finding .body p { font-size: 0.92rem; }
+.finding .body ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
+.finding .body li { font-family: var(--font-mono); font-size: 0.78rem; overflow-wrap: anywhere; color: var(--muted); }
+.finding[open] summary .caret { transform: rotate(90deg); }
+.caret { display: inline-block; transition: transform 0.15s; color: var(--muted); margin-right: 6px; }
+.empty { padding: 26px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--radius); }
+
+/* Plan */
+.phases { display: flex; flex-direction: column; gap: 12px; }
+.phase { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 16px; }
+.phase .no { font-family: var(--font-display); font-size: 2.3rem; font-weight: 700; line-height: 1; color: var(--accent); grid-row: span 3; font-variant-numeric: tabular-nums; }
+.phase header { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: baseline; }
+.phase .goal { color: var(--muted); font-size: 0.95rem; max-width: 70ch; }
+.phase ul { margin: 8px 0 0; padding-left: 1.15em; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 26px; font-size: 0.92rem; }
+.decisions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.decisions .card h3 { font-family: var(--font-body); }
+.rec { font-size: 0.9rem; border-left: 3px solid var(--accent); padding-left: 10px; color: var(--ink); }
+.rec b { color: var(--accent); }
+h3.sub { font-size: 1.3rem; font-weight: 700; }
+.card .status { align-self: flex-start; }
+.rec.wait { border-left-color: var(--high); }
+.rec.wait b { color: var(--high); }
+.tag.done { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); background: var(--ok-soft); }
+.tag.wait { color: var(--high); border-color: color-mix(in srgb, var(--high) 45%, transparent); background: var(--high-soft); }
+
+/* Table proposal mock: fixed light palette, it depicts the app rather than the report */
+.tm-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 14px; }
+.tmock { background: #ffffff; color: #37352f; border: 1px solid #e3e2dc; border-radius: 12px; padding: 26px 22px 30px; overflow: hidden; }
+.tm-page { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+.tm-h { font-weight: 700; font-size: 1.5rem; letter-spacing: -0.01em; }
+.tm-p { font-size: 0.95rem; color: #37352f; }
+.tm-area { position: relative; display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+.tm-row { display: flex; gap: 6px; align-items: stretch; min-width: 0; }
+.tm-scroll { overflow-x: auto; min-width: 0; flex: 1; }
+.tmock table { border-collapse: collapse; font-size: 0.9rem; }
+.tmock th, .tmock td { border: 1px solid #e8e8e3; padding: 7px 11px; white-space: nowrap; }
+.tmock th { font-weight: 600; font-size: 0.82rem; background: #f5f5f5; }
+.tm-bar { display: none; gap: 3px; align-items: center; padding: 5px 7px; background: #fff; border: 1px solid #e8e8e3; border-radius: 10px; box-shadow: 0 6px 18px rgb(0 0 0 / 0.12); }
+.tm-bar i { width: 15px; height: 15px; border-radius: 4px; background: #c9c8c2; display: block; }
+.tm-bar i.r { background: #eb9d9d; }
+.tm-bar i.a { background: #8dbdf0; }
+.tm-bar b { width: 1px; height: 15px; background: #e3e2dc; display: block; margin: 0 2px; }
+.tm-add { border: 1px dashed #cfcec8; background: #fafaf8; color: #6b6a66; border-radius: 7px; font-size: 0.82rem; font-weight: 500; }
+.tm-add:hover:not(:disabled) { border-color: #2383e2; color: #2383e2; background: #f1f7fe; }
+.tm-add:disabled { opacity: 0.4; cursor: default; }
+.tm-add.row { padding: 5px; }
+.tm-add.col { padding: 0 9px; flex: none; }
+/* Today: narrow table centered in the page, centered headers, zebra next to the header, icon bar over the text */
+.tmock[data-tm="now"] .tm-scroll { display: flex; justify-content: center; }
+.tmock[data-tm="now"] table { width: auto; }
+.tmock[data-tm="now"] th { text-align: center; }
+.tmock[data-tm="now"] td { text-align: left; }
+.tmock[data-tm="now"] tbody tr:nth-child(odd) td { background: #fafafa; }
+.tmock[data-tm="now"] .tm-bar { display: flex; position: absolute; left: 50%; top: -34px; transform: translateX(-50%); z-index: 1; }
+.tmock[data-tm="now"] .tm-add { display: none; }
+/* Proposal: aligned with the text column, fills it, numbers right-aligned */
+.tmock[data-tm="fix"] table { width: 100%; }
+.tmock[data-tm="fix"] th { text-align: left; }
+.tmock[data-tm="fix"] .num { text-align: right; font-variant-numeric: tabular-nums; }
+.tmock[data-tm="fix"] tbody tr:hover td { background: #f7f9fc; }
+.tm-notes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.tm-notes li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 13px; font-size: 0.92rem; display: flex; flex-direction: column; gap: 2px; }
+.tm-notes b { font-weight: 600; }
+.tm-notes span { color: var(--muted); }
+
+/* Coverage matrix */
+.legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.st { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.st::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: currentColor; }
+.st.ok { color: var(--ok); background: var(--ok-soft); }
+.st.minor { color: var(--med); background: var(--med-soft); }
+.st.bad { color: var(--crit); background: var(--crit-soft); }
+.cov { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.cov-group { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.cov-group h4 { margin: 0; padding: 11px 16px; font-family: var(--font-display); font-size: 1rem; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.cov-group h4 small { font-family: var(--font-mono); font-weight: 400; font-size: 0.72rem; color: var(--muted); }
+.cov-row { display: grid; grid-template-columns: minmax(0, 150px) auto minmax(0, 1fr); gap: 4px 12px; padding: 8px 16px; border-bottom: 1px solid var(--line); align-items: baseline; font-size: 0.9rem; }
+.cov-row:last-child { border-bottom: 0; }
+.cov-row b { font-weight: 600; }
+.cov-row p { color: var(--muted); font-size: 0.86rem; }
+
+/* Copy inventory */
+.copy-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.copy-stats div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.copy-stats b { font-family: var(--font-display); font-size: 1.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.copy-stats span { font-size: 0.82rem; color: var(--muted); }
+.copy-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 14px; align-items: start; }
+.tbl-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.tbl { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+.tbl caption { text-align: left; padding: 11px 14px; font-family: var(--font-display); font-weight: 600; font-size: 1rem; border-bottom: 1px solid var(--line); }
+.tbl th { text-align: left; font-family: var(--font-mono); font-weight: 500; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); padding: 8px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tbl td { padding: 8px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tbl tr:last-child td { border-bottom: 0; }
+.tbl .old { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--crit) 60%, transparent); }
+.tbl .new { font-weight: 500; }
+
+/* Progress checklist */
+.prog-total { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.prog-total b { font-family: var(--font-display); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.prog-total span { color: var(--muted); font-size: 0.9rem; }
+.bar { height: 8px; border-radius: 999px; background: var(--sunken); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 999px; background: var(--ok); }
+.prog { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.prog-phase { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.prog-phase.done { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
+.prog-phase header { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; justify-content: space-between; }
+.prog-phase header span { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.prog-phase ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.prog-phase li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: start; font-size: 0.92rem; }
+.prog-phase li .box { width: 16px; height: 16px; margin-top: 3px; border-radius: 5px; border: 1.5px solid var(--line); display: grid; place-items: center; color: var(--surface); }
+.prog-phase li.done .box { background: var(--ok); border-color: var(--ok); }
+.prog-phase li .box svg { width: 11px; height: 11px; }
+.prog-phase li.done { color: var(--muted); }
+
+/* Module suggestions */
+.mods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.mod { background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--when, var(--line)); border-radius: var(--radius); padding: 14px 16px; display: flex; flex-direction: column; gap: 7px; }
+.mod.simdi { --when: var(--ok); } .mod.sonra { --when: var(--accent); } .mod.ayri { --when: var(--low); }
+.mod h3 { font-family: var(--font-body); font-size: 1rem; }
+.mod p { font-size: 0.9rem; color: var(--muted); }
+.mod .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 4px; }
+.mod .why { font-size: 0.86rem; color: var(--ink); }
+
+footer { padding: 30px 0 60px; color: var(--muted); font-size: 0.86rem; border-top: 1px solid var(--line); }
+footer p { max-width: 75ch; }
+
+@media (max-width: 860px) {
+  .verdict, .replay, .causes, .decisions, .tm-grid, .cov, .copy-grid, .prog { grid-template-columns: minmax(0, 1fr); }
+  .copy-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mods { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shot, .shot.wide, .shot.narrow { grid-column: 1 / -1; }
+  .finding .body { grid-template-columns: minmax(0, 1fr); }
+  .phase ul { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .mods { grid-template-columns: minmax(0, 1fr); }
+  .cov-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .cov-row p { grid-column: 1 / -1; }
+  .phase { grid-template-columns: minmax(0, 1fr); }
+  .phase .no { grid-row: auto; font-size: 1.6rem; }
+  .finding summary { grid-template-columns: minmax(0, 1fr); }
+  .finding summary .badges { justify-content: flex-start; }
+  .stage { height: 290px; }
+  .state { grid-template-columns: minmax(0, 1fr); }
+  .state div { border-right: 0; border-bottom: 1px solid #2c2c2c; flex-direction: row; justify-content: space-between; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+  html { scroll-behavior: auto; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow" id="hd-eyebrow"></p>
+    <h1>Kotion Sağlık Raporu</h1>
+    <div class="meta-row" id="hd-meta"></div>
+    <div class="verdict">
+      <div class="verdict-text" id="hd-verdict"></div>
+      <div class="tiles" id="hd-tiles"></div>
+    </div>
+    <nav class="nav" aria-label="Bölümler">
+      <a href="#oturum">Oturum Hatası</a>
+      <a href="#ekran">Ekrandan Kanıtlar</a>
+      <a href="#bulgular">Tüm Bulgular</a>
+      <a href="#plan">Toparlama Planı</a>
+      <a href="#kararlar">Kararların</a>
+      <a href="#tablolar">Tablolar ve Başlıklar</a>
+      <a href="#son-tarama">Son Tarama</a>
+      <a href="#moduller">Modül Önerileri</a>
+      <a href="#ilerleme">İlerleme</a>
+    </nav>
+  </div>
+</header>
+
+<section id="oturum">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Anlattığın Sorun</p>
+      <h2>Giriş Yaptıktan Sonra Ekran Neden Takılıyor?</h2>
+      <p class="lede">Hatayı yerel kopyada birebir yeniden ürettim. Aşağıdaki canlandırma gerçek akışı adım adım oynatır. Üstteki düğmeyle bugünkü davranış ile önerdiğim düzeltmeyi karşılaştırabilirsin.</p>
+    </div>
+
+    <div class="modes" id="rp-modes" role="group" aria-label="Karşılaştırma">
+      <button type="button" data-mode="now" aria-pressed="true">Bugünkü Davranış</button>
+      <button type="button" data-mode="fix" aria-pressed="false">Düzeltmeden Sonra</button>
+    </div>
+
+    <div class="replay" style="margin-top:14px">
+      <div>
+        <div class="browser" aria-hidden="true">
+          <div class="chrome">
+            <div class="dots"><i></i><i></i><i></i></div>
+            <div class="url">kotion.webcen.com.tr<b id="rp-url">/documents/abc</b></div>
+          </div>
+          <div class="stage">
+            <div class="view on" id="rp-app">
+              <div class="app">
+                <aside>
+                  <div class="sk w55"></div><div class="sk w85"></div><div class="sk w70"></div>
+                  <div class="sk w40" style="margin-top:10px"></div>
+                  <div class="sk w100 sel"></div><div class="sk w70"></div><div class="sk w85"></div>
+                </aside>
+                <main>
+                  <div class="ttl" id="rp-title">Toplantı Notları</div>
+                  <div class="sk w85"></div><div class="sk w70"></div><div class="sk w100"></div>
+                  <div class="typed" id="rp-typed">Yeni yazdığın satır<small id="rp-typed-note">Henüz kaydedilmedi.</small></div>
+                  <div class="sk w55"></div>
+                </main>
+              </div>
+            </div>
+            <div class="view" id="rp-login">
+              <div class="login">
+                <div class="login-card">
+                  <b>Tekrar Hoş Geldin</b>
+                  <div class="field" id="rp-f1">E-posta</div>
+                  <div class="field" id="rp-f2">Şifre</div>
+                  <div class="btn-mock">Giriş Yap</div>
+                </div>
+              </div>
+            </div>
+            <div class="scrim" id="rp-scrim">
+              <div class="dialog">
+                <strong><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg><span id="rp-dlg-title">Oturumunuz sona erdi</span></strong>
+                <p id="rp-dlg-text"></p>
+                <div class="field" id="rp-dlg-field" hidden>Şifre</div>
+                <div class="btn-mock" id="rp-dlg-btn">Giriş Yap</div>
+              </div>
+            </div>
+            <div class="loop-badge" id="rp-loop">Çıkışsız döngü: tek çare sayfayı baştan yüklemek.</div>
+          </div>
+          <div class="state">
+            <div><span>Sunucudaki oturum</span><b id="rp-s1"></b></div>
+            <div><span>sessionExpired bayrağı</span><b id="rp-s2"></b></div>
+            <div><span>Yazdığın içerik</span><b id="rp-s3"></b></div>
+          </div>
+        </div>
+        <div class="step-nav">
+          <button type="button" class="btn" id="rp-prev">Önceki</button>
+          <button type="button" class="btn primary" id="rp-next">Sonraki Adım</button>
+        </div>
+      </div>
+      <ol class="steps" id="rp-steps"></ol>
+    </div>
+
+    <div class="causes">
+      <div class="card">
+        <span class="pill kritik">Kök Neden 1</span>
+        <h3>Bayrak Bir Kez Kalkıyor, Hiç İnmiyor</h3>
+        <p>Oturumun bittiğini gösteren bayrak tarayıcı belleğinde, sayfa yeniden yüklenene kadar yaşıyor. Onu <strong>true</strong> yapan dört yer var, <strong>false</strong> yapan tek bir yer bile yok. Giriş sayfasına geçiş ve dönüş sayfa yenilemeden yapıldığı için bayrak kalkık kalıyor ve modal yeniden çiziliyor.</p>
+<pre><span class="c">// src/stores/use-session.ts</span>
+sessionExpired: false,
+setSessionExpired: (expired) =&gt;
+  set({ sessionExpired: expired }),
+
+<span class="c">// Projedeki tüm çağrılar:</span>
+<span class="hl">setSessionExpired(true)    <span class="c">// 4 dosyada</span></span>
+<span class="hl">setSessionExpired(false)   <span class="c">// hiçbir yerde yok</span></span></pre>
+        <p>Modaldaki düğme de seni kurtaramıyor: <code>/login</code> adresine gidiyor, ama artık geçerli bir oturumun olduğu için ara katman seni <code>/documents</code> adresine geri gönderiyor. Adres çubuğundan elle yüklemek belleği sıfırladığı için işe yarıyor.</p>
+      </div>
+      <div class="card">
+        <span class="pill yuksek">Kök Neden 2</span>
+        <h3>Oturum Tam 7 Günde Bitiyor, Kullansan da</h3>
+        <p>Giriş anında 7 günlük bir anahtar üretiliyor ve bir daha hiç yenilenmiyor. Kotion'ı her gün kullansan bile son girişinden tam 7 gün sonra, o an ne yapıyorsan ortasında oturum düşüyor. Sekmeye her dönüşte kontrol yapıldığı için bunu çoğunlukla başka sekmeden döndüğünde fark ediyorsun.</p>
+<pre><span class="c">// src/lib/auth.ts</span>
+new SignJWT({ userId, email })
+  .setIssuedAt()
+<span class="hl">  .setExpirationTime("7d")   <span class="c">// sabit, yenileme yok</span></span>
+
+maxAge: 60 * 60 * 24 * 7,    <span class="c">// çerez de 7 gün</span></pre>
+        <p><strong>Öneri:</strong> kayan oturum. Aktif kullandıkça süre sessizce uzar, yalnızca uzun süre hiç girmezsen yeniden şifre istenir.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="ekran">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Canlı İnceleme</p>
+      <h2>Ekrandan Kanıtlar</h2>
+      <p class="lede">Bunlar taslak değil, yerel kopyadan aldığım gerçek ekran görüntüleri. Kırmızı işaretler sorunun tam yerini gösterir.</p>
+    </div>
+    <div class="shots" id="shots"></div>
+  </div>
+</section>
+
+<section id="bulgular">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Denetim Sonucu</p>
+      <h2>Tüm Bulgular</h2>
+      <p class="lede">Her bulgunun yanında nasıl doğrulandığı yazar. Satıra tıklayınca kanıtın bulunduğu dosya ve önerilen çözüm açılır.</p>
+    </div>
+    <div class="filters">
+      <div class="chips" id="f-sev"><span>Önem</span></div>
+      <div class="chips" id="f-area"><span>Alan</span></div>
+    </div>
+    <p class="count" id="f-count"></p>
+    <div class="findings" id="findings"></div>
+  </div>
+</section>
+
+<section id="plan">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Yol Haritası</p>
+      <h2>Toparlama Planı</h2>
+      <p class="lede" id="plan-lede"></p>
+    </div>
+    <div class="phases" id="phases"></div>
+  </div>
+</section>
+
+<section id="kararlar">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Başlamadan Önce</p>
+      <h2>Kararların</h2>
+      <p class="lede" id="dec-lede"></p>
+    </div>
+    <div class="decisions" id="decisions"></div>
+  </div>
+</section>
+
+<section id="tablolar">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">İkinci Tur</p>
+      <h2>Tablolar, Başlıklar ve Kullanım Kolaylığı</h2>
+      <p class="lede" id="x-lede"></p>
+    </div>
+
+    <div class="shots" id="shots2"></div>
+
+    <div class="sec-head" style="margin-top:40px">
+      <h3 class="sub">Tablo İçin Önerim</h3>
+      <p class="lede">Aynı tablo, iki halde. Öneri tarafında alttaki ve sağdaki artı düğmeleri çalışır; satır ve sütun ekleyip tablonun metin sütununda nasıl kaldığını deneyebilirsin. Asıl tasarım taslağını bu faza başlamadan önce ayrıca sunacağım.</p>
+    </div>
+    <div class="modes" id="tm-modes" role="group" aria-label="Tablo karşılaştırması">
+      <button type="button" data-tm="now" aria-pressed="true">Bugün</button>
+      <button type="button" data-tm="fix" aria-pressed="false">Öneri</button>
+    </div>
+    <div class="tm-grid">
+      <div class="tmock" id="tmock" data-tm="now">
+        <div class="tm-page">
+          <div class="tm-h">Aylık Bütçe</div>
+          <p class="tm-p">Gelir ve gider özeti aşağıda.</p>
+          <div class="tm-area">
+            <div class="tm-bar" aria-hidden="true"><i></i><i></i><i class="r"></i><b></b><i></i><i></i><i class="r"></i><b></b><i></i><b></b><i class="a"></i><i></i><i></i><b></b><i class="a"></i><i></i><i></i><b></b><i class="r"></i></div>
+            <div class="tm-row">
+              <div class="tm-scroll" id="tm-scroll"></div>
+              <button type="button" class="tm-add col" id="tm-addcol" aria-label="Sütun ekle">+</button>
+            </div>
+            <button type="button" class="tm-add row" id="tm-addrow">+ Satır Ekle</button>
+          </div>
+          <p class="tm-p">Tablonun altındaki metin burada devam eder.</p>
+        </div>
+      </div>
+      <ul class="tm-notes" id="tm-notes"></ul>
+    </div>
+
+    <div class="sec-head" style="margin-top:40px">
+      <h3 class="sub">Bu Turda Bulunanlar</h3>
+      <p class="lede">Bu bulgular yukarıdaki tam listeye de eklendi. Burada yalnızca ikinci turda çıkanlar duruyor.</p>
+    </div>
+    <div class="findings" id="findings2"></div>
+  </div>
+</section>
+
+<section id="son-tarama">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Üçüncü Tur</p>
+      <h2>Son Tarama: Bloklar, Şablonlar, Sayfalar ve Paylaşım</h2>
+      <p class="lede" id="s-lede"></p>
+    </div>
+
+    <div class="sec-head">
+      <h3 class="sub">Nereye Bakıldı, Ne Durumda?</h3>
+      <p class="lede">Atlanan yer kalmasın diye her alanı tek tek işaretledim. Renk, o alanın bugünkü halini gösterir.</p>
+    </div>
+    <div class="legend">
+      <span class="st ok">Sorunsuz</span><span class="st minor">Pürüzlü</span><span class="st bad">Sorunlu</span>
+    </div>
+    <div class="cov" id="coverage"></div>
+
+    <div class="sec-head" style="margin-top:40px">
+      <h3 class="sub">Ekrandan Kanıtlar</h3>
+    </div>
+    <div class="shots" id="shots3"></div>
+
+    <div class="sec-head" style="margin-top:40px">
+      <h3 class="sub">Metin Dökümü</h3>
+      <p class="lede" id="c-lede"></p>
+    </div>
+    <div class="copy-stats" id="copy-stats"></div>
+    <div class="copy-grid">
+      <div class="tbl-wrap"><table class="tbl" id="copy-gloss"></table></div>
+      <div class="tbl-wrap"><table class="tbl" id="copy-ex"></table></div>
+    </div>
+
+    <div class="sec-head" style="margin-top:40px">
+      <h3 class="sub">Bu Turda Bulunanlar</h3>
+      <p class="lede">Bunlar da yukarıdaki tam listeye eklendi.</p>
+    </div>
+    <div class="findings" id="findings3"></div>
+  </div>
+</section>
+
+<section id="moduller">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Öneri</p>
+      <h2>Modül Önerileri</h2>
+      <p class="lede" id="m-lede"></p>
+    </div>
+    <div class="filters"><div class="chips" id="m-chips"><span>Zaman</span></div></div>
+    <div class="mods" id="mods"></div>
+  </div>
+</section>
+
+<section id="ilerleme">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Takip</p>
+      <h2>İlerleme</h2>
+      <p class="lede" id="p-lede"></p>
+    </div>
+    <div class="prog-total" id="prog-total"></div>
+    <div class="prog" id="prog"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap"><p id="foot"></p></div>
+</footer>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  var R = window.REPORT;
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) {
+    return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; });
+  };
+  // Backticks in data strings become <code> spans.
+  var rich = function (s) { return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>"); };
+
+  var SEV = [["kritik", "Kritik"], ["yuksek", "Yüksek"], ["orta", "Orta"], ["dusuk", "Düşük"]];
+  var SEV_LABEL = {}; SEV.forEach(function (s) { SEV_LABEL[s[0]] = s[1]; });
+  var PROOF = { canli: "Canlı Doğrulandı", kod: "Kodda Doğrulandı", olasi: "Olası, Doğrulanmadı" };
+  var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+
+  /* Header */
+  $("hd-eyebrow").textContent = R.meta.eyebrow;
+  $("hd-meta").innerHTML = R.meta.facts.map(function (f) { return "<span>" + rich(f) + "</span>"; }).join("");
+  $("hd-verdict").innerHTML = "<h3>" + esc(R.meta.verdictTitle) + "</h3>" + R.meta.verdict.map(function (p) { return "<p>" + rich(p) + "</p>"; }).join("");
+  $("hd-tiles").innerHTML = SEV.map(function (s) {
+    var n = R.findings.filter(function (f) { return f.sev === s[0]; }).length;
+    var v = { kritik: "crit", yuksek: "high", orta: "med", dusuk: "low" }[s[0]];
+    return '<div class="tile" style="--sev:var(--' + v + ')"><b>' + n + "</b><span>" + s[1] + " önemde bulgu</span></div>";
+  }).join("");
+  $("plan-lede").textContent = R.planLede;
+  $("foot").innerHTML = rich(R.footer);
+
+  /* Session replay */
+  var EXPIRED_TEXT = "Oturumunuzun süresi dolmuş veya başka bir yerden çıkış yapılmış. Lütfen tekrar giriş yapın.";
+  var SCENES = {
+    now: [
+      { t: "Kotion açık, sen başka sekmedesin", d: "Bir sayfada yazıyordun, sekmeyi arkada bıraktın. Her şey normal.",
+        url: "/documents/abc", view: "app", s1: [1, "geçerli"], s2: [1, "false"], s3: [1, "ekranda"] },
+      { t: "Oturum biter, sekmeye dönersin", d: "7 günlük süre dolmuştur ya da başka bir sekmede çıkış yapılmıştır. Sekme görünür olunca yapılan kontrol 401 alır ve modal açılır.",
+        url: "/documents/abc", view: "app", modal: 1, s1: [0, "bitti (401)"], s2: [0, "true"], s3: [1, "tarayıcıya yedeklendi"] },
+      { t: "Giriş Yap düğmesine basarsın", d: "Giriş sayfasına sayfa yenilenmeden geçilir. Bayrak bellekte kalkık durmaya devam eder. Hangi sayfada olduğun da unutulur.",
+        url: "/login", view: "login", s1: [0, "bitti"], s2: [0, "true (unutuldu)"], s3: [0, "ekrandan gitti"] },
+      { t: "Giriş başarılı olur, modal geri gelir", d: "Sunucu seni tanır, sayfa açılır, ama bayrak hâlâ kalkık olduğu için modal anında yeniden çizilir. Üstelik yazdığın sayfaya değil ana ekrana düşersin.",
+        url: "/documents", view: "app", home: 1, modal: 1, s1: [1, "geçerli (200)"], s2: [0, "true"], s3: [0, "geri yüklenmedi"] },
+      { t: "Düğme artık seni hiçbir yere götürmez", d: "Giriş Yap seni /login adresine yollar, oturumun geçerli olduğu için ara katman anında /documents adresine geri atar. Escape de kapatmaz.",
+        url: "/documents", view: "app", home: 1, modal: 1, loop: 1, pulse: 1, s1: [1, "geçerli (200)"], s2: [0, "true"], s3: [0, "geri yüklenmedi"] }
+    ],
+    fix: [
+      { t: "Kotion açık, sen başka sekmedesin", d: "Aktif kullandıkça oturum süresi arka planda uzar. Her gün giren biri için süre dolması artık nadir bir olaydır.",
+        url: "/documents/abc", view: "app", s1: [1, "geçerli, uzuyor"], s2: [1, "false"], s3: [1, "ekranda"] },
+      { t: "Oturum yine de biterse", d: "Uzun süre hiç girmediysen modal açılır, ama bu kez şifreyi olduğun yerde sorar. Sayfa ve yazdıkların arkada aynen durur.",
+        url: "/documents/abc", view: "app", modal: 2, s1: [0, "bitti (401)"], s2: [0, "true"], s3: [1, "ekranda duruyor"] },
+      { t: "Şifreni yazarsın, modal kapanır", d: "Giriş başarılı olunca bayrak iner, bekleyen değişiklik hemen kaydedilir. Adres hiç değişmez.",
+        url: "/documents/abc", view: "app", saved: 1, s1: [1, "geçerli (200)"], s2: [1, "false"], s3: [1, "kaydedildi"] },
+      { t: "Kaldığın yerden devam edersin", d: "Yeniden yükleme yok, kaybolan sayfa yok, takılan modal yok. Çıkış başka sekmede yapıldıysa diğer sekmeler de bunu anında öğrenir.",
+        url: "/documents/abc", view: "app", saved: 1, s1: [1, "geçerli"], s2: [1, "false"], s3: [1, "kaydedildi"] }
+    ]
+  };
+  var mode = "now", step = 0;
+  var setState = function (id, v) { var el = $(id); el.textContent = v[1]; el.className = v[0] ? "good" : "bad"; };
+  function renderReplay() {
+    var sc = SCENES[mode], s = sc[step];
+    $("rp-steps").innerHTML = sc.map(function (x, i) {
+      return '<li><button type="button" data-i="' + i + '"' + (i === step ? ' aria-current="step"' : "") + "><b>" + esc(x.t) + "</b><span>" + esc(x.d) + "</span></button></li>";
+    }).join("");
+    var u = $("rp-url");
+    if (u.textContent !== s.url) { u.textContent = s.url; u.classList.add("flash"); setTimeout(function () { u.classList.remove("flash"); }, 500); }
+    $("rp-app").classList.toggle("on", s.view === "app");
+    $("rp-login").classList.toggle("on", s.view === "login");
+    $("rp-title").textContent = s.home ? "Kotion'a Hoş Geldiniz" : "Toplantı Notları";
+    $("rp-typed").hidden = !!s.home;
+    $("rp-typed-note").textContent = s.saved ? "Kaydedildi." : "Henüz kaydedilmedi.";
+    $("rp-scrim").classList.toggle("on", !!s.modal);
+    if (s.modal === 2) {
+      $("rp-dlg-title").textContent = "Oturum süren doldu";
+      $("rp-dlg-text").textContent = "Devam etmek için şifreni yaz. Sayfan ve yazdıkların yerinde duruyor.";
+      $("rp-dlg-field").hidden = false;
+      $("rp-dlg-btn").textContent = "Devam Et";
+    } else {
+      $("rp-dlg-title").textContent = "Oturumunuz sona erdi";
+      $("rp-dlg-text").textContent = EXPIRED_TEXT;
+      $("rp-dlg-field").hidden = true;
+      $("rp-dlg-btn").textContent = "Giriş Yap";
+    }
+    $("rp-dlg-btn").classList.toggle("pulse", !!s.pulse);
+    $("rp-loop").classList.toggle("on", !!s.loop);
+    setState("rp-s1", s.s1); setState("rp-s2", s.s2); setState("rp-s3", s.s3);
+    $("rp-prev").disabled = step === 0;
+    $("rp-next").disabled = step === sc.length - 1;
+    document.querySelectorAll("#rp-modes button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.mode === mode)); });
+  }
+  $("rp-modes").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    mode = b.dataset.mode; step = Math.min(step, SCENES[mode].length - 1); renderReplay();
+  });
+  $("rp-steps").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return; step = +b.dataset.i; renderReplay();
+  });
+  $("rp-prev").addEventListener("click", function () { if (step > 0) { step--; renderReplay(); } });
+  $("rp-next").addEventListener("click", function () { if (step < SCENES[mode].length - 1) { step++; renderReplay(); } });
+  step = 3; // Open on the frame the user actually sees: the modal stuck after a successful login.
+  renderReplay();
+
+  /* Annotated screenshots */
+  function shotsHtml(list) { return list.map(function (s) {
+    var marks = (s.marks || []).map(function (m, i) {
+      var st = "left:" + m.x + "%;top:" + m.y + "%;" + (m.line ? "height:" + m.h + "%" : "width:" + m.w + "%;height:" + m.h + "%");
+      return '<span class="mark' + (m.line ? " line" : "") + (m.alt ? " b" : "") + '" style="' + st + '"><i>' + (m.n || i + 1) + "</i></span>";
+    }).join("");
+    var img = '<img src="' + s.src + '" alt="' + esc(s.alt) + '" width="' + s.w + '" height="' + s.h + '" loading="lazy">';
+    var frame = s.phone ? '<div class="frame phone"><div class="inner">' + img + marks + "</div></div>" : '<div class="frame">' + img + marks + "</div>";
+    var notes = s.notes ? "<ol>" + s.notes.map(function (n) { return "<li>" + rich(n) + "</li>"; }).join("") + "</ol>" : "";
+    return '<figure class="shot ' + (s.size || "") + '">' + frame + "<figcaption><h3>" + esc(s.title) + "</h3><p>" + rich(s.text) + "</p>" + notes + "</figcaption></figure>";
+  }).join(""); }
+  $("shots").innerHTML = shotsHtml(R.shots);
+  $("shots2").innerHTML = shotsHtml(R.shots2);
+
+  /* Findings */
+  var fSev = "all", fArea = "all";
+  var areas = []; R.findings.forEach(function (f) { if (areas.indexOf(f.area) < 0) areas.push(f.area); });
+  function chips(host, label, items, cur, key) {
+    var el = $(host);
+    el.innerHTML = "<span>" + label + "</span>" + items.map(function (it) {
+      return '<button type="button" class="chip" data-k="' + key + '" data-v="' + esc(it[0]) + '" aria-pressed="' + (cur === it[0]) + '">' + esc(it[1]) + " <em>" + it[2] + "</em></button>";
+    }).join("");
+  }
+  function match(f, sev, area) { return (sev === "all" || f.sev === sev) && (area === "all" || f.area === area); }
+  function renderFindings() {
+    chips("f-sev", "Önem", [["all", "Tümü", R.findings.filter(function (f) { return match(f, "all", fArea); }).length]].concat(SEV.map(function (s) {
+      return [s[0], s[1], R.findings.filter(function (f) { return match(f, s[0], fArea); }).length];
+    })), fSev, "sev");
+    chips("f-area", "Alan", [["all", "Tümü", R.findings.filter(function (f) { return match(f, fSev, "all"); }).length]].concat(areas.map(function (a) {
+      return [a, a, R.findings.filter(function (f) { return match(f, fSev, a); }).length];
+    })), fArea, "area");
+    var order = { kritik: 0, yuksek: 1, orta: 2, dusuk: 3 };
+    var list = R.findings.filter(function (f) { return match(f, fSev, fArea); }).sort(function (a, b) { return order[a.sev] - order[b.sev]; });
+    $("f-count").textContent = list.length + " bulgu gösteriliyor, toplam " + R.findings.length + ".";
+    $("findings").innerHTML = list.length ? list.map(findingHtml).join("") : '<div class="empty">Bu süzgeçle eşleşen bulgu yok.</div>';
+  }
+  function findingHtml(f) {
+      return '<details class="finding ' + f.sev + '"><summary><h3><span class="caret">&#9656;</span>' + rich(f.title) + '</h3><div class="badges"><span class="pill ' + f.sev + '">' + SEV_LABEL[f.sev] + '</span><span class="tag">' + esc(f.area) + '</span><span class="tag ' + (f.proof === "canli" ? "canli" : "") + '">' + (f.proof === "canli" ? CHECK : "") + PROOF[f.proof] + '</span><span class="tag">Faz ' + f.phase + '</span></div><p class="what">' + rich(f.what) + '</p></summary><div class="body"><div><h4>Önerilen Çözüm</h4><p>' + rich(f.fix) + '</p></div><div><h4>Kanıt</h4><ul>' + f.where.map(function (w) { return "<li>" + esc(w) + "</li>"; }).join("") + "</ul></div></div></details>";
+  }
+  document.querySelector(".filters").addEventListener("click", function (e) {
+    var b = e.target.closest(".chip"); if (!b) return;
+    if (b.dataset.k === "sev") fSev = b.dataset.v; else fArea = b.dataset.v;
+    renderFindings();
+  });
+  renderFindings();
+  var ORDER = { kritik: 0, yuksek: 1, orta: 2, dusuk: 3 };
+  $("findings2").innerHTML = R.findings.filter(function (f) { return f.round === 2; })
+    .sort(function (a, b) { return ORDER[a.sev] - ORDER[b.sev]; }).map(findingHtml).join("");
+  $("x-lede").textContent = R.extraLede;
+  $("findings3").innerHTML = R.findings.filter(function (f) { return f.round === 3; })
+    .sort(function (a, b) { return ORDER[a.sev] - ORDER[b.sev]; }).map(findingHtml).join("");
+  $("s-lede").textContent = R.sweepLede;
+  $("shots3").innerHTML = shotsHtml(R.shots3);
+
+  /* Coverage matrix */
+  var ST = { ok: "Sorunsuz", minor: "Pürüzlü", bad: "Sorunlu" };
+  $("coverage").innerHTML = R.coverage.map(function (g) {
+    return '<div class="cov-group"><h4>' + esc(g.group) + "<small>" + esc(g.how) + "</small></h4>" + g.rows.map(function (r) {
+      return '<div class="cov-row"><b>' + esc(r[0]) + '</b><span class="st ' + r[1] + '">' + ST[r[1]] + "</span><p>" + rich(r[2]) + "</p></div>";
+    }).join("") + "</div>";
+  }).join("");
+
+  /* Copy inventory */
+  $("c-lede").textContent = R.copy.lede;
+  $("copy-stats").innerHTML = R.copy.stats.map(function (x) { return "<div><b>" + x[0] + "</b><span>" + esc(x[1]) + "</span></div>"; }).join("");
+  $("copy-gloss").innerHTML = "<caption>Terim Sözlüğü</caption><thead><tr><th>Kavram</th><th>Kullanılacak</th><th>Bırakılacak</th></tr></thead><tbody>" +
+    R.copy.glossary.map(function (g) { return "<tr><td>" + esc(g[0]) + '</td><td class="new">' + esc(g[1]) + '</td><td class="old">' + esc(g[2]) + "</td></tr>"; }).join("") + "</tbody>";
+  $("copy-ex").innerHTML = "<caption>Örnek Düzeltmeler</caption><thead><tr><th>Bugün</th><th>Olacak</th></tr></thead><tbody>" +
+    R.copy.examples.map(function (g) { return '<tr><td class="old">' + esc(g[0]) + '</td><td class="new">' + esc(g[1]) + "</td></tr>"; }).join("") + "</tbody>";
+
+  /* Module suggestions */
+  var WHEN = [["all", "Tümü"], ["simdi", "Plana Alındı"], ["ayri", "Rafta"]];
+  var WHEN_LABEL = { simdi: "Plana Alındı", sonra: "Rafta", ayri: "Rafta" };
+  var mWhen = "all";
+  function renderMods() {
+    $("m-chips").innerHTML = "<span>Zaman</span>" + WHEN.map(function (w) {
+      var n = R.modules.filter(function (m) { return w[0] === "all" || m.when === w[0]; }).length;
+      return '<button type="button" class="chip" data-v="' + w[0] + '" aria-pressed="' + (mWhen === w[0]) + '">' + w[1] + " <em>" + n + "</em></button>";
+    }).join("");
+    $("mods").innerHTML = R.modules.filter(function (m) { return mWhen === "all" || m.when === mWhen; }).map(function (m) {
+      return '<div class="mod ' + m.when + '"><h3>' + esc(m.name) + "</h3><p>" + rich(m.what) + '</p><p class="why">' + rich(m.why) + '</p><div class="row"><span class="tag">' + WHEN_LABEL[m.when] + '</span><span class="tag">' + esc(m.effort) + " Emek</span>" + (m.phase ? '<span class="tag">Faz ' + m.phase + "</span>" : "") + "</div></div>";
+    }).join("");
+  }
+  $("m-chips").addEventListener("click", function (e) { var b = e.target.closest(".chip"); if (!b) return; mWhen = b.dataset.v; renderMods(); });
+  $("m-lede").textContent = R.modulesLede;
+  renderMods();
+
+  /* Progress checklist */
+  var allItems = [].concat.apply([], R.progress.phases.map(function (p) { return p.items; }));
+  var doneCount = allItems.filter(function (i) { return i.done; }).length;
+  var pct = Math.round((doneCount / allItems.length) * 100);
+  $("p-lede").textContent = R.progress.lede;
+  $("prog-total").innerHTML = "<div><b>" + doneCount + " / " + allItems.length + '</b> <span>adım tamamlandı. Son güncelleme: ' + esc(R.progress.updated) + '.</span></div><div class="bar" role="img" aria-label="Yüzde ' + pct + ' tamamlandı"><i style="width:' + pct + '%"></i></div>';
+  $("prog").innerHTML = R.progress.phases.map(function (p) {
+    var d = p.items.filter(function (i) { return i.done; }).length;
+    var all = d === p.items.length;
+    return '<div class="prog-phase' + (all ? " done" : "") + '"><header><h3>Faz ' + esc(p.no) + ": " + esc(p.name) + "</h3><span>" + esc(p.version) + " · " + d + " / " + p.items.length + '</span></header><div class="bar"><i style="width:' + Math.round((d / p.items.length) * 100) + '%"></i></div><ul>' + p.items.map(function (i) {
+      return '<li class="' + (i.done ? "done" : "") + '"><span class="box">' + (i.done ? CHECK : "") + "</span><span>" + rich(i.t) + "</span></li>";
+    }).join("") + "</ul></div>";
+  }).join("");
+  addEventListener("claude:export", function (e) {
+    var rows = R.findings.map(function (f) {
+      return { "Başlık": f.title, "Önem": SEV_LABEL[f.sev], "Alan": f.area, "Doğrulama": PROOF[f.proof], "Faz": f.phase, "Kullanıcı Ne Yaşıyor": f.what, "Önerilen Çözüm": f.fix, "Kanıt": f.where.join("; ") };
+    });
+    e.detail.setRows("#findings", rows);
+    e.detail.setRows("#findings2", rows.filter(function (r, i) { return R.findings[i].round === 2; }));
+    e.detail.setRows("#findings3", rows.filter(function (r, i) { return R.findings[i].round === 3; }));
+    e.detail.setRows("#prog", [].concat.apply([], R.progress.phases.map(function (p) { return p.items.map(function (i) { return { "Faz": p.no + ": " + p.name, "Sürüm": p.version, "Adım": i.t, "Durum": i.done ? "Tamamlandı" : "Bekliyor" }; }); })));
+    e.detail.setRows("#mods", R.modules.map(function (m) { return { "Modül": m.name, "Ne İşe Yarar": m.what, "Neden": m.why, "Emek": m.effort, "Zaman": WHEN_LABEL[m.when] }; }));
+  });
+
+  /* Plan and decisions */
+  $("phases").innerHTML = R.phases.map(function (p) {
+    var n = R.findings.filter(function (f) { return f.phase === p.no; }).length;
+    return '<div class="phase"><div class="no">' + p.no + "</div><header><h3>" + esc(p.name) + '</h3>' + (p.done ? '<span class="tag done">' + CHECK + esc(p.done) + '</span>' : "") + '<span class="tag">' + esc(p.version) + '</span><span class="tag">' + esc(p.size) + '</span><span class="tag">' + n + ' bulgu</span></header><p class="goal">' + rich(p.goal) + "</p><ul>" + p.items.map(function (i) { return "<li>" + rich(i) + "</li>"; }).join("") + "</ul></div>";
+  }).join("");
+  $("dec-lede").textContent = R.decisionsLede;
+  $("decisions").innerHTML = R.decisions.map(function (d) {
+    var wait = d.status === "teyit";
+    return '<div class="card"><span class="tag status ' + (wait ? "wait" : "done") + '">' + (wait ? "Teyit Bekliyor" : CHECK + "Karar Verildi") + "</span><h3>" + esc(d.q) + '</h3><p class="rec' + (wait ? " wait" : "") + '"><b>' + (wait ? "Sorum:" : "Kararın:") + "</b> " + rich(d.rec) + "</p><p>" + rich(d.ctx) + "</p></div>";
+  }).join("");
+
+  /* Table proposal mock */
+  var TM = { cols: ["Ay", "Gelir", "Gider"], rows: [["Ocak", "12.500", "9.800"], ["Şubat", "13.100", "10.250"], ["Mart", "12.900", "11.400"]] };
+  var MONTHS = ["Nisan", "Mayıs", "Haziran", "Temmuz"], EXTRA = ["Kalan", "Birikim", "Not"];
+  function renderTm() {
+    var isNum = function (v) { return /^[\d.,]+$/.test(v); };
+    $("tm-scroll").innerHTML = "<table><thead><tr>" + TM.cols.map(function (c, i) { return '<th' + (i > 0 && c !== "Not" ? ' class="num"' : "") + ">" + esc(c) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      TM.rows.map(function (r) { return "<tr>" + r.map(function (v) { return "<td" + (isNum(v) ? ' class="num"' : "") + ">" + esc(v) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>";
+    $("tm-addrow").disabled = TM.rows.length >= 7;
+    $("tm-addcol").disabled = TM.cols.length >= 6;
+  }
+  $("tm-addrow").addEventListener("click", function () {
+    if (TM.rows.length >= 7) return;
+    TM.rows.push([MONTHS[TM.rows.length - 3]].concat(TM.cols.slice(1).map(function () { return ""; }))); renderTm();
+  });
+  $("tm-addcol").addEventListener("click", function () {
+    if (TM.cols.length >= 6) return;
+    TM.cols.push(EXTRA[TM.cols.length - 3]); TM.rows.forEach(function (r) { r.push(""); }); renderTm();
+  });
+  $("tm-modes").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    $("tmock").dataset.tm = b.dataset.tm;
+    document.querySelectorAll("#tm-modes button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+    renderTmNotes(b.dataset.tm);
+  });
+  function renderTmNotes(m) {
+    $("tm-notes").innerHTML = R.tableNotes[m].map(function (n) { return "<li><b>" + esc(n[0]) + "</b><span>" + rich(n[1]) + "</span></li>"; }).join("");
+  }
+  renderTm(); renderTmNotes("now");
+})();
+</script>
+</body>
+</html>
