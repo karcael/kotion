@@ -53,7 +53,7 @@ Authentication is stateless, based on a signed JWT stored in an **httpOnly cooki
   (client polls) are never renewed, so only user activity extends a session. Renewal stops
   90 days after the last password entry (`sst` claim); after that the token runs out.
 
-### Middleware (`src/middleware.ts`)
+### Proxy (`src/proxy.ts`, called middleware before Next.js 16)
 
 A global middleware enforces auth before requests reach handlers. Its matcher covers
 everything except `_next/static`, `_next/image`, **`/api/files`**, and static assets by
@@ -80,6 +80,36 @@ The two distinct 401 bodies returned by middleware for protected API routes:
   cookie/JWT verification inside the handler (see that endpoint).
 - Every protected handler also re-checks `getSession()` as defense in depth, returning
   `401 { "error": "Yetkisiz erişim." }` if the session is missing.
+
+### Rules Added in v1.5.2
+
+These apply across the endpoints below and take precedence over older wording in the
+individual endpoint sections (a full pass over this file is planned).
+
+- **Registration** (`POST /api/auth/register`) is closed unless `REGISTRATION_OPEN=true`:
+  `403` for an address without a pending invitation (the first user of an empty instance
+  is always allowed). Name must be 1-100 characters, password 8-200. `429` after 10
+  attempts per address per hour. A duplicate address is `409`, also under concurrency.
+- **Login** (`POST /api/auth/login`): `429` with `Retry-After` after 8 failed attempts per
+  address and account, or 40 per address, within 15 minutes.
+- **Malformed bodies** answer `400 { "error": "Geçersiz istek." }` on login, register,
+  page create/update, reorder and invitations (previously `500`).
+- **Page update** (`PATCH /api/documents/:id`): `title` string up to 500 characters; flags
+  boolean; `icon`/`coverImage` string or null; `coverImage` must start with `/` or
+  `http(s)://`; `content` object or null.
+- **Page read** (`GET /api/documents/:id`): no longer returns `contentText`; adds
+  `canManageSharing`. Effective `role` is the highest grant on the page or any ancestor.
+- **Page create** (`POST /api/documents`): `409` under a trashed parent; `400` beyond 50
+  nesting levels.
+- **Permanent delete** (`DELETE /api/documents/:id`): `409` unless the page is in the trash;
+  `409` if the subtree holds other users' pages and the requester is not the tree owner.
+- **Restore** (`PATCH isArchived:false`): `409` when an archived ancestor belongs to someone
+  else and the requester is not the tree owner.
+- **Sharing** (`POST /api/invitations`, `DELETE /api/invitations/:id`,
+  `GET`/`DELETE /api/documents/:id/collaborators`): only the owner of the tree (root page)
+  may manage sharing; the sender may still cancel their own invitation. Invalid e-mail is
+  `400`. Accepting an invitation to a trashed page is `409`. Removing a collaborator
+  transfers the pages they created in the tree to the tree owner if no access remains.
 
 ---
 

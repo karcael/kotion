@@ -4,9 +4,9 @@ Running record of important decisions and changes. Check this file before starti
 
 ## Current state
 
-- **Version 1.5.1** (2026-12-20): session and data-loss fixes, phase 1 of the December 2026 clean-up. See "December 2026 audit and clean-up" below for the plan and where it stands.
+- **Version 1.5.2** (2026-12-21): security and sharing rules, phase 2 of the December 2026 clean-up (v1.5.1 on 2026-12-20 was phase 1: session and data loss). See "December 2026 audit and clean-up" below for the plan and where it stands.
 - **Production** (Ubuntu VM, `~/kotion`, compose project `kotion`) runs **v1.5.1**, commit `23db401`, deployed 2026-12-20. Update this line after each deploy.
-- Pre-deploy backups live on the VM under `~/kotion-backups/<timestamp>-before-<version>/` (`db.sql.gz` from `pg_dump`, `uploads.tgz` from the `kotion_uploads` volume). There is still no automatic backup (planned for phase 2).
+- Pre-deploy backups live on the VM under `~/kotion-backups/<timestamp>-before-<version>/` (`db.sql.gz` from `pg_dump`, `uploads.tgz` from the `kotion_uploads` volume). **A nightly backup already exists** and is owned by the `nas-ubuntu` project, not this repo: `~/homelab/backups/kotion/backup.sh` on the VM (source: `~/Desktop/nas-ubuntu/backups/kotion/backup.sh`), cron 04:15, `pg_dump` + uploads archive, 14 days kept, copied to the NAS share `/mnt/nas-docker-backups/kotion` (NFS from `192.168.50.133:/volume2/backups/docker`, synced on to Google Drive). The audit finding "no automatic backup" was wrong: the repo simply does not contain it.
 - Self-hosted Notion alternative: Next.js 16 (App Router, Turbopack), React 19, TypeScript 5.9, Tiptap 3.20, Prisma 7 + PostgreSQL 17, Tailwind 4, Zustand, JWT (jose + bcryptjs), Docker Compose + Cloudflare Tunnel.
 
 ## History & key decisions
@@ -49,7 +49,7 @@ The owner reported two problems (logged out while the tab sat in the background;
 
 **Plan (7 phases, each releasable):**
 1. Session and data loss, v1.5.1. **Done 2026-12-20** (see below).
-2. Security and updates, v1.5.2: Next 16.5.3 and `npm audit fix`, `middleware.ts` to `proxy.ts`, close registration, login rate limit, request validation (400 instead of 500), sharing authorization holes (an EDITOR can permanently delete the owner's pages by deleting their own child page above them; EDITOR can invite third parties into the owner's tree; a lower direct role overrides inherited ownership; access breaks beyond 21 levels), server-side session revocation on logout (`tokenVersion`), security headers, bind the app port to 127.0.0.1, nightly backup.
+2. Security and updates, v1.5.2. **Done 2026-12-21** (see below; session revocation moved to phase 4, backup already existed). Original scope: Next 16.5.3 and `npm audit fix`, `middleware.ts` to `proxy.ts`, close registration, login rate limit, request validation (400 instead of 500), sharing authorization holes (an EDITOR can permanently delete the owner's pages by deleting their own child page above them; EDITOR can invite third parties into the owner's tree; a lower direct role overrides inherited ownership; access breaks beyond 21 levels), server-side session revocation on logout (`tokenVersion`), security headers, bind the app port to 127.0.0.1, nightly backup.
 3. Save and sync robustness, v1.6.0: save state machine with a visible status, retry, safe flush on close, version precondition (409), single-flight poll paused in hidden tabs, lightweight version endpoint, trash consistency and retention, version history, child-page listing for shared trees, Turkish-aware search.
 4. UI foundation and mobile, v1.7.0: shared Modal/Menu/Button/Input, unlayered CSS rules that override Tailwind utilities (`globals.css:82-89,137-141`), mobile, alignment, contrast, copy pass using the inventory, emoji to icons, sidebar (active path, favorites, duplicate/move), templates rebuilt, account settings. **Present a design draft (artifact) first.**
 5. Editor and tables, v1.8.0: tables aligned with the text column and filling it, row/column handles, merge cells, header column; heading scale and outline; floating menus; slash menu; code block Tab and syntax colours; columns (cursor lands in the second column, empty column invisible); image paste/resize; callout, toggle, sub-page block, text colour. **Design draft first.**
@@ -63,6 +63,15 @@ The owner reported two problems (logged out while the tab sat in the background;
 - Also: `?next=` return path, `GET /api/auth/reset` for a stale cookie, not-found/error screens instead of silent redirects, sign-out flushes saves and clears local copies, version shown from `package.json`, CHANGELOG started.
 - Verified in the browser against the local dev server: the original scenario, unsaved text surviving a session end, return to the page after login, the legacy-copy prompt, a newer server version winning over stale unsaved content, sign-out. 51 unit tests. An independent code review before release found seven real issues (all fixed before the tag).
 - Deployed 2026-12-20 with `git pull` + `docker compose build app` + `docker compose up -d app` after a backup; Postgres was not touched, the schema did not change, existing sessions kept working. On production only the public behaviour was checked (login page, favicon, `?next=` redirect, 401 for the API, relative redirect of `/api/auth/reset`); signed-in flows were verified locally, not with a real production account.
+
+**Phase 2, v1.5.2 (2026-12-21):**
+- Dependencies: Next 16.5.3, Prisma 7.10.1, Tiptap 3.35.3 (`npm audit fix`, no `--force`). 3 advisories remain, all `effect` via `@prisma/config` (CLI only). The Dockerfile pins the runner's global Prisma CLI: **keep that pin equal to the installed Prisma version**.
+- `src/middleware.ts` is now `src/proxy.ts` (export `proxy`).
+- Access model rewritten: pure rules in `src/lib/access-rules.ts`, one recursive query in `src/lib/document-access.ts`. Key terms: page owner vs. **tree owner** (owner of the root page). See architecture.md 3.1.1.
+- Registration closed by default (`REGISTRATION_OPEN`), rate limits, request validation, security headers, port bound to 127.0.0.1.
+- Verified with 84 unit tests and an end-to-end script against the local server (28 sharing/registration/rate-limit checks plus validation checks). No separate reviewer run this time, to save usage.
+- **Deferred from phase 2:** server-side session revocation (a token stays valid after logout until it expires). It needs a sessions table and belongs with account settings (password change, sign out everywhere) in phase 4. A full CSP is also still open.
+- Still open from the sharing findings (phase 3): child-page listing for shared trees, Turkish-aware search, restore not bringing children back, trash retention.
 
 **Local test data left by the audit (dev database only):** accounts `audit-test@kotion.test` and eight `qa-*@kotion.test`, about 70 pages, a few tiny files under `data/uploads/`. Safe to delete.
 

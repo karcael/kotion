@@ -39,7 +39,7 @@ Node modules at runtime.
 
 ```
 src/
-├── middleware.ts              Edge auth gate (JWT verify) for pages + /api
+├── proxy.ts                   Auth gate (JWT verify, session renewal) for pages + /api
 ├── app/
 │   ├── layout.tsx             Root layout: ThemeProvider, Toaster, favicon, metadata
 │   ├── page.tsx               Root redirect (handled mostly by middleware)
@@ -156,7 +156,7 @@ prisma/
 - Passwords are hashed with bcrypt (12 rounds). Login runs `bcrypt.compare`
   against a constant dummy hash when the user is missing, so response timing does
   not reveal whether an email is registered (user-enumeration defense).
-- `src/middleware.ts` is the edge gate. It distinguishes page vs. API routes:
+- `src/proxy.ts` is the edge gate. It distinguishes page vs. API routes:
   for an unauthenticated/expired **API** request it returns **401 JSON**; for a
   **page** request it **redirects to `/login`**. This split matters - if API
   routes redirected instead, client `fetch` would follow the redirect, receive
@@ -164,9 +164,42 @@ prisma/
   excludes `_next/static`, `_next/image`, `api/files` (the file route does its
   own cookie verification) and static assets by extension, so the login page
   can load its favicon and logo without a session.
+- **Registration is closed by default.** `POST /api/auth/register` only
+  accepts an address with a pending invitation, or the very first user of a
+  fresh instance, unless `REGISTRATION_OPEN=true`. Sign-in and registration
+  are rate limited in memory (`src/lib/rate-limit.ts`).
+- **Security headers** (`next.config.ts`): `nosniff`, `X-Frame-Options: DENY`,
+  `frame-ancestors 'none'`, `Referrer-Policy`, `Permissions-Policy`, HSTS in
+  production, no `X-Powered-By`. A full CSP is not set yet.
 - `getSession()` (`src/lib/auth.ts`) is the server-side accessor used by every
   API route and the `(main)` layout: it reads the cookie, verifies the token, and
   loads the user record.
+
+### 3.1.1 Page Tree Access Rules (v1.5.2)
+
+Rules are pure functions in `src/lib/access-rules.ts` (unit tested); the
+database side is `src/lib/document-access.ts`, which loads a page and all its
+ancestors with **one recursive query** (`loadChain`) together with the user's
+direct collaboration on each of them.
+
+- A page belongs to the user who created it, but it lives in the tree of its
+  root page. The owner of the root page is the **tree owner**.
+- **Effective role** = the highest grant on the page or any ancestor
+  (ownership counts as OWNER). A lower direct grant never reduces a higher
+  inherited one. There is no depth cut-off; creation limits nesting to
+  `MAX_NESTING_DEPTH` (50).
+- **Sharing** (invite, list, remove, cancel) is decided by the tree owner
+  only. A collaborator who creates a page inside someone else's tree owns the
+  page but cannot share it. The document GET returns `canManageSharing`.
+- **Permanent delete** only works on a page that is in the trash, and a user
+  who is not the tree owner cannot delete a subtree that contains someone
+  else's pages (409).
+- **Restore** pulls archived ancestors out of the trash only if they are the
+  requester's (or the requester is the tree owner); otherwise 409.
+- No page can be created under a trashed page; an invitation to a trashed
+  page cannot be accepted.
+- **Removing a collaborator**: pages they created inside the tree pass to the
+  tree owner when they have no access left.
 
 ### 3.2 Access Control Model
 
