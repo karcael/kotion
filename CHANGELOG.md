@@ -3,6 +3,10 @@
 All notable changes to Kotion are recorded here. The newest version is on top.
 Versions follow Semantic Versioning.
 
+## v1.6.1 (2026-12-21)
+
+- Fixed: the Docker image of v1.6.0 could not be built. The Dockerfile copied the database driver's dependencies from a hand-kept list, and two of them no longer exist after the Prisma update. The image now relies on the packages Next.js already traces into the standalone output. v1.6.0 was never deployed; this release carries its changes.
+
 ## v1.6.0 (2026-12-21)
 
 Save and sync robustness. First half of the third clean-up phase.
