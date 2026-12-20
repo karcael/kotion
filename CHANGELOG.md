@@ -3,6 +3,18 @@
 All notable changes to Kotion are recorded here. The newest version is on top.
 Versions follow Semantic Versioning.
 
+## v1.6.2 (2026-12-21)
+
+Trash, shared lists and search. Second half of the third clean-up phase.
+
+- Fixed: restoring a page from the trash left its sub-pages behind. Pages that went to the trash together now come back together.
+- Added: pages are deleted permanently 30 days after they were moved to the trash; the trash says so. Pages already in the trash start their 30 days now.
+- Changed: only the owner of a workspace can move a page to the trash when other people's pages sit below it, because the trash now empties itself.
+- Fixed: in a shared page tree everyone only saw the sub-pages they had created themselves. Everyone with access to a page now sees all of its sub-pages.
+- Fixed: a favourited sub-page did not appear under Favourites, and opening a favourite repeated the favourites list instead of showing its sub-pages.
+- Fixed: after reordering, every new page landed in second place.
+- Fixed: search did not match across upper and lower case with Turkish letters (`NOTLARI`, `KIRMIZI`, `ığdır`). Search now also matches text typed without Turkish letters, covers sub-pages of shared trees, and treats `%` and `_` as ordinary characters.
+
 ## v1.6.1 (2026-12-21)
 
 - Fixed: the Docker image of v1.6.0 could not be built. The Dockerfile copied the database driver's dependencies from a hand-kept list, and two of them no longer exist after the Prisma update. The image now relies on the packages Next.js already traces into the standalone output. v1.6.0 was never deployed; this release carries its changes.
