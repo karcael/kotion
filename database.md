@@ -118,6 +118,7 @@ The core content entity - a single page. Pages can be nested to form a tree via
 | `title` | `String` | required | `"Adsız"` (Turkish for "Untitled") | Page title, shown in the sidebar, browser tab, breadcrumbs, and search results. |
 | `content` | `Json?` | optional | `null` | The page body as Tiptap/ProseMirror JSON - the editor's native document format. |
 | `contentText` | `String?` | optional | `null` | **v1.5 addition.** A denormalized, plain-text copy of `content`. See below. |
+| `contentVersion` | `Int` | required | `0` | **v1.6 addition.** Incremented on every content write. Clients send the version their edit is based on (`baseVersion`) and the write is refused with 409 if it is no longer current; the editor polls this number instead of the page. |
 | `icon` | `String?` | optional | `null` | Page icon. Stores one of: a raw emoji character, a `lucide:<IconName>:<color>` encoded string for colored Lucide icons (e.g. `lucide:Star:yellow`), or an uploaded image path/URL. Dispatched by prefix in `src/components/page-icon.tsx`. |
 | `coverImage` | `String?` | optional | `null` | URL/path to the cover image banner shown above the title. |
 | `isArchived` | `Boolean` | required | `false` | Soft-delete ("Trash") flag. `true` means the page has been moved to Trash. |

@@ -81,6 +81,18 @@ The two distinct 401 bodies returned by middleware for protected API routes:
 - Every protected handler also re-checks `getSession()` as defense in depth, returning
   `401 { "error": "Yetkisiz erişim." }` if the session is missing.
 
+### Added in v1.6.0
+
+- **`GET /api/documents/:id/version`**: `{ contentVersion, updatedAt, isArchived, role }`.
+  Polled by the editor instead of the full page. `404` when the page does not exist or the
+  user has no access.
+- **`PATCH /api/documents/:id`** accepts an optional integer `baseVersion` together with
+  `content`. The content is written only if the page is still at that version; otherwise
+  `409 { "error": "Sayfa başka bir yerde değişti.", "code": "VERSION_CONFLICT" }`. Without
+  `baseVersion` the write is unconditional. Every content write increments `contentVersion`.
+- The `PATCH` answer no longer includes `content` or `contentText`; `GET /api/documents/:id`
+  includes `contentVersion`.
+
 ### Rules Added in v1.5.2
 
 These apply across the endpoints below and take precedence over older wording in the

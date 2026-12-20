@@ -4,7 +4,7 @@ Running record of important decisions and changes. Check this file before starti
 
 ## Current state
 
-- **Version 1.5.2** (2026-12-20): security and sharing rules, phase 2 of the December 2026 clean-up (v1.5.1 on 2026-12-20 was phase 1: session and data loss). See "December 2026 audit and clean-up" below for the plan and where it stands.
+- **Version 1.6.0** (2026-12-21): save and sync robustness, first half of phase 3 (v1.5.1 phase 1: session and data loss; v1.5.2 phase 2: security and sharing rules). See "December 2026 audit and clean-up" below for the plan and where it stands.
 - **Production** (Ubuntu VM, `~/kotion`, compose project `kotion`) runs **v1.5.2**, commit `482af88`, deployed 2026-12-21 (v1.5.1 on 2026-12-20). Update this line after each deploy. The previous image is kept on the VM as `kotion-app:v1.5.1` for a quick rollback (`docker tag kotion-app:v1.5.1 kotion-app:latest && docker compose up -d app`); tag the running image the same way before every deploy.
 - Pre-deploy backups live on the VM under `~/kotion-backups/<timestamp>-before-<version>/` (`db.sql.gz` from `pg_dump`, `uploads.tgz` from the `kotion_uploads` volume). **A nightly backup already exists** and is owned by the `nas-ubuntu` project, not this repo: `~/homelab/backups/kotion/backup.sh` on the VM (source: `~/Desktop/nas-ubuntu/backups/kotion/backup.sh`), cron 04:15, `pg_dump` + uploads archive, 14 days kept, copied to the NAS share `/mnt/nas-docker-backups/kotion` (NFS from `192.168.50.133:/volume2/backups/docker`, synced on to Google Drive). The audit finding "no automatic backup" was wrong: the repo simply does not contain it.
 - Self-hosted Notion alternative: Next.js 16 (App Router, Turbopack), React 19, TypeScript 5.9, Tiptap 3.20, Prisma 7 + PostgreSQL 17, Tailwind 4, Zustand, JWT (jose + bcryptjs), Docker Compose + Cloudflare Tunnel.
@@ -65,7 +65,7 @@ The owner reported two problems (logged out while the tab sat in the background;
 - Deployed 2026-12-20 with `git pull` + `docker compose build app` + `docker compose up -d app` after a backup; Postgres was not touched, the schema did not change, existing sessions kept working. On production only the public behaviour was checked (login page, favicon, `?next=` redirect, 401 for the API, relative redirect of `/api/auth/reset`); signed-in flows were verified locally, not with a real production account.
 
 **Phase 2, v1.5.2 (2026-12-20):**
-- Dependencies: Next 16.5.3, Prisma 7.10.1, Tiptap 3.35.3 (`npm audit fix`, no `--force`). 3 advisories remain, all `effect` via `@prisma/config` (CLI only). The Dockerfile pins the runner's global Prisma CLI to 7.10.1. **Open point:** `npm audit fix` only raised the `prisma` CLI; `@prisma/client` and `@prisma/adapter-pg` are still 7.5.0 (package.json range `^7.5.0`). This mix passed every check and runs in production, but align all three on one version at the start of phase 3 and re-test.
+- Dependencies: Next 16.5.3, Prisma 7.10.1, Tiptap 3.35.3 (`npm audit fix`, no `--force`). 3 advisories remain, all `effect` via `@prisma/config` (CLI only). The Dockerfile pins the runner's global Prisma CLI to 7.10.1. **Open point:** `npm audit fix` only raised the `prisma` CLI; `@prisma/client` and `@prisma/adapter-pg` are still 7.5.0 (package.json range `^7.5.0`). This mix passed every check and runs in production, which was fixed in v1.6.0: all three are 7.10.1 now.
 - `src/middleware.ts` is now `src/proxy.ts` (export `proxy`).
 - Access model rewritten: pure rules in `src/lib/access-rules.ts`, one recursive query in `src/lib/document-access.ts`. Key terms: page owner vs. **tree owner** (owner of the root page). See architecture.md 3.1.1.
 - Registration closed by default (`REGISTRATION_OPEN`), rate limits, request validation, security headers, port bound to 127.0.0.1.
@@ -73,6 +73,12 @@ The owner reported two problems (logged out while the tab sat in the background;
 - Verified with 84 unit tests and an end-to-end script against the local server (28 sharing/registration/rate-limit checks plus validation checks). No separate reviewer run this time, to save usage.
 - **Deferred from phase 2:** server-side session revocation (a token stays valid after logout until it expires). It needs a sessions table and belongs with account settings (password change, sign out everywhere) in phase 4. A full CSP is also still open.
 - Still open from the sharing findings (phase 3): child-page listing for shared trees, Turkish-aware search, restore not bringing children back, trash retention.
+
+**Phase 3a, v1.6.0 (2026-12-21):** phase 3 was split in two to keep each release small.
+- Done: save queue with retry and a visible status, versioned content saves (`contentVersion`, 409 on conflict, conflict dialog), version-only polling that pauses in hidden tabs, recovery copy on tab close, title flush, export from live content, Prisma packages aligned at 7.10.1, RangeError suppressor removed. See architecture.md 3.5.0.
+- Schema change: `Document.contentVersion Int @default(0)` (additive; `db push` at container start adds it).
+- Found while testing: `editor.setEditable(editable)` emitted an update on every page open and caused a save. Always pass `false` as the second argument.
+- **Phase 3b (next, v1.6.1):** restore must bring archived children back, trash retention (30 days, with files), child-page listing for shared trees (`GET /api/documents?parentId=` still filters by `userId`), favourites for nested pages, Turkish-aware search with escaped `%` and `_`, new-page position after reorder. Version history is moved to phase 7 (it is a feature, not a fix).
 
 **Local test data left by the audit (dev database only):** accounts `audit-test@kotion.test` and eight `qa-*@kotion.test`, about 70 pages, a few tiny files under `data/uploads/`. Safe to delete.
 

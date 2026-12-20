@@ -299,6 +299,36 @@ server content while a save is in flight. Reconciliation logic per tick:
 - A `401` during polling raises the `sessionExpired` store flag, which opens
   the in-place sign-in dialog.
 
+### 3.5.0 Save Queue and Versioned Saves (v1.6.0, supersedes the debounce description below)
+
+- **Save queue** (`src/lib/save-queue.ts`, unit tested): content changes go into
+  a queue that debounces (1 s), sends one request at a time, saves again if the
+  content changed during a save, and **retries** a failed save after 2, 5, 15
+  and then every 30 seconds. Its status (`saved`, `pending`, `saving`,
+  `retrying`, `paused`, `conflict`) is always visible through `SaveIndicator`
+  in the toolbar. A 401 pauses the queue until the session is back.
+- **Versioned saves:** `Document.contentVersion` is incremented on every
+  content write. The queue sends `baseVersion`; the server writes with a single
+  conditional statement and answers **409** if the page changed elsewhere. The
+  page then shows the server version, keeps the local content as a recovery
+  copy and asks through `RecoveryDialog` (reason `conflict`). Last-write-wins
+  is gone for content; title, icon and cover remain field-level last-write-wins.
+- **Polling:** the editor polls `GET /api/documents/:id/version` (a few bytes)
+  every 3 s, one request at a time, only while the tab is visible. The full
+  page is fetched only when `contentVersion` differs from the one the tab
+  holds, and is applied only when the user is idle and nothing waits to be
+  saved. The old two-hash comparison (and the per-keystroke stringify of the
+  whole document) is gone. The same poll reports trash/role changes and a
+  removed page.
+- **Leaving:** on `pagehide`/`beforeunload` with unsaved content a recovery
+  copy is written first, then a keepalive save is attempted when the body is
+  small enough. On the next open a copy identical to the server content is
+  dropped silently. An SPA navigation flushes the queue with a normal request.
+  The title field flushes a pending change on blur and on unmount.
+- `editor.setEditable(editable, false)`: the second argument matters. With the
+  default, Tiptap emits an update and every page open caused a save.
+- The global `RangeError` suppressor in the root layout was removed.
+
 ### 3.5 Autosave, Manual Save, and Recovery
 
 In `app/(main)/documents/[documentId]/page.tsx`:
