@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Kotion masaüstü</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.app{--bg:#fff;--fg:#37352f;--side:#f7f6f3;--mut:#6f6e69;--line:#e8e8e3;--hov:#ecebe7;--acc:#1a6ec0;--accbg:#e7f0fa;--pop:#fff;background:var(--bg);color:var(--fg);font:14px/1.5 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.app.dark{--bg:#191919;--fg:#e6e6e5;--side:#202020;--mut:#a3a29e;--line:#373737;--hov:#2c2c2c;--acc:#74b3e8;--accbg:#1d3145;--pop:#252525}
+.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.r{display:flex;align-items:center;gap:8px;min-height:30px;padding:0 8px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;text-align:left;text-decoration:none;cursor:pointer;box-sizing:border-box;width:100%}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;min-width:32px;padding:0 10px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;cursor:pointer;box-sizing:border-box}
+.r:hover,.b:hover{background:var(--hov)}
+.r:focus-visible,.b:focus-visible{outline:2px solid #2383e2;outline-offset:1px}
+.lab{margin:16px 8px 4px;font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--mut)}
+.doc h2{margin:28px 0 8px;font-size:24px;line-height:1.3;font-weight:600}
+.doc ul,.doc ol{margin:0;padding-left:24px}.doc li{padding:2px 0}
+</style>
+</helmet>
+<div class="app {{theme}}" style="display: flex; flex-wrap: wrap; min-height: 800px">
+<nav aria-label="Sayfalar" style="flex: 0 0 248px; box-sizing: border-box; padding: 8px; background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 1px; position: relative">
+<div style="display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 8px">
+<span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 6px; background: var(--fg); color: var(--bg); display: grid; place-items: center; font-weight: 700; font-size: 13px">K</span>
+<span style="flex: 1; font-weight: 600">Kotion</span>
+<button class="b" aria-label="Kenar Çubuğunu Daralt" style="padding: 0; color: var(--mut)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/></svg></button>
+</div>
+<button class="r" onClick="{{toggleMenu}}" aria-expanded="{{menu}}" style="min-height: 36px">
+<span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 50%; background: var(--acc); color: var(--bg); display: grid; place-items: center; font-size: 12px; font-weight: 600">K</span>
+<span style="flex: 1; font-weight: 500">Kağan</span>
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--mut)"><path d="m6 9 6 6 6-6"/></svg>
+</button>
+<sc-if value="{{menu}}" hint-placeholder-val="{{false}}">
+<div style="position: absolute; left: 8px; top: 90px; width: 232px; box-sizing: border-box; padding: 4px; background: var(--pop); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.16); z-index: 2; display: flex; flex-direction: column; gap: 1px">
+<a class="r" href="Account.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Hesap Ayarları</a>
+<button class="r"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span style="flex: 1">Tema</span><span style="color: var(--mut)">Sistem</span></button>
+<div style="height: 1px; margin: 3px 0; background: var(--line)"></div>
+<button class="r"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Çıkış Yap</button>
+</div>
+</sc-if>
+<button class="r" style="color: var(--mut)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span style="flex: 1">Ara</span><kbd style="font: 11px ui-sans-serif, system-ui; padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px">⌘K</kbd></button>
+<button class="r" style="color: var(--mut)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Yeni Sayfa</button>
+<div class="lab">FAVORİLER</div>
+<a class="r" href="#doc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--mut)"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Haftalık Plan</a>
+<div class="lab">SAYFALAR</div>
+<button class="r" onClick="{{toggle}}" aria-expanded="{{open}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px; color: var(--mut)"><path d="{{chev}}"/></svg><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--mut)"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>Proje Notları</button>
+<sc-if value="{{open}}" hint-placeholder-val="{{true}}">
+<a class="r" href="#doc" aria-current="page" style="padding-left: 30px; background: var(--hov); font-weight: 600"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--acc)"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg>Toplantı Notları</a>
+<a class="r" href="#doc" style="padding-left: 30px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--mut)"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>Yol Haritası</a>
+</sc-if>
+<a class="r" href="#doc"><span aria-hidden="true" style="width: 14px"></span><span aria-hidden="true" style="width: 16px; text-align: center">📚</span>Okuma Listesi</a>
+<a class="r" href="#doc"><span aria-hidden="true" style="width: 14px"></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--mut)"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8M10 9H8"/></svg>Kişisel</a>
+<div class="lab">PAYLAŞILANLAR</div>
+<button class="r" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px; color: var(--mut)"><path d="m9 18 6-6-6-6"/></svg><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--mut)"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>Ekip Rehberi</button>
+<div style="flex: 1; min-height: 24px"></div>
+<button class="r" style="color: var(--mut)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></svg>Çöp Kutusu</button>
+<div style="padding: 4px 8px; font-size: 12px; color: var(--mut)">Kotion v1.7.0</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 48px; padding: 0 16px">
+<div style="flex: 1 1 220px; min-width: 0; display: flex; align-items: center; gap: 6px; color: var(--mut)">
+<span>Proje Notları</span>
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px"><path d="m9 18 6-6-6-6"/></svg>
+<span style="color: var(--fg)">Toplantı Notları</span>
+</div>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--mut)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Kaydedildi</span>
+<button class="b"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Dışa Aktar</button>
+<button class="b" style="background: var(--accbg); color: var(--acc); font-weight: 600"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>Paylaş</button>
+<button class="b" aria-label="Diğer İşlemler" style="padding: 0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+</div>
+<article id="doc" class="doc" style="max-width: 720px; box-sizing: border-box; margin: 0 auto; padding: 40px 32px 80px; font-size: 16px; line-height: 1.6">
+<span aria-hidden="true" style="width: 56px; height: 56px; border-radius: 12px; background: var(--accbg); color: var(--acc); display: grid; place-items: center"><svg class="i" viewBox="0 0 24 24" style="width: 28px; height: 28px"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg></span>
+<h1 style="margin: 16px 0 0; font-size: 40px; line-height: 1.2; font-weight: 700">Toplantı Notları</h1>
+<h2>Toplantı Bilgileri</h2>
+<ul>
+<li>Tarih: 21 Aralık 2026</li>
+<li>Katılımcılar: Kağan, Elif, Mert</li>
+<li>Süre: 45 dakika</li>
+</ul>
+<h2>Gündem</h2>
+<ol>
+<li>Yenileme planının gözden geçirilmesi.</li>
+<li>Mobil görünüm taslağı.</li>
+<li>Yayın takvimi.</li>
+</ol>
+<h2>Kararlar</h2>
+<p style="margin: 0">Arayüzde emoji yerine ikon kullanılacak. Sayfa ikonlarında ve metinde emoji serbest kalacak.</p>
+</article>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  state = { open: true, menu: false };
+  renderVals() {
+    const open = this.state.open;
+    return {
+      theme: (this.props.dark ?? false) ? 'dark' : '',
+      open: open,
+      menu: this.state.menu,
+      chev: open ? 'm6 9 6 6 6-6' : 'm9 18 6-6-6-6',
+      toggle: () => this.setState({ open: !this.state.open }),
+      toggleMenu: () => this.setState({ menu: !this.state.menu })
+    };
+  }
+}
+</script>
+</body>
+</html>

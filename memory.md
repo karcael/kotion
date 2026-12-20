@@ -50,6 +50,7 @@ The owner reported two problems (logged out while the tab sat in the background;
 - **No emoji anywhere** in the interface or templates (they render differently per device); lucide icons only, emoji tab leaves the icon picker. Emoji icons already saved on the owner's pages are not converted without asking.
 
 **Decisions added on 2026-12-21:**
+- Phase 4 design draft made on 2026-12-21 (canvas artifact, source in `docs/design/2026-12-phase4/`, link and values in the plan file). **Waiting for the owner:** overall approval and the mobile navigation choice (A: top bar plus drawer, recommended; B: bottom tab bar). Record the answer here when it comes.
 - Emoji rule clarified: **no emoji in the interface** (buttons, menus, template cards, fallback icons), but **emoji stay allowed in content**: page icons and text. The emoji tab of the icon picker stays.
 - Modules the owner chose (now in the plan): Bilgi Kutusu, Açılır Liste, Sayfa Taslağı ve İçindekiler (per-page on/off), Alt Sayfa Bloğu, Metin ve Vurgu Rengi (phase 5); Hesap Ayarları (phase 4); Dosya Eki, Bağlantı Kartı, Video ve Gömme, Tarih ve Anma (phase 7); Etiketler with colours, Herkese Açık Bağlantı that can be switched on and off (phase 8).
 - Shelved by the owner ("nice, not needed now"): Yorumlar, own templates, daily note, Markdown import/export, maths and diagrams, database/board views, real-time co-editing, version history. Page duplicate/move was not on the owner's list, so it left phase 4 too.

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Hesap ayarları penceresi</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.app{--bg:#fff;--fg:#37352f;--mut:#6f6e69;--line:#e8e8e3;--bd:#918f8a;--hov:#ecebe7;--acc:#1a6ec0;--accbg:#e7f0fa;--red:#c2362b;color:var(--fg);font:14px/1.5 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:inherit;font:inherit;font-weight:500;cursor:pointer;box-sizing:border-box}
+.b:hover{background:var(--hov)}
+.in{height:36px;width:100%;box-sizing:border-box;padding:0 10px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:inherit;font:inherit}
+.b:focus-visible,.in:focus-visible{outline:2px solid #2383e2;outline-offset:1px}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.f label{font-weight:500}
+.s{display:flex;flex-direction:column;gap:14px;padding:18px 24px;border-top:1px solid var(--line)}
+.s h3{margin:0;font-size:15px;font-weight:600}
+.n{margin:0;color:var(--mut)}
+</style>
+</helmet>
+<div class="app" style="width: 720px; min-height: 1000px; box-sizing: border-box; padding: 24px; background: #86857f">
+<section role="dialog" aria-labelledby="acc-title" style="background: var(--bg); border-radius: 12px; box-shadow: 0 16px 48px rgba(0,0,0,.28)">
+<div style="display: flex; align-items: center; gap: 8px; padding: 14px 12px 14px 24px">
+<h2 id="acc-title" style="flex: 1; margin: 0; font-size: 18px; font-weight: 600">Hesap Ayarları</h2>
+<a href="Main.dc.html" aria-label="Kapat" style="display: grid; place-items: center; width: 32px; height: 32px; border-radius: 6px; color: var(--mut)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></a>
+</div>
+<div class="s">
+<h3>Profil</h3>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<div class="f"><label for="acc-name">Ad</label><input class="in" id="acc-name" type="text" value="{{name}}" onChange="{{setName}}"></div>
+<div class="f"><span style="font-weight: 500">E-posta</span><span style="display: flex; align-items: center; height: 36px; color: var(--mut)">kagan@example.com</span></div>
+</div>
+<div><button class="b" style="background: var(--acc); border-color: var(--acc); color: #fff">Kaydet</button></div>
+</div>
+<div class="s">
+<h3>Şifre</h3>
+<div class="f" style="max-width: 296px"><label for="acc-cur">Mevcut Şifre</label><input class="in" id="acc-cur" type="password" autocomplete="current-password"></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<div class="f"><label for="acc-new">Yeni Şifre</label><input class="in" id="acc-new" type="password" autocomplete="new-password"></div>
+<div class="f"><label for="acc-rep">Yeni Şifre (Tekrar)</label><input class="in" id="acc-rep" type="password" autocomplete="new-password"></div>
+</div>
+<p class="n">En az 8 karakter kullan. Şifreni değiştirdiğinde diğer cihazlardaki oturumların kapanır.</p>
+<div><button class="b">Şifreyi Değiştir</button></div>
+</div>
+<div class="s">
+<h3>Görünüm</h3>
+<div role="group" aria-label="Tema" style="display: inline-flex; align-self: flex-start; gap: 2px; padding: 3px; border-radius: 8px; background: var(--hov)">
+<sc-for list="{{themes}}" as="t" hint-placeholder-count="3">
+<button aria-pressed="{{t.on}}" onClick="{{t.pick}}" style="display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border: 0; border-radius: 6px; font: inherit; font-weight: 500; cursor: pointer; background: {{t.bg}}; color: {{t.fg}}; box-shadow: {{t.sh}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{t.d}}"/></svg>{{t.label}}</button>
+</sc-for>
+</div>
+<p class="n">Sistem seçeneği cihazının açık ya da koyu ayarını izler.</p>
+</div>
+<div class="s">
+<h3>Oturumlar</h3>
+<div style="display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 8px">
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 20px; height: 20px; color: var(--mut)"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 500">MacBook, Chrome</div><div class="n">Bu cihaz. Şimdi etkin.</div></div>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line)">
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 20px; height: 20px; color: var(--mut)"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 500">iPhone, Safari</div><div class="n">Son kullanım: 2 gün önce.</div></div>
+<button class="b" style="height: 32px">Oturumu Kapat</button>
+</div>
+</div>
+<div><button class="b" style="color: var(--red); border-color: var(--red)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Tüm Cihazlardan Çıkış Yap</button></div>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":720,"height":1000}}'>
+class Component extends DCLogic {
+  state = { name: 'Kağan', theme: 'system' };
+  renderVals() {
+    const icons = {
+      light: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4',
+      dark: 'M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z',
+      system: 'M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8 21h8M12 17v4'
+    };
+    const labels = { light: 'Açık', dark: 'Koyu', system: 'Sistem' };
+    const themes = ['light', 'dark', 'system'].map((id) => {
+      const on = this.state.theme === id;
+      return {
+        label: labels[id],
+        d: icons[id],
+        on: on,
+        bg: on ? '#ffffff' : 'transparent',
+        fg: on ? '#37352f' : '#5f5e5a',
+        sh: on ? '0 1px 3px rgba(0,0,0,.18)' : 'none',
+        pick: () => this.setState({ theme: id })
+      };
+    });
+    return {
+      name: this.state.name,
+      setName: (e) => this.setState({ name: e.target.value }),
+      themes: themes
+    };
+  }
+}
+</script>
+</body>
+</html>
