@@ -23,7 +23,7 @@ ENV NODE_ENV=production
 
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs && \
-    npm install -g prisma@7.5.0
+    npm install -g prisma@7.10.1
 
 # Standalone çıktıyı kopyala
 COPY --from=builder /app/public ./public
