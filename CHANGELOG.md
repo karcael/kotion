@@ -3,6 +3,20 @@
 All notable changes to Kotion are recorded here. The newest version is on top.
 Versions follow Semantic Versioning.
 
+## v1.8.0 (2026-12-21)
+
+Editor and tables. Fifth clean-up phase, built from the approved design draft.
+
+- Changed: tables have a boxed look, start at the text's left edge, fill the column and scroll inside their own box when wide instead of pushing the page. Rows and columns are added with the bars under and beside the table; handles open menus to add, duplicate, move, align and delete; cells can be merged and split; a new table asks for its size.
+- Added: Bilgi Kutusu (four colours), Açılır Liste, Alt Sayfa block, text and highlight colours, and an outline of the page's headings that can be switched on per page.
+- Changed: the slash menu is grouped, searches Turkish words and keywords, opens upward when there is no room, and no longer swallows text such as a path that matches nothing.
+- Changed: the format bar follows the selection without covering it and shows what is active; links are edited in a small form in the page instead of a browser prompt, and only web and mail addresses are accepted.
+- Changed: code blocks indent with Tab, have a searchable language list and readable colours in both themes. Headings are 30, 24 and 20 pixels.
+- Added: images can be pasted or dropped into a page, resized from the corners, aligned and captioned.
+- Fixed: columns with set widths overflowed the text column; empty columns show a hint; the cursor starts in the first column.
+- Fixed: a viewer could still see and use header controls; read-only pages now show a badge and no editing controls.
+- Changed: the block handle finds its block reliably and its menu acts on that block; "Kopyala" that duplicated a block is now "Çoğalt".
+
 ## v1.7.0 (2026-12-21)
 
 Interface foundation and phone layout. Fourth clean-up phase, built from the approved design draft.
