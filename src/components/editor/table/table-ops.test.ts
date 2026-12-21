@@ -17,8 +17,10 @@ import {
   deleteTableAt,
   duplicateRow,
   equalizeColumns,
+  isPinned,
   setTableLayout,
   tableLayout,
+  togglePin,
   hasHeaderColumn,
   hasHeaderRow,
   insertColumnAt,
@@ -513,5 +515,19 @@ describe("setTableLayout", () => {
 
   it("does nothing when the setting is already there", () => {
     expect(run(setTableLayout(TABLE_POS, "auto"), stateWith(basic())).ok).toBe(false)
+  })
+})
+
+describe("togglePin", () => {
+  it("switches the pinned first row and first column separately", () => {
+    let state = stateWith(basic())
+    expect(isPinned(state.doc.nodeAt(TABLE_POS)!, "pinRow")).toBe(false)
+    state = run(togglePin(TABLE_POS, "pinRow"), state).state
+    expect(isPinned(state.doc.nodeAt(TABLE_POS)!, "pinRow")).toBe(true)
+    expect(isPinned(state.doc.nodeAt(TABLE_POS)!, "pinColumn")).toBe(false)
+    state = run(togglePin(TABLE_POS, "pinColumn"), state).state
+    state = run(togglePin(TABLE_POS, "pinRow"), state).state
+    expect(isPinned(state.doc.nodeAt(TABLE_POS)!, "pinRow")).toBe(false)
+    expect(isPinned(state.doc.nodeAt(TABLE_POS)!, "pinColumn")).toBe(true)
   })
 })

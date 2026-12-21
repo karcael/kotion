@@ -19,6 +19,7 @@ import {
   PanelLeft,
   MoveHorizontal,
   PanelTop,
+  Pin,
   SquareSplitHorizontal,
   Trash2,
   type LucideIcon,
@@ -35,6 +36,7 @@ import {
   equalizeColumns,
   hasHeaderColumn,
   hasHeaderRow,
+  isPinned,
   insertColumnAt,
   insertRowAt,
   moveRow,
@@ -44,6 +46,7 @@ import {
   tableLayout,
   toggleHeaderColumnAt,
   toggleHeaderRowAt,
+  togglePin,
 } from "./table-ops"
 
 const ALIGN_ICON: Record<CellAlign, LucideIcon> = {
@@ -163,6 +166,14 @@ export function RowMenu({ editor, target, trigger, onOpenChange, onDeleteTable }
       >
         <Toggle label="Başlık Satırı" on={headerRow} />
       </MenuItem>
+      <MenuItem
+        icon={Pin}
+        keepOpen
+        disabled={!table}
+        onSelect={() => run(togglePin(tablePos, "pinRow"), false)}
+      >
+        <Toggle label="İlk Satırı Sabitle" on={table ? isPinned(table, "pinRow") : false} />
+      </MenuItem>
       <TableWidthItem editor={editor} tablePos={tablePos} />
       <MenuSeparator />
       <MenuItem
@@ -222,6 +233,14 @@ export function ColumnMenu({ editor, target, trigger, onOpenChange, onDeleteTabl
         onSelect={() => run(toggleHeaderColumnAt(tablePos), false)}
       >
         <Toggle label="Başlık Sütunu" on={headerColumn} />
+      </MenuItem>
+      <MenuItem
+        icon={Pin}
+        keepOpen
+        disabled={!table}
+        onSelect={() => run(togglePin(tablePos, "pinColumn"), false)}
+      >
+        <Toggle label="İlk Sütunu Sabitle" on={table ? isPinned(table, "pinColumn") : false} />
       </MenuItem>
       <MenuItem
         icon={SquareSplitHorizontal}

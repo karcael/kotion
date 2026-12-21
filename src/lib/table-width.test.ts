@@ -37,6 +37,21 @@ describe("naturalTableWidth", () => {
     ).toBe(200 + 120 + 150 + 120)
   })
 
+  it("counts a column stored narrower than the minimum at the minimum", () => {
+    // The table view never draws a column below the minimum width, so a
+    // table of narrow columns needs more room than the stored widths add up to.
+    expect(
+      naturalTableWidth(
+        [
+          { colspan: 1, colwidth: [108] },
+          { colspan: 1, colwidth: [95] },
+          { colspan: 1, colwidth: [169] },
+        ],
+        120
+      )
+    ).toBe(120 + 120 + 169)
+  })
+
   it("survives malformed cells", () => {
     expect(naturalTableWidth([{ colspan: 0, colwidth: [NaN] }, { colspan: 1, colwidth: [-5] }], 120)).toBe(240)
     expect(naturalTableWidth([], 120)).toBe(0)

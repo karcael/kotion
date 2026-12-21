@@ -649,11 +649,13 @@ export default function DocumentPage() {
         <div
           className={
             showOutline
-              ? "mx-auto flex max-w-6xl items-start gap-6 md:px-8 lg:px-12"
+              ? // The outline rail sits at the left edge of the page, so a wide
+                // table gets all the room to its right.
+                "flex items-start gap-6 md:px-8"
               : "mx-auto max-w-4xl md:px-8 lg:px-12"
           }
         >
-          <div className="min-w-0 flex-1">
+          <div className={showOutline ? "mx-auto min-w-0 max-w-[800px] flex-1" : "min-w-0 flex-1"}>
           {/* Same side gutter as the editor text, so icon, title and text
               share one left edge. */}
           <div className="px-5 md:px-[54px]">
@@ -694,7 +696,10 @@ export default function DocumentPage() {
           />
           </div>
           {showOutline && (
-            <aside data-wide-avoid className="sticky top-4 hidden w-56 shrink-0 pt-10 lg:block">
+            <aside
+              data-wide-avoid
+              className="sticky top-4 hidden w-56 shrink-0 pt-10 lg:order-first lg:block"
+            >
               <Outline editor={outlineEditor} />
             </aside>
           )}

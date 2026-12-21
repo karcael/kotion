@@ -395,6 +395,24 @@ export function setTableLayout(tablePos: number, layout: TableLayout): Command {
   }
 }
 
+export type TablePin = "pinRow" | "pinColumn"
+
+/** Whether the first row or the first column stays in view while scrolling. */
+export function isPinned(table: PMNode, pin: TablePin): boolean {
+  return table.attrs[pin] === true
+}
+
+export function togglePin(tablePos: number, pin: TablePin): Command {
+  return (state, dispatch) => {
+    const table = tableAt(state.doc, tablePos)
+    if (!table) return false
+    dispatch?.(
+      state.tr.setNodeMarkup(tablePos, undefined, { ...table.attrs, [pin]: !isPinned(table, pin) })
+    )
+    return true
+  }
+}
+
 /**
  * Clears the stored column widths so the columns share the table width
  * equally again. Does nothing when no width is stored.

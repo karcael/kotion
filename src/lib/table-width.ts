@@ -30,7 +30,8 @@ export interface CellWidths {
 
 /**
  * Width the columns ask for, from the cells of the first row: the stored
- * width of each column, or `cellMinWidth` for a column that has none.
+ * width of each column, and `cellMinWidth` for a column that has none or
+ * whose stored width is smaller, because no column is drawn narrower.
  */
 export function naturalTableWidth(firstRow: CellWidths[], cellMinWidth: number): number {
   let total = 0
@@ -38,7 +39,8 @@ export function naturalTableWidth(firstRow: CellWidths[], cellMinWidth: number):
     const span = Number.isInteger(cell.colspan) && cell.colspan > 0 ? cell.colspan : 1
     for (let i = 0; i < span; i++) {
       const width = cell.colwidth?.[i]
-      total += typeof width === "number" && Number.isFinite(width) && width > 0 ? width : cellMinWidth
+      total +=
+        typeof width === "number" && Number.isFinite(width) ? Math.max(width, cellMinWidth) : cellMinWidth
     }
   }
   return total

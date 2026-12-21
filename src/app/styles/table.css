@@ -159,3 +159,38 @@
   pointer-events: none;
   z-index: 2;
 }
+
+/* Pinned first column and first row (table/wide-tables.ts sets the
+   attributes on the wrapper). Pinned cells need an opaque background, so the
+   usual tints are mixed with the page colour. */
+.ProseMirror .tableWrapper[data-pin-column] tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background-color: var(--background);
+  box-shadow: 1px 0 0 var(--border-c);
+}
+
+/* The first row follows the page while its table is on screen; the offset
+   comes from the scroll position. */
+.ProseMirror .tableWrapper[data-pin-row] tr:first-child > * {
+  transform: translateY(var(--pin-y, 0px));
+  z-index: 2;
+  background-color: var(--background);
+  box-shadow: 0 1px 0 var(--border-c);
+}
+
+.ProseMirror .tableWrapper[data-pin-row][data-pin-column] tr:first-child > :first-child {
+  z-index: 3;
+  box-shadow:
+    1px 0 0 var(--border-c),
+    0 1px 0 var(--border-c);
+}
+
+.ProseMirror .tableWrapper:is([data-pin-column], [data-pin-row]) th:is(:first-child, tr:first-child > *) {
+  background-color: color-mix(in oklab, var(--foreground) 4%, var(--background));
+}
+
+.ProseMirror .tableWrapper[data-pin-column] tr:hover > td:first-child {
+  background-color: color-mix(in oklab, var(--foreground) 2.5%, var(--background));
+}
