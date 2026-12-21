@@ -6,6 +6,7 @@ import type { DOMOutputSpec } from "@tiptap/pm/model"
 import { ArrowRight } from "lucide-react"
 import { PageIcon } from "@/components/page-icon"
 import { useDocumentMeta } from "@/stores/use-document-meta"
+import { isSafeId } from "@/lib/attachment-rules"
 import { UNTITLED, displayTitle } from "@/lib/page-title"
 
 const SVG_NS = "http://www.w3.org/2000/svg"
@@ -40,15 +41,39 @@ function svgIcon(paths: string[], size: number, style: string): DOMOutputSpec {
   ]
 }
 
-function PageLinkView({ node }: ReactNodeViewProps) {
-  const { pageId, title: snapshotTitle, icon: snapshotIcon } = node.attrs
+/**
+ * The stored attributes in a form that is safe to show. A page id that is
+ * not a plain id gives no link (public pages store none); a title or icon
+ * that is not a string is replaced.
+ */
+function normalizePageLinkAttrs(attrs: Record<string, unknown>) {
+  return {
+    pageId: isSafeId(attrs.pageId) ? attrs.pageId : null,
+    title: typeof attrs.title === "string" ? attrs.title : "",
+    icon: typeof attrs.icon === "string" && attrs.icon ? attrs.icon : null,
+  }
+}
 
-  const meta = useDocumentMeta(pageId, {
-    title: snapshotTitle ?? "",
-    icon: snapshotIcon ?? null,
-  })
+function PageLinkView({ node }: ReactNodeViewProps) {
+  const { pageId, title: snapshotTitle, icon: snapshotIcon } = normalizePageLinkAttrs(node.attrs)
+
+  const meta = useDocumentMeta(pageId, { title: snapshotTitle, icon: snapshotIcon })
 
   const title = displayTitle(meta.title)
+
+  if (!pageId) {
+    // Not a link: the title stays as text (public pages, broken values).
+    return (
+      <NodeViewWrapper data-type="page-link" className="page-link-block">
+        <div className="page-link-inner is-static">
+          <span className="page-link-icon">
+            <PageIcon icon={meta.icon} size={18} />
+          </span>
+          <span className="page-link-title">{title}</span>
+        </div>
+      </NodeViewWrapper>
+    )
+  }
 
   return (
     <NodeViewWrapper data-type="page-link" className="page-link-block">
@@ -86,8 +111,8 @@ export const PageLink = Node.create({
     return [{ tag: 'div[data-type="page-link"]' }]
   },
 
-  renderHTML({ HTMLAttributes }) {
-    const { pageId, title, icon } = HTMLAttributes
+  renderHTML({ node }) {
+    const { pageId, title, icon } = normalizePageLinkAttrs(node.attrs)
 
     // Icon: the page's own emoji, otherwise a generic page icon (lucide icons
     // cannot be rendered here, so they fall back to it as well).
@@ -97,7 +122,7 @@ export const PageLink = Node.create({
         : svgIcon(FILE_TEXT_PATHS, 16, "display:block;opacity:0.5;")
 
     // An image icon gets its own element.
-    const iconEl: DOMOutputSpec =
+    const iconEl: DOMOutputSpec | string =
       icon && (icon.startsWith("/") || icon.startsWith("http"))
         ? [
             "img",
@@ -109,6 +134,20 @@ export const PageLink = Node.create({
             },
           ]
         : iconContent
+
+    // Without a page id the block is plain text, not a link.
+    if (!pageId) {
+      return [
+        "div",
+        { "data-type": "page-link", class: "page-link-block" },
+        [
+          "div",
+          { class: "page-link-inner is-static" },
+          ["span", { class: "page-link-icon" }, iconEl],
+          ["span", { class: "page-link-title" }, displayTitle(title)],
+        ],
+      ]
+    }
 
     return [
       "div",

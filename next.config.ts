@@ -43,6 +43,13 @@ const securityHeaders = [
     : []),
 ]
 
+// Herkese Açık Bağlantı pages and their API (see headers() below).
+const publicLinkHeaders = [
+  { key: "Referrer-Policy", value: "no-referrer" },
+  { key: "X-Robots-Tag", value: "noindex, nofollow" },
+  { key: "Cache-Control", value: "no-store" },
+]
+
 const config: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
@@ -54,7 +61,16 @@ const config: NextConfig = {
     NEXT_PUBLIC_APP_VERSION: packageJson.version,
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }]
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Public links. Listed after the general rule on purpose: for the same
+      // key the later entry wins, so the stricter Referrer-Policy replaces
+      // the general one. The token is part of these addresses and must not
+      // reach other sites; nothing here may be cached or indexed. The public
+      // routes set the same headers themselves (src/lib/public-response.ts).
+      { source: "/p/:path*", headers: publicLinkHeaders },
+      { source: "/api/public/:path*", headers: publicLinkHeaders },
+    ]
   },
 }
 

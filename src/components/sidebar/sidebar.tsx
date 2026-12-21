@@ -18,6 +18,8 @@ import { SharedList } from "./shared-list"
 import { UserItem } from "./user-item"
 import { TrashBox } from "./trash-box"
 import { SectionLabel, sidebarRowClass } from "./parts"
+// Tags: the user's personal tags.
+import { TagSection } from "@/components/tags/tag-section"
 
 interface SidebarProps {
   user: {
@@ -177,6 +179,8 @@ export function Sidebar({ user }: SidebarProps) {
           <DocumentList type="all" />
 
           <SharedList />
+
+          <TagSection />
         </nav>
 
         <div className="border-t border-border px-2 py-2">

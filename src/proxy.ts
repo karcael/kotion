@@ -12,6 +12,7 @@ import {
   safeNextPath,
   shouldRenewSession,
 } from "@/lib/session-policy"
+import { isPublicPath } from "@/lib/public-link"
 
 function redirectToLogin(request: NextRequest) {
   const { pathname, search } = request.nextUrl
@@ -24,6 +25,15 @@ function redirectToLogin(request: NextRequest) {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
+
+  // Public links (/p/<token> and /api/public/...) are read without a session.
+  // They pass untouched: no session check, no renewal of a signed-in
+  // visitor's cookie and no redirect into the app. Their routes decide
+  // everything themselves.
+  if (isPublicPath(pathname)) {
+    return NextResponse.next()
+  }
+
   const token = request.cookies.get(AUTH_COOKIE_NAME)?.value
   const session = token ? await verifySessionToken(token) : null
   const isApiRoute = pathname.startsWith("/api")

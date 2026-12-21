@@ -19,6 +19,9 @@ import { foldForSearch } from "@/lib/text-fold"
 import { displayTitle } from "@/lib/page-title"
 import { useDebounce } from "@/hooks/use-debounce"
 import { cn } from "@/lib/utils"
+// Tags: filter by one of the user's tags.
+import { useTags } from "@/stores/use-tags"
+import { SearchTagFilter } from "@/components/tags/search-tag-filter"
 
 interface SearchResult {
   id: string
@@ -31,12 +34,16 @@ interface SearchResult {
 
 /** The server's answer to one query, kept apart from the text being typed. */
 interface SearchResponse {
+  /** Text and tag filter the answer belongs to (see searchKey). */
   query: string
   results: SearchResult[]
   failed: boolean
 }
 
 const SEARCH_ERROR = "Arama yapılamadı. Lütfen tekrar dene."
+
+// Tags: an answer is only shown for the text and tag filter it was asked for.
+const searchKey = (term: string, tagId: string | null) => `${term}\u0000${tagId ?? ""}`
 
 // Splits plain text on the query and wraps every match in a <mark>. Renders
 // as React children (text nodes and elements), never dangerouslySetInnerHTML,
@@ -90,6 +97,7 @@ export function SearchCommand() {
   const [selectedIndex, setSelectedIndex] = useState(0)
   const optionRefs = useRef<(HTMLLIElement | null)[]>([])
   const debouncedQuery = useDebounce(query, 300)
+  const tagId = useTags((s) => s.searchTagId)
   const shortcut = useSearchShortcutLabel()
 
   useEffect(() => {
@@ -105,11 +113,15 @@ export function SearchCommand() {
 
   useEffect(() => {
     const term = debouncedQuery.trim()
-    if (!term) {
+    if (!term && !tagId) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the results for an empty query
       setResponse(null)
       return
     }
+    const key = searchKey(term, tagId)
+    const params = new URLSearchParams()
+    if (term) params.set("q", debouncedQuery)
+    if (tagId) params.set("tag", tagId)
 
     // Aborting keeps a slow answer to an old query from replacing the
     // results of the newer one.
@@ -117,21 +129,21 @@ export function SearchCommand() {
 
     const run = async () => {
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(debouncedQuery)}`, {
+        const res = await fetch(`/api/search?${params.toString()}`, {
           signal: controller.signal,
         })
         if (controller.signal.aborted) return
         if (res.status === 401) {
           // The sign-in dialog takes over; no extra message is needed.
           reportUnauthorized()
-          setResponse({ query: term, results: [], failed: true })
+          setResponse({ query: key, results: [], failed: true })
           return
         }
         if (!res.ok) throw new Error(`Search failed with status ${res.status}`)
         const data = await res.json()
         if (controller.signal.aborted) return
         setResponse({
-          query: term,
+          query: key,
           results: Array.isArray(data) ? data : [],
           failed: false,
         })
@@ -139,7 +151,7 @@ export function SearchCommand() {
       } catch (err) {
         if (controller.signal.aborted) return
         console.error("Search failed:", err)
-        setResponse({ query: term, results: [], failed: true })
+        setResponse({ query: key, results: [], failed: true })
         // One toast at a time, however many queries fail in a row.
         toast.error(SEARCH_ERROR, { id: "search-error" })
       }
@@ -147,11 +159,13 @@ export function SearchCommand() {
     run()
 
     return () => controller.abort()
-  }, [debouncedQuery])
+  }, [debouncedQuery, tagId])
 
   useEffect(() => {
+    if (isOpen) return
     // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the query when the dialog closes
-    if (!isOpen) setQuery("")
+    setQuery("")
+    useTags.getState().setSearchTagId(null)
   }, [isOpen])
 
   // Keep the highlighted row visible while moving with the arrow keys and
@@ -171,9 +185,10 @@ export function SearchCommand() {
   const term = query.trim()
   // Until the current text has its own answer the previous results stay on
   // screen, so the list never flashes "no results" while typing.
-  const answered = response !== null && response.query === term
-  const loading = term !== "" && !answered
-  const results = term && response && !response.failed ? response.results : []
+  const filtered = term !== "" || tagId !== null
+  const answered = response !== null && response.query === searchKey(term, tagId)
+  const loading = filtered && !answered
+  const results = filtered && response && !response.failed ? response.results : []
   const active = results[selectedIndex]
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -195,7 +210,7 @@ export function SearchCommand() {
   const StatusIcon = loading ? Loader2 : Search
 
   let body: React.ReactNode
-  if (!term) {
+  if (!filtered) {
     body = (
       <ListMessage icon={Search}>
         <p>Aramak için yazmaya başla...</p>
@@ -264,7 +279,11 @@ export function SearchCommand() {
   } else if (response?.failed) {
     body = <ListMessage icon={AlertCircle}>{SEARCH_ERROR}</ListMessage>
   } else {
-    body = <ListMessage icon={SearchX}>Sonuç bulunamadı.</ListMessage>
+    body = (
+      <ListMessage icon={SearchX}>
+        {term ? "Sonuç bulunamadı." : "Bu etikette sayfa yok."}
+      </ListMessage>
+    )
   }
 
   return (
@@ -310,6 +329,7 @@ export function SearchCommand() {
             Esc
           </kbd>
         </div>
+        <SearchTagFilter />
       </div>
 
       <div className="max-h-72 overflow-y-auto border-t border-border px-3 py-2">

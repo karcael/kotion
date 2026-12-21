@@ -163,3 +163,25 @@ describe("attachment attributes from a crafted document", () => {
     }
   })
 })
+
+describe("attachment block on a public page", () => {
+  const publicSchema = getSchema([
+    StarterKit.configure({ link: false }),
+    Link,
+    Attachment.configure({ publicToken: "A".repeat(43) }),
+  ])
+  const publicNode = (attrs: Record<string, unknown>) =>
+    publicSchema.nodeFromJSON({ type: "doc", content: [{ type: "attachment", attrs }] }).firstChild!
+
+  it("renders one neutral line for a block without the page's file", () => {
+    const dom = toDOM(publicNode({ attachmentId: null, name: "", size: null }))
+    expect(JSON.stringify(dom)).toContain("Dosya bulunamadı.")
+    expect(JSON.stringify(dom)).not.toContain("href")
+    expect(JSON.stringify(dom)).not.toContain("attachment-meta")
+  })
+
+  it("downloads the page's own file through the public route", () => {
+    const dom = toDOM(publicNode(stored))
+    expect(JSON.stringify(dom)).toContain(`/api/public/${"A".repeat(43)}/attachments/${stored.attachmentId}`)
+  })
+})

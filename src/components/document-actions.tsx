@@ -4,6 +4,7 @@ import { useState } from "react"
 import { toast } from "sonner"
 import { Download, Eye, FileCode, List, FileText, MoreHorizontal, Share2 } from "lucide-react"
 import { ShareDialog } from "./share-dialog"
+import { PublicLinkBadge, usePublicLinkEnabled } from "./public-link-badge"
 import { SaveIndicator } from "./save-indicator"
 import { Button, IconButton } from "@/components/ui/button"
 import { Menu, MenuItem, MenuSeparator } from "@/components/ui/menu"
@@ -42,6 +43,7 @@ export function DocumentActions({
   onToggleOutline,
 }: DocumentActionsProps) {
   const [showShare, setShowShare] = useState(false)
+  const [isPublic, setIsPublic] = usePublicLinkEnabled(document.id, canShare)
   const [exporting, setExporting] = useState(false)
 
   const runExport = async (exporter: typeof exportAsHTML) => {
@@ -77,6 +79,7 @@ export function DocumentActions({
           Salt Okunur
         </span>
       )}
+      {isPublic && <PublicLinkBadge />}
 
       {/* Desktop: labelled buttons */}
       <div className="flex items-center gap-1 max-md:hidden">
@@ -145,7 +148,11 @@ export function DocumentActions({
       </div>
 
       {showShare && (
-        <ShareDialog documentId={document.id} onClose={() => setShowShare(false)} />
+        <ShareDialog
+          documentId={document.id}
+          onClose={() => setShowShare(false)}
+          onPublicChange={setIsPublic}
+        />
       )}
     </>
   )

@@ -18,11 +18,11 @@ enum CollaboratorRole {
 }
 
 model User {
-  id        String   @id @default(cuid())
-  name      String
-  email     String   @unique
-  password  String
-  image     String?
+  id       String  @id @default(cuid())
+  name     String
+  email    String  @unique
+  password String
+  image    String?
 
   documents           Document[]
   sentInvitations     Invitation[]   @relation("SentInvitations")
@@ -30,6 +30,7 @@ model User {
   collaborations      Collaborator[]
   sessions            Session[]
   attachments         Attachment[]
+  tags                Tag[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -49,29 +50,35 @@ model Session {
 }
 
 model Document {
-  id          String  @id @default(cuid())
-  title       String  @default("Adsız")
-  content     Json?
-  contentText String?
+  id             String    @id @default(cuid())
+  title          String    @default("Adsız")
+  content        Json?
+  contentText    String?
   // Incremented on every content write. Lets a client detect that the page
   // changed elsewhere without comparing the content itself.
-  contentVersion Int  @default(0)
-  icon        String?
-  coverImage  String?
-  isArchived  Boolean @default(false)
+  contentVersion Int       @default(0)
+  icon           String?
+  coverImage     String?
+  isArchived     Boolean   @default(false)
   // When the page went to the trash. Pages trashed together share the same
   // timestamp, which is how a restore finds them and how retention is counted.
-  archivedAt  DateTime?
-  isFavorite  Boolean @default(false)
-  isPublished Boolean @default(false)
+  archivedAt     DateTime?
+  isFavorite     Boolean   @default(false)
+  isPublished    Boolean   @default(false)
   // Whether the outline (list of headings) is shown next to this page.
-  showOutline Boolean @default(false)
-  position    Int     @default(0)
+  showOutline    Boolean   @default(false)
+  position       Int       @default(0)
   // When the title or the content last changed. Unlike updatedAt it is not
   // touched by reordering, favouriting, trashing or the outline switch, so
   // "recent pages" follows real edits. Null for pages not edited since the
   // column was added; those fall back to updatedAt.
-  lastEditedAt DateTime?
+  lastEditedAt   DateTime?
+  // Herkese Açık Bağlantı: the secret part of /p/<publicToken>. Null while
+  // the link is off. Switching it off deletes the token and switching it on
+  // again creates a new one, so an old link never comes back.
+  publicToken    String?   @unique
+  // When the current public link was switched on. Null while it is off.
+  publicSince    DateTime?
 
   parentId String?
   parent   Document?  @relation("ParentChild", fields: [parentId], references: [id], onDelete: SetNull)
@@ -83,6 +90,7 @@ model Document {
   invitations   Invitation[]
   collaborators Collaborator[]
   attachments   Attachment[]
+  tags          DocumentTag[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -105,7 +113,7 @@ model Invitation {
   inviter   User   @relation("SentInvitations", fields: [inviterId], references: [id], onDelete: Cascade)
 
   inviteeId String?
-  invitee   User?  @relation("ReceivedInvitations", fields: [inviteeId], references: [id], onDelete: Cascade)
+  invitee   User?   @relation("ReceivedInvitations", fields: [inviteeId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -160,4 +168,42 @@ model Attachment {
 
   @@index([documentId])
   @@index([userId])
+}
+
+// A personal label for pages. A tag belongs to the user who made it and is
+// only ever shown to that user, also on pages shared with them; two people
+// can tag the same page differently. Rules in src/lib/tag-rules.ts.
+model Tag {
+  id String @id @default(cuid())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // As the user typed it, cleaned (1 to 40 characters).
+  name    String
+  // Turkish case-folded name; makes "İş" and "iş" the same tag per user.
+  nameKey String
+  // Palette key ("blue"), never a colour value.
+  color   String
+
+  pages DocumentTag[]
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, nameKey])
+}
+
+// A tag on a page. The page may belong to anyone the tag's owner can read
+// from; access is checked when the tag is attached and again when listing.
+model DocumentTag {
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  tagId String
+  tag   Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@id([documentId, tagId])
+  @@index([tagId])
 }

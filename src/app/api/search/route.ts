@@ -9,9 +9,11 @@ import {
   escapeLike,
   foldForSearch,
 } from "@/lib/text-fold"
+import { readablePagesCte } from "@/lib/tags"
 
 const MAX_QUERY_LENGTH = 200
 const MAX_RESULTS = 20
+const MAX_TAG_ID_LENGTH = 64
 
 interface SearchRow {
   id: string
@@ -21,9 +23,12 @@ interface SearchRow {
   contentText: string | null
 }
 
-// GET /api/search?q=...
+// GET /api/search?q=...&tag=...
 // Searches titles and content of every page the user can reach: their own
-// pages, pages shared with them, and everything below those pages.
+// pages, pages shared with them, and everything below those pages. `tag`
+// (one of the caller's own tags) limits the results to pages with that tag;
+// with a tag the text may be empty, which lists the tag's pages. Another
+// user's tag id simply finds nothing.
 export async function GET(request: Request) {
   try {
     const user = await getSession()
@@ -32,8 +37,10 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url)
-    const query = searchParams.get("q")?.trim().slice(0, MAX_QUERY_LENGTH)
-    if (!query) return NextResponse.json([])
+    const query = searchParams.get("q")?.trim().slice(0, MAX_QUERY_LENGTH) ?? ""
+    // Tags: optional filter by one of the caller's own tags.
+    const tagId = searchParams.get("tag")?.trim().slice(0, MAX_TAG_ID_LENGTH) || null
+    if (!query && !tagId) return NextResponse.json([])
 
     // Both sides are folded the same way (case, Turkish letters), and the
     // user's wildcards are escaped so "%" and "_" only match themselves.
@@ -41,32 +48,36 @@ export async function GET(request: Request) {
     const fold = (column: Prisma.Sql) =>
       Prisma.sql`lower(translate(${column}, ${SQL_FOLD_FROM}, ${SQL_FOLD_TO}))`
 
+    const textFilter = query
+      ? Prisma.sql`AND (
+          ${fold(Prisma.sql`d.title`)} LIKE ${pattern} ESCAPE '\\'
+          OR ${fold(Prisma.sql`coalesce(d."contentText", '')`)} LIKE ${pattern} ESCAPE '\\'
+        )`
+      : Prisma.empty
+    // Tags: the tag must belong to the caller, so a foreign id matches nothing.
+    const tagFilter = tagId
+      ? Prisma.sql`AND EXISTS (
+          SELECT 1 FROM "DocumentTag" dt
+          JOIN "Tag" t ON t.id = dt."tagId"
+          WHERE dt."documentId" = d.id AND t.id = ${tagId} AND t."userId" = ${user.id}
+        )`
+      : Prisma.empty
+
     const rows = await prisma.$queryRaw<SearchRow[]>`
-      WITH RECURSIVE reachable AS (
-        SELECT d.id FROM "Document" d WHERE d."userId" = ${user.id}
-        UNION
-        SELECT c."documentId" FROM "Collaborator" c WHERE c."userId" = ${user.id}
-        UNION
-        SELECT child.id
-        FROM "Document" child
-        JOIN reachable r ON child."parentId" = r.id
-      )
+      WITH RECURSIVE ${readablePagesCte(user.id)}
       SELECT d.id, d.title, d.icon, d."parentId", d."contentText"
       FROM "Document" d
       JOIN reachable r ON r.id = d.id
       WHERE d."isArchived" = false
-        AND (
-          ${fold(Prisma.sql`d.title`)} LIKE ${pattern} ESCAPE '\\'
-          OR ${fold(Prisma.sql`coalesce(d."contentText", '')`)} LIKE ${pattern} ESCAPE '\\'
-        )
+        ${textFilter}
+        ${tagFilter}
       ORDER BY d."updatedAt" DESC
       LIMIT ${MAX_RESULTS}
     `
 
     const results = rows.map((doc) => {
-      const contentSnippet = doc.contentText
-        ? buildSnippet(doc.contentText, query)
-        : null
+      const contentSnippet =
+        query && doc.contentText ? buildSnippet(doc.contentText, query) : null
       return {
         id: doc.id,
         title: doc.title,

@@ -74,6 +74,19 @@ export function collectFileReferences(
   return into
 }
 
+/**
+ * The upload path of a value that is, as a whole, the address of one
+ * uploaded file (absolute or relative, e.g. an image source), relative to
+ * the upload directory: "u1/0f3c.png". Null for anything else, including
+ * text that only mentions such an address. Used by the public page, which
+ * rewrites these addresses and serves exactly the files they name.
+ */
+export function uploadPathOfUrl(value: unknown): string | null {
+  if (typeof value !== "string" || !value.includes("api/files/")) return null
+  const whole = WHOLE_FILE_URL.exec(value.trim())
+  return whole ? normalizeUploadPath(whole[1]) : null
+}
+
 function addReferencesInText(text: string, into: Set<string>): void {
   if (!text.includes("api/files/")) return
 

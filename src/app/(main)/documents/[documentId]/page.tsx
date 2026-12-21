@@ -38,6 +38,8 @@ import { reportUnauthorized } from "@/lib/session-check"
 import { timeoutSignal } from "@/lib/abort"
 import { stableStringify } from "@/lib/utils"
 import { displayTitle } from "@/lib/page-title"
+// Tags: the user's own tags under the title.
+import { PageTags } from "@/components/tags/page-tags"
 
 interface Crumb {
   id: string
@@ -656,6 +658,8 @@ export default function DocumentPage() {
               share one left edge. */}
           <div className="px-5 md:px-[54px]">
             <Toolbar document={document} onUpdate={updateDocument} canEdit={canEdit} />
+            {/* Tags: personal, so viewers get them too; not in the trash. */}
+            {!document.isArchived && <PageTags documentId={document.id} />}
             {showOutline && (
               <div className="mb-4 rounded-lg border border-border p-3 lg:hidden">
                 <Outline editor={outlineEditor} />

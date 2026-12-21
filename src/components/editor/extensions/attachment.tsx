@@ -15,6 +15,7 @@ import {
   FileSpreadsheet,
   FileText,
   FileType,
+  FileX,
   Presentation,
   Trash2,
   type LucideIcon,
@@ -31,6 +32,7 @@ import {
   validateAttachmentFile,
   type AttachmentKind,
 } from "@/lib/attachment-rules"
+import { publicAttachmentUrl } from "@/lib/public-link"
 import { reportUnauthorized } from "@/lib/session-check"
 import { isUploadAbort, uploadAttachment } from "@/lib/upload-attachment"
 import { iconElement, iconSpec, type IconShape } from "./block-icons"
@@ -41,6 +43,31 @@ import { useEditable } from "./use-editable"
 // stores its id, name, type and size. While a file uploads, a placeholder
 // widget marks the spot. The widget is a decoration, not document content,
 // so a half-finished or failed upload is never saved with the page.
+
+export interface AttachmentOptions {
+  /**
+   * Token of the public page the editor shows, or null in the app. On a
+   * public page files are downloaded through the public route under the
+   * token instead of /api/attachments, which needs a session.
+   */
+  publicToken: string | null
+}
+
+/**
+ * True for a block on a public page without an attachment of that page. The
+ * server keeps nothing of such a block (no name, type or size), so it shows
+ * one neutral line instead of a card with placeholder values.
+ */
+function isUnavailableOnPublicPage(options: AttachmentOptions, attachmentId: string | null): boolean {
+  return Boolean(options.publicToken) && !attachmentId
+}
+
+/** Download address of an attachment in this editor, or null. */
+function downloadUrl(options: AttachmentOptions, attachmentId: unknown): string | null {
+  return options.publicToken
+    ? publicAttachmentUrl(options.publicToken, attachmentId)
+    : attachmentUrl(attachmentId)
+}
 
 export interface AttachmentStorage {
   /** The page the editor shows; files are attached to it. */
@@ -211,7 +238,7 @@ function removeDeletedBlock(
   )
 }
 
-function AttachmentView({ node, editor, getPos }: ReactNodeViewProps) {
+function AttachmentView({ node, editor, getPos, extension }: ReactNodeViewProps) {
   const attrs = normalizeAttachmentAttrs(node.attrs)
   const editable = useEditable(editor)
   const [confirming, setConfirming] = useState(false)
@@ -219,7 +246,8 @@ function AttachmentView({ node, editor, getPos }: ReactNodeViewProps) {
   const [checking, setChecking] = useState(false)
   const type = attachmentTypeForMime(attrs.mimeType)
   const Icon = type ? KIND_ICONS[type.kind] : FileIcon
-  const href = attachmentUrl(attrs.attachmentId)
+  const options = extension.options as AttachmentOptions
+  const href = downloadUrl(options, attrs.attachmentId)
   const { attachmentId, name } = attrs
 
   const onDownload = async (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -244,6 +272,21 @@ function AttachmentView({ node, editor, getPos }: ReactNodeViewProps) {
     const deleted = await deleteAttachmentFile(attachmentId)
     setDeleting(false)
     if (deleted) removeDeletedBlock(editor, getPos, attachmentId)
+  }
+
+  if (isUnavailableOnPublicPage(options, attachmentId)) {
+    return (
+      <NodeViewWrapper data-type="attachment" className="attachment-block">
+        <div className="attachment-card is-unavailable">
+          <span className="attachment-icon" aria-hidden="true">
+            <FileX />
+          </span>
+          <span className="attachment-text">
+            <span className="attachment-name">{MISSING_FILE}</span>
+          </span>
+        </div>
+      </NodeViewWrapper>
+    )
   }
 
   return (
@@ -302,10 +345,14 @@ function AttachmentView({ node, editor, getPos }: ReactNodeViewProps) {
 }
 
 /** Dosya Eki: a file attached to the page, with its name, type and size. */
-export const Attachment = Node.create<Record<string, never>, AttachmentStorage>({
+export const Attachment = Node.create<AttachmentOptions, AttachmentStorage>({
   name: "attachment",
   group: "block",
   atom: true,
+
+  addOptions() {
+    return { publicToken: null }
+  },
 
   addStorage() {
     return { documentId: null }
@@ -369,7 +416,14 @@ export const Attachment = Node.create<Record<string, never>, AttachmentStorage>(
   // the exported file still leads to the file.
   renderHTML({ node, HTMLAttributes }) {
     const attrs = normalizeAttachmentAttrs(node.attrs)
-    const href = attachmentUrl(attrs.attachmentId)
+    if (isUnavailableOnPublicPage(this.options, attrs.attachmentId)) {
+      return [
+        "div",
+        mergeAttributes(HTMLAttributes, { "data-type": "attachment", class: "attachment" }),
+        ["span", { class: "attachment-name" }, MISSING_FILE],
+      ]
+    }
+    const href = downloadUrl(this.options, attrs.attachmentId)
     return [
       "a",
       mergeAttributes(HTMLAttributes, {

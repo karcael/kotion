@@ -1,0 +1,32 @@
+/* Public pages (Herkese Açık Bağlantı, /p/<token>). Blocks that are links in
+   the app are plain text here: no pointer, no hover lift, no arrow. Loaded by
+   src/app/p/layout.tsx only. */
+
+.page-link-inner.is-static {
+  cursor: default;
+}
+
+.page-link-inner.is-static:hover {
+  border-color: var(--border-c);
+  background: linear-gradient(135deg, var(--muted-bg), color-mix(in srgb, var(--muted-bg) 80%, var(--background)));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transform: none;
+}
+
+.page-link-inner.is-static:hover .page-link-icon {
+  border-color: var(--border-c);
+  background: var(--background);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.public-page .ProseMirror .sub-page-link:not([href]) {
+  cursor: default;
+}
+
+.public-page .ProseMirror .sub-page-link:not([href]):hover {
+  background: transparent;
+}
+
+.public-page .sub-page-link:not([href]) .sub-page-arrow {
+  display: none;
+}

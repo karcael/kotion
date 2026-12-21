@@ -10,6 +10,8 @@ node scripts/e2e/sharing.cjs     # sharing, deletion, registration, rate limit, 
 node scripts/e2e/trash-lists-search.cjs
 node scripts/e2e/account.cjs     # sessions, account settings, password change
 node scripts/e2e/modules.cjs     # attachments, link preview refusals, page titles, people, CSP
+node scripts/e2e/tags.cjs        # personal tags: privacy, access, trash, counts, tag filter
+node scripts/e2e/public-link.cjs # public links; trips the limiter for unknown links, restart the dev server before a second run
 ```
 
 `shot.cjs` takes a screenshot at any viewport size while signed in as a test account, which is how phone and dark layouts are checked:

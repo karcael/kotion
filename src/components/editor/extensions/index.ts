@@ -30,6 +30,8 @@ import { SlashCommand } from "../slash-command"
 interface ExtensionOptions {
   onImageRequest?: (range: { from: number; to: number }) => void
   onPageLinkRequest?: (range: { from: number; to: number }) => void
+  /** Token of the public page the editor shows (read-only, no session). */
+  publicToken?: string
 }
 
 export function getEditorExtensions(opts: ExtensionOptions = {}): Extensions {
@@ -89,7 +91,7 @@ export function getEditorExtensions(opts: ExtensionOptions = {}): Extensions {
     ToggleSummary,
     ToggleContent,
     SubPage,
-    Attachment,
+    Attachment.configure({ publicToken: opts.publicToken ?? null }),
     LinkCard,
     Embed,
     UrlPaste,

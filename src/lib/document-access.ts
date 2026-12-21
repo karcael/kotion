@@ -39,7 +39,8 @@ export interface AccessInfo {
 }
 
 export interface DocumentWithAccess extends AccessInfo {
-  document: Document
+  /** The page record without its public link fields (omitted in prisma.ts). */
+  document: Omit<Document, "publicToken" | "publicSince">
 }
 
 // Loads the page and all its ancestors in one query, together with the

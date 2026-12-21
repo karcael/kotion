@@ -1,6 +1,6 @@
 import { createRequire } from "node:module"
 import { describe, expect, it } from "vitest"
-import { attachmentFilePath, collectFileReferences } from "./file-references"
+import { attachmentFilePath, collectFileReferences, uploadPathOfUrl } from "./file-references"
 
 // scripts/orphan-files.cjs carries a copy of this logic so it can run under
 // plain node inside the production image. Both copies must pass every case.
@@ -172,5 +172,23 @@ describe.each([
     collect("/api/files/u1/cover.webp", into)
     collect(doc(image("/api/files/u1/a.png"), image("/api/files/u1/a.png?v=2")), into)
     expect([...into].sort()).toEqual(["u1/a.png", "u1/cover.webp"])
+  })
+})
+
+describe("uploadPathOfUrl", () => {
+  it("reads the path of a value that is one file address", () => {
+    expect(uploadPathOfUrl("/api/files/u1/a.png")).toBe("u1/a.png")
+    expect(uploadPathOfUrl("https://notes.example.com/api/files/u1/a.png?v=2")).toBe("u1/a.png")
+    expect(uploadPathOfUrl("/api/files/u1/eski%20dosya.png")).toBe("u1/eski dosya.png")
+    expect(uploadPathOfUrl(" /api/files/u1/./a.png ")).toBe("u1/a.png")
+  })
+
+  it("ignores text that only mentions an address, and other values", () => {
+    expect(uploadPathOfUrl("bkz. /api/files/u1/a.png")).toBeNull()
+    expect(uploadPathOfUrl("/api/attachments/att1")).toBeNull()
+    expect(uploadPathOfUrl("/api/files/")).toBeNull()
+    expect(uploadPathOfUrl("/api/files/../../etc/passwd")).toBeNull()
+    expect(uploadPathOfUrl(null)).toBeNull()
+    expect(uploadPathOfUrl(["/api/files/u1/a.png"])).toBeNull()
   })
 })

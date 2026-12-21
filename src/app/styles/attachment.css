@@ -74,6 +74,12 @@
   color: var(--muted-fg);
 }
 
+/* A public page's block without a file of that page: one neutral line. */
+.attachment-card.is-unavailable .attachment-name {
+  font-weight: 400;
+  color: var(--muted-fg);
+}
+
 /* Overrides the editor's link look: this is a control, not linked text. */
 .ProseMirror .attachment-download,
 .attachment-delete {
