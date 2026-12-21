@@ -27,7 +27,7 @@ import {
 import { isCellAlign, type CellAlign } from "./cell-align"
 
 /** Largest table the size picker offers. */
-export const MAX_TABLE_SIZE = 20
+const MAX_TABLE_SIZE = 20
 
 export function clampTableSize(rows: number, cols: number) {
   const clamp = (n: number) =>

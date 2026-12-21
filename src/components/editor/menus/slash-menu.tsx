@@ -145,6 +145,7 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(function Sl
 
   // A new query starts again from the first result.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- resets the selection for new results
     setSelected(0)
     setStep(null)
   }, [hits])

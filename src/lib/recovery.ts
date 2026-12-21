@@ -23,7 +23,7 @@ export function recoveryKey(documentId: string): string {
   return `${KEY_PREFIX}${documentId}`
 }
 
-export function isRecoveryKey(key: string): boolean {
+function isRecoveryKey(key: string): boolean {
   return key.startsWith(KEY_PREFIX)
 }
 

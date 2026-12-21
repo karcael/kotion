@@ -66,6 +66,7 @@ export function TrashBox({ onClose }: TrashBoxProps) {
   }
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the list once on open
     fetchTrash()
   }, [])
 

@@ -11,7 +11,8 @@
     "db:studio": "prisma studio",
     "db:backfill-content-text": "tsx scripts/backfill-content-text.ts",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "lint": "eslint ."
   },
   "dependencies": {
     "@floating-ui/dom": "^1.8.1",
@@ -54,11 +55,11 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.2.2",
-    "@types/bcryptjs": "^2.4.0",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "@types/uuid": "^10.0.0",
+    "eslint": "10.17.0",
+    "eslint-config-next": "16.5.3",
     "prisma": "^7.10.1",
     "tailwindcss": "^4.2.2",
     "tsx": "^4.21.0",

@@ -15,7 +15,7 @@ export const SESSION_MAX_AGE_SECONDS = 12 * DAY_SECONDS
 export const SESSION_ABSOLUTE_MAX_SECONDS = 90 * DAY_SECONDS
 
 /** A valid token older than this is replaced on the next user-driven request. */
-export const SESSION_RENEW_AFTER_SECONDS = DAY_SECONDS
+const SESSION_RENEW_AFTER_SECONDS = DAY_SECONDS
 
 /**
  * Header sent by background polls (editor sync, session check, invitation

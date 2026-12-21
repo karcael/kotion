@@ -3,7 +3,6 @@
 import { Button } from "@/components/ui/button"
 import { displayTitle } from "@/lib/page-title"
 import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
 import { Check, X, Mail } from "lucide-react"
 import { toast } from "sonner"
 import { useSidebar } from "@/stores/use-sidebar"
@@ -19,7 +18,6 @@ interface Invitation {
 }
 
 export function InvitationList() {
-  const router = useRouter()
   const { refresh } = useSidebar()
   const [invitations, setInvitations] = useState<Invitation[]>([])
 
@@ -31,13 +29,14 @@ export function InvitationList() {
         setInvitations(data)
       }
     } catch {
-      // sessiz hata
+      // Ignored: the next poll tries again.
     }
   }
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the list on mount, then polls
     fetchInvitations()
-    // Her 30 saniyede kontrol et
+    // Check every 30 seconds.
     const interval = setInterval(fetchInvitations, 30000)
     return () => clearInterval(interval)
   }, [])

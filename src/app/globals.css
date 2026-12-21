@@ -4,10 +4,10 @@
 @import "./styles/menus.css";
 @import "./styles/code-media.css";
 
-/* next-themes için class tabanlı karanlık mod */
+/* Class-based dark mode for next-themes */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Tailwind tema tanımları */
+/* Tailwind theme definitions */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -34,7 +34,7 @@
   --color-danger: var(--danger-fg);
 }
 
-/* Aydınlık tema */
+/* Light theme */
 :root {
   --background: #ffffff;
   --foreground: #37352f;
@@ -61,7 +61,7 @@
   --secondary-fg: #37352f;
 }
 
-/* Karanlık tema */
+/* Dark theme */
 .dark {
   --background: #191919;
   --foreground: #e6e6e5;
@@ -126,13 +126,13 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Seçim rengi */
+/* Selection colour */
 ::selection {
   background: var(--accent-c);
   color: var(--accent-fg);
 }
 
-/* Kaydırma çubuğu */
+/* Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -154,7 +154,7 @@ body {
 }
 
 
-/* Geçiş animasyonları */
+/* Transition animations */
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -191,7 +191,7 @@ body {
   animation: scaleIn 0.15s ease-out;
 }
 
-/* ======== Sürükle-Bırak Tutamacı ======== */
+/* ======== Drag handle ======== */
 .drag-handle {
   display: flex;
   align-items: center;
@@ -214,7 +214,7 @@ body {
   cursor: grabbing;
 }
 
-/* Sürüklenen blok */
+/* Block being dragged */
 .dragging-block {
   opacity: 0.4;
   outline: 2px dashed var(--accent-c);
@@ -222,7 +222,7 @@ body {
   border-radius: 4px;
 }
 
-/* Bırakma göstergesi */
+/* Drop indicator */
 .drop-indicator {
   height: 3px;
   background: var(--accent-c);
@@ -231,7 +231,7 @@ body {
   box-shadow: 0 0 6px var(--accent-c);
 }
 
-/* ======== Tiptap Editör Stilleri ======== */
+/* ======== Tiptap editor styles ======== */
 .ProseMirror {
   outline: none;
   min-height: 200px;
@@ -340,7 +340,7 @@ body {
   margin: 0.75em 0;
 }
 
-/* Sayfa bağlantısı bloğu */
+/* Page link block */
 .page-link-block {
   margin: 0.75em 0;
 }
@@ -420,7 +420,7 @@ body {
   opacity: 1;
 }
 
-/* Yapılacaklar listesi */
+/* To-do list */
 .ProseMirror ul[data-type="taskList"] {
   list-style: none;
   padding-left: 0;
@@ -450,33 +450,6 @@ body {
   color: var(--muted-fg);
 }
 
-/* ======== İşbirliği İmleçleri ======== */
-.collaboration-cursor__caret {
-  position: relative;
-  margin-left: -1px;
-  margin-right: -1px;
-  border-left: 2px solid;
-  border-right: 0;
-  word-break: normal;
-  pointer-events: none;
-}
-
-.collaboration-cursor__label {
-  position: absolute;
-  top: -1.5em;
-  left: -1px;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-  color: #fff;
-  padding: 2px 6px;
-  border-radius: 6px 6px 6px 0;
-  user-select: none;
-  pointer-events: none;
-  font-family: inherit;
-}
-
 /* Mobile: narrow side gutters */
 @media (max-width: 768px) {
   .ProseMirror {
@@ -501,7 +474,7 @@ body {
   height: 0;
 }
 
-/* Link vurgusu */
+/* Links */
 .ProseMirror a {
   color: var(--accent-c);
   text-decoration: underline;
@@ -513,7 +486,7 @@ body {
   opacity: 0.8;
 }
 
-/* Mark vurgusu */
+/* Highlight (mark) */
 .ProseMirror mark {
   background-color: #fff3bf;
   border-radius: 2px;

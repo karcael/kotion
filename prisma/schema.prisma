@@ -66,6 +66,11 @@ model Document {
   // Whether the outline (list of headings) is shown next to this page.
   showOutline Boolean @default(false)
   position    Int     @default(0)
+  // When the title or the content last changed. Unlike updatedAt it is not
+  // touched by reordering, favouriting, trashing or the outline switch, so
+  // "recent pages" follows real edits. Null for pages not edited since the
+  // column was added; those fall back to updatedAt.
+  lastEditedAt DateTime?
 
   parentId String?
   parent   Document?  @relation("ParentChild", fields: [parentId], references: [id], onDelete: SetNull)

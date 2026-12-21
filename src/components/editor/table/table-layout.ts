@@ -14,10 +14,10 @@ import {
 } from "./table-dom"
 
 /** Handles are 24 by 16 pixels; the long side runs along the row or column. */
-export const HANDLE_LONG = 24
+const HANDLE_LONG = 24
 export const HANDLE_SHORT = 16
 /** Thickness of the add bars and their distance from the table. */
-export const BAR = 20
+const BAR = 20
 export const GAP = 4
 /**
  * How far the row handle reaches out of the table's left edge. The block

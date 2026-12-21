@@ -9,8 +9,6 @@ import {
   type DocumentRole,
 } from "./access-rules"
 
-export type { DocumentRole }
-
 /** One page on the way from a document up to its root. */
 interface ChainRow {
   id: string

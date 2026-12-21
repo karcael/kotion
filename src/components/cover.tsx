@@ -1,7 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import { ImageIcon, X } from "lucide-react"
+import { X } from "lucide-react"
 
 interface CoverProps {
   url: string
@@ -12,6 +12,8 @@ interface CoverProps {
 export function Cover({ url, onRemove }: CoverProps) {
   return (
     <div className="group relative h-[35vh] w-full overflow-hidden">
+      {/* User uploads are served as they are; the image optimizer is off (next.config.ts). */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={url}
         alt="Kapak görseli"

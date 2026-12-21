@@ -30,7 +30,7 @@ import {
 } from "./block-actions"
 
 /** Names shown at the top of the menu. Blocks not listed show "Blok". */
-export const BLOCK_LABELS: Record<string, string> = {
+const BLOCK_LABELS: Record<string, string> = {
   paragraph: "Metin",
   bulletList: "Madde Listesi",
   orderedList: "Numaralı Liste",

@@ -5,7 +5,7 @@ import { getAccessInfo } from "@/lib/document-access"
 
 type RouteParams = { params: Promise<{ invitationId: string }> }
 
-// PATCH /api/invitations/[invitationId] — Onayla veya reddet
+// PATCH /api/invitations/[invitationId]: accept or decline
 export async function PATCH(request: Request, { params }: RouteParams) {
   try {
     const user = await getSession()
@@ -49,7 +49,6 @@ export async function PATCH(request: Request, { params }: RouteParams) {
           { status: 409 }
         )
       }
-      // İşbirlikçi kaydı oluştur
       await prisma.collaborator.upsert({
         where: {
           documentId_userId: {
@@ -68,7 +67,6 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       })
     }
 
-    // Davet durumunu güncelle
     const updated = await prisma.invitation.update({
       where: { id: invitationId },
       data: {
@@ -87,7 +85,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
   }
 }
 
-// DELETE /api/invitations/[invitationId] — Daveti iptal et (gönderen tarafından)
+// DELETE /api/invitations/[invitationId]: cancel an invitation
 export async function DELETE(request: Request, { params }: RouteParams) {
   try {
     const user = await getSession()

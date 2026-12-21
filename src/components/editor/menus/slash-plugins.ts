@@ -43,7 +43,7 @@ function isInCode(state: EditorState, pos: number): boolean {
   return Boolean(state.doc.resolve(pos).parent.type.spec.code)
 }
 
-export function runSlashChoice(editor: Editor, range: Range, choice: SlashChoice): void {
+function runSlashChoice(editor: Editor, range: Range, choice: SlashChoice): void {
   if (choice.kind === "columns") insertColumns(editor, range, choice.count)
   else choice.item.run(editor, range)
 }

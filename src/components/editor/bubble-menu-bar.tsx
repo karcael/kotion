@@ -106,6 +106,7 @@ export function BubbleMenuBar({ editor, editable = true }: BubbleMenuBarProps) {
   // Back to the plain bar whenever it goes away.
   useEffect(() => {
     if (!available) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- resets the bar when it goes away
       setMode("tools")
       setPanel(null)
     }

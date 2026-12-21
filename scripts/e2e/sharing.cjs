@@ -4,7 +4,7 @@
 const creds = require("./.accounts.json")
 const B = "http://localhost:3000"
 let pass = 0, fail = 0
-const ok = (name, cond, extra = "") => { cond ? pass++ : fail++; console.log(`${cond ? "PASS" : "FAIL"}  ${name}${extra ? "  -> " + extra : ""}`) }
+const ok = (name, cond, extra = "") => { if (cond) pass++; else fail++; console.log(`${cond ? "PASS" : "FAIL"}  ${name}${extra ? "  -> " + extra : ""}`) }
 
 async function login(c) {
   const r = await fetch(B + "/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: c.email, password: c.password }) })
@@ -18,7 +18,8 @@ async function login(c) {
 }
 
 ;(async () => {
-  const O = await login(creds.owner), E = await login(creds.editor), V = await login(creds.viewer)
+  const O = await login(creds.owner), E = await login(creds.editor)
+  await login(creds.viewer)
   const mk = async (who, title, parentId) => (await who("POST", "/api/documents", { title, parentId })).json
   const tag = "P2-" + Date.now().toString(36)
 

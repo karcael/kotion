@@ -17,7 +17,7 @@ const MAX_GRID = 10
  * Inserts a table with a header row at the cursor and puts the cursor in its
  * first cell. Sizes are kept between 1 and 20.
  */
-export function insertTable(editor: Editor, rows: number, cols: number): boolean {
+function insertTable(editor: Editor, rows: number, cols: number): boolean {
   const size = clampTableSize(rows, cols)
   return editor
     .chain()
@@ -26,7 +26,7 @@ export function insertTable(editor: Editor, rows: number, cols: number): boolean
     .run()
 }
 
-export const tableSizeLabel = (rows: number, cols: number) =>
+const tableSizeLabel = (rows: number, cols: number) =>
   `${cols} sütun, ${rows} satır`
 
 interface TableSizePickerProps {
@@ -41,7 +41,7 @@ interface TableSizePickerProps {
  * Grid for choosing the size of a new table. The pointer or the arrow keys
  * pick the size, a click or Enter confirms, Escape closes.
  */
-export function TableSizePicker({
+function TableSizePicker({
   anchor,
   onSelect,
   onClose,
@@ -156,6 +156,7 @@ export function TableInsertPicker({ editor, onClose }: TableInsertPickerProps) {
       // The selection can point outside the rendered document for a moment.
       anchor.current = editor.view.dom
     }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- shows the picker once its anchor is measured
     setReady(true)
   }, [editor])
 

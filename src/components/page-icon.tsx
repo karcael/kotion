@@ -3,7 +3,6 @@
 import { createElement } from "react"
 import { icons, FileText } from "lucide-react"
 
-// İkon renkleri
 export const ICON_COLORS = [
   { name: "Gri", value: "#787774" },
   { name: "Kahverengi", value: "#9F6B53" },
@@ -90,13 +89,14 @@ export function PageIcon({
   }
 
   if (parsed.type === "image") {
+    // eslint-disable-next-line @next/next/no-img-element -- user uploads; the image optimizer is off
     return <img src={parsed.value} alt="" className={`rounded-sm object-cover ${className}`} style={{ width: size, height: size }} />
   }
 
   if (parsed.type === "lucide") {
     const Comp = icons[parsed.iconName as keyof typeof icons]
     if (!Comp) return <FileText style={{ width: size, height: size }} className={`opacity-50 ${className}`} />
-    return createElement(Comp as any, { size, color: parsed.color, strokeWidth: 2, className })
+    return createElement(Comp, { size, color: parsed.color, strokeWidth: 2, className })
   }
 
   return <span className={`leading-none ${className}`} style={{ fontSize: size }}>{parsed.value}</span>

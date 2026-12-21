@@ -8,7 +8,17 @@ import { sweepTrash } from "@/lib/trash"
 import { extractPlainText } from "@/lib/tiptap-text"
 import { UNTITLED } from "@/lib/page-title"
 
-// GET /api/documents - Dokümanları listele
+const RECENT_LIMIT = 6
+
+interface RecentRow {
+  id: string
+  title: string
+  icon: string | null
+  parentId: string | null
+  updatedAt: Date
+}
+
+// GET /api/documents: list pages
 export async function GET(request: Request) {
   try {
     const user = await getSession()
@@ -24,13 +34,13 @@ export async function GET(request: Request) {
     const all = searchParams.get("all") === "true"
     const recent = searchParams.get("recent") === "true"
 
-    // Paylaşılan dokümanlar
+    // Pages shared with the user.
     if (shared) {
       const sharedDocs = await getSharedDocuments(user.id)
       return NextResponse.json(sharedDocs)
     }
 
-    // Tüm sayfalar (alt sayfalar dahil) — sayfa bağlantısı dialogu için
+    // All pages, sub-pages included, for the page link dialog.
     if (all) {
       const documents = await prisma.document.findMany({
         where: { userId: user.id, isArchived: false },
@@ -45,20 +55,26 @@ export async function GET(request: Request) {
       return NextResponse.json(documents)
     }
 
-    // Recently updated documents
+    // Recently edited pages: the user's own pages and pages shared with them
+    // directly. Sorted by the last real edit (title or content); pages not
+    // edited since lastEditedAt was added fall back to updatedAt. The time
+    // shown is returned as `updatedAt`, the field the client reads.
     if (recent) {
-      const documents = await prisma.document.findMany({
-        where: {
-          isArchived: false,
-          OR: [
-            { userId: user.id },
-            { collaborators: { some: { userId: user.id } } },
-          ],
-        },
-        orderBy: { updatedAt: "desc" },
-        take: 6,
-        select: { id: true, title: true, icon: true, updatedAt: true, parentId: true },
-      })
+      const documents = await prisma.$queryRaw<RecentRow[]>`
+        SELECT d.id, d.title, d.icon, d."parentId",
+               coalesce(d."lastEditedAt", d."updatedAt") AS "updatedAt"
+        FROM "Document" d
+        WHERE d."isArchived" = false
+          AND (
+            d."userId" = ${user.id}
+            OR EXISTS (
+              SELECT 1 FROM "Collaborator" c
+              WHERE c."documentId" = d.id AND c."userId" = ${user.id}
+            )
+          )
+        ORDER BY coalesce(d."lastEditedAt", d."updatedAt") DESC, d.id
+        LIMIT ${RECENT_LIMIT}
+      `
       return NextResponse.json(documents)
     }
 
@@ -96,8 +112,8 @@ export async function GET(request: Request) {
         createdAt: true,
         updatedAt: true,
         position: true,
-        // Yalnızca arşivlenmemiş çocukları say; aksi halde tüm çocukları çöpe
-        // taşınmış bir sayfada boş genişletme oku görünür.
+        // Count only children that are not archived; otherwise a page whose
+        // children all went to the trash shows an empty expand arrow.
         _count: { select: { children: { where: { isArchived: false } } } },
       },
     })
@@ -112,7 +128,7 @@ export async function GET(request: Request) {
   }
 }
 
-// POST /api/documents - Doküman oluştur
+// POST /api/documents: create a page
 export async function POST(request: Request) {
   try {
     const user = await getSession()
@@ -135,9 +151,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Geçersiz istek." }, { status: 400 })
     }
 
-    // Bir üst sayfaya bağlanıyorsa, kullanıcının o sayfada en az düzenleme
-    // yetkisi olduğunu doğrula; aksi halde yabancı bir sayfanın altına ekleme
-    // (cross-tenant) yapılabilir.
+    // When the page goes under a parent, check that the user may at least
+    // edit that parent; otherwise pages could be added under someone else's
+    // page (cross-tenant).
     if (parentId) {
       const parentAccess = await getAccessInfo(String(parentId), user.id)
       if (!parentAccess || parentAccess.role === "VIEWER") {
@@ -179,6 +195,7 @@ export async function POST(request: Request) {
         parentId: parentId || null,
         userId: user.id,
         position: (last._max.position ?? -1) + 1,
+        lastEditedAt: new Date(),
         ...(content ? { content, contentText: extractPlainText(content) } : {}),
         ...(icon ? { icon } : {}),
       },

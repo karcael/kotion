@@ -153,7 +153,10 @@ export function ShareDialog({ documentId, onClose }: ShareDialogProps) {
   }
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the list for this page
     fetchCollaborators()
+    // fetchCollaborators is re-created on every render; only a new page reloads.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [documentId])
 
   const handleInvite = async (e: React.FormEvent) => {

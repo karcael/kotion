@@ -65,7 +65,7 @@ export async function GET(request: Request, { params }: RouteParams) {
   }
 }
 
-// DELETE /api/documents/[documentId]/collaborators — İşbirlikçi kaldır
+// DELETE /api/documents/[documentId]/collaborators: remove a collaborator
 export async function DELETE(request: Request, { params }: RouteParams) {
   try {
     const user = await getSession()

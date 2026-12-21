@@ -29,3 +29,16 @@ node scripts/e2e/setup.cjs
 ```
 
 The accounts only exist in the local development database. Never point these scripts at production.
+
+## Unused Uploads Report
+
+`scripts/orphan-files.cjs` lists uploaded files that no page refers to and that are older than 30 days, with size and age, plus totals. A file counts as referenced when its `/api/files/...` address appears anywhere in a page's icon, cover or content (every page, trash included, since trashed pages can be restored) or in an account picture. The reference logic is a copy of `src/lib/file-references.ts`, the source of truth; `src/lib/file-references.test.ts` runs the same cases against both copies.
+
+The script only reads. It has no deletion code, reads the database in a read-only transaction and refuses any argument that asks for a deletion. It needs `DATABASE_URL` (taken from `.env` in the working directory when not set) and finds the upload directory the way the app does (`UPLOAD_DIR`, otherwise `./data/uploads`).
+
+```bash
+node scripts/orphan-files.cjs                                  # local development
+docker compose exec -T app node - < scripts/orphan-files.cjs   # inside the production container
+```
+
+Unlike the checks above, this one is safe to run against production.

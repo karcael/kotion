@@ -128,7 +128,7 @@ async function toDataUri(url: string): Promise<string> {
   }
 }
 
-export async function documentToHTML(doc: ExportDoc): Promise<string> {
+async function documentToHTML(doc: ExportDoc): Promise<string> {
   const content = await withCurrentSubPages(doc.content)
   let bodyHTML = generateHTML(
     (content as Record<string, unknown>) ?? { type: "doc", content: [] },

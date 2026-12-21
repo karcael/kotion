@@ -52,6 +52,7 @@ export function UserItem({ user }: UserItemProps) {
     // Leave nothing of this account behind in a shared browser, and load the
     // login page from scratch so no in-memory state survives the sign out.
     clearAllRecovery()
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load on purpose, see above
     window.location.assign("/login")
   }
 

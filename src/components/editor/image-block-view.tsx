@@ -65,6 +65,7 @@ export function ImageBlockView({
   const stopResizeRef = useRef<(() => void) | null>(null)
 
   // A new address deserves a new attempt.
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- resets the error when the address changes
   useEffect(() => setBroken(false), [attrs.src])
 
   // End a resize that is still running when the view goes away.

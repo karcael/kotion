@@ -129,6 +129,7 @@ export function Outline({ editor, onNavigate, className }: OutlineProps) {
   // without an "update" event, so transactions are watched instead.
   useEffect(() => {
     if (!editor) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the list when the editor goes away
       setItems([])
       return
     }
@@ -153,6 +154,7 @@ export function Outline({ editor, onNavigate, className }: OutlineProps) {
   // Mark the heading of the section being read.
   useEffect(() => {
     if (!editor || editor.isDestroyed || items.length === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the mark when there is nothing to follow
       setActive(null)
       return
     }

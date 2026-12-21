@@ -83,6 +83,7 @@ export function Sidebar({ user }: SidebarProps) {
     isResizingRef.current = false
     setIsResizing(false)
     document.removeEventListener("mousemove", handleMouseMove)
+    // eslint-disable-next-line react-hooks/immutability -- removes itself; it is assigned before it can run
     document.removeEventListener("mouseup", handleMouseUp)
   }, [setIsResizing, handleMouseMove])
 

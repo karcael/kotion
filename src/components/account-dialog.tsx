@@ -226,6 +226,7 @@ function AppearanceSection() {
   const { theme, setTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
   // The stored theme is only known in the browser.
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- marks the first client render
   useEffect(() => setMounted(true), [])
   const active = mounted ? theme ?? "system" : null
 
@@ -288,6 +289,7 @@ function SessionsSection() {
   }, [])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the list when the section opens
     load()
     window.addEventListener(SESSIONS_CHANGED, load)
     return () => window.removeEventListener(SESSIONS_CHANGED, load)
@@ -329,6 +331,8 @@ function SessionsSection() {
       return
     }
     clearAllRecovery()
+    // A full load, so no in-memory state of this account survives.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign("/login")
   }
 

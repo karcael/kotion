@@ -5,7 +5,7 @@
 const creds = require("./.accounts.json")
 const B = process.env.BASE_URL || "http://localhost:3000"
 let pass = 0, fail = 0
-const ok = (name, cond, extra) => { cond ? pass++ : fail++; console.log(`${cond ? "PASS" : "FAIL"}  ${name}${extra ? "  -> " + extra : ""}`) }
+const ok = (name, cond, extra) => { if (cond) pass++; else fail++; console.log(`${cond ? "PASS" : "FAIL"}  ${name}${extra ? "  -> " + extra : ""}`) }
 
 // A tiny browser: keeps its own cookie and sends a user agent.
 function browser(userAgent) {

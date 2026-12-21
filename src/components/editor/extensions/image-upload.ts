@@ -64,7 +64,7 @@ function insertImageAt(tr: Transaction, pos: number, image: PMNode) {
 }
 
 /** Uploads image files and inserts each one where its placeholder stands. */
-export function insertImageFiles(view: EditorView, files: File[], pos: number) {
+function insertImageFiles(view: EditorView, files: File[], pos: number) {
   for (const file of files) {
     const problem = validateImageFile(file)
     if (problem) {

@@ -15,7 +15,7 @@ export type ConvertTarget =
   | "codeBlock"
   | "blockquote"
 
-export const CONVERT_TARGETS: ConvertTarget[] = [
+const CONVERT_TARGETS: ConvertTarget[] = [
   "paragraph",
   "heading1",
   "heading2",

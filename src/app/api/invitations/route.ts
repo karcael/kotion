@@ -4,7 +4,7 @@ import { getSession } from "@/lib/auth"
 import { getAccessInfo } from "@/lib/document-access"
 import { isValidEmail } from "@/lib/validation"
 
-// POST /api/invitations — Davet gönder
+// POST /api/invitations: send an invitation
 export async function POST(request: Request) {
   try {
     const user = await getSession()
@@ -56,13 +56,11 @@ export async function POST(request: Request) {
       )
     }
 
-    // Davet edilen kullanıcı sistemde var mı?
     const invitee = await prisma.user.findUnique({
       where: { email: normalizedEmail },
       select: { id: true },
     })
 
-    // Zaten davet edilmiş mi?
     const existing = await prisma.invitation.findUnique({
       where: { documentId_email: { documentId, email: normalizedEmail } },
     })
@@ -74,7 +72,6 @@ export async function POST(request: Request) {
           { status: 409 }
         )
       }
-      // Bekleyen daveti güncelle
       const updated = await prisma.invitation.update({
         where: { id: existing.id },
         data: { status: "PENDING", role },
@@ -102,7 +99,7 @@ export async function POST(request: Request) {
   }
 }
 
-// GET /api/invitations — Kullanıcının bekleyen davetlerini listele
+// GET /api/invitations: list the user's pending invitations
 export async function GET() {
   try {
     const user = await getSession()

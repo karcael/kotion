@@ -51,6 +51,7 @@ export function TopBarSlot({
   const [target, setTarget] = useState<HTMLElement | null>(null)
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the slot only exists in the DOM after mount
     setTarget(document.getElementById(SLOT_ID[side]))
   }, [side])
 

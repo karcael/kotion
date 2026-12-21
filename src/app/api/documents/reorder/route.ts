@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma"
 import { getSession } from "@/lib/auth"
 import { readJsonObject } from "@/lib/validation"
 
-// PATCH /api/documents/reorder — Sayfa sıralamasını güncelle
+// PATCH /api/documents/reorder: update the page order
 export async function PATCH(request: Request) {
   try {
     const user = await getSession()
@@ -25,7 +25,6 @@ export async function PATCH(request: Request) {
       )
     }
 
-    // Sıralama güncelle
     await Promise.all(
       orderedIds.map((id: string, index: number) =>
         prisma.document.updateMany({

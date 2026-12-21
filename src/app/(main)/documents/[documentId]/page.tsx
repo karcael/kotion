@@ -76,6 +76,7 @@ export default function DocumentPage() {
   const params = useParams()
   const user = useCurrentUser()
   const refreshRef = useRef(useSidebar.getState().refresh)
+  // eslint-disable-next-line react-hooks/refs -- latest-value ref, read by callbacks outside render
   refreshRef.current = useSidebar.getState().refresh
   const sessionExpired = useSession((s) => s.sessionExpired)
   const [document, setDocument] = useState<Document | null>(null)
@@ -244,6 +245,8 @@ export default function DocumentPage() {
     return () => {
       window.document.title = "Kotion"
     }
+    // Runs only when the title changes, not on every other document update.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [document?.title])
 
   // Removes the recovery copy, but only if this tab wrote it.
@@ -406,10 +409,12 @@ export default function DocumentPage() {
   // The queue lives as long as this page instance. Its callbacks go through
   // refs so that re-created functions never replace the queue (and with it
   // the content waiting inside).
+  /* eslint-disable react-hooks/refs -- latest-value refs, read by the queue outside render */
   const saveQueuedRef = useRef(saveQueued)
   saveQueuedRef.current = saveQueued
   const handleConflictRef = useRef(handleConflict)
   handleConflictRef.current = handleConflict
+  /* eslint-enable react-hooks/refs */
 
   useEffect(() => {
     const queue = createSaveQueue<unknown>({
@@ -506,6 +511,7 @@ export default function DocumentPage() {
     // Signed in again in place.
     if (loadState === "loading") {
       // The page never finished loading because of the 401: load it now.
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to the session coming back
       setLoadAttempt((n) => n + 1)
       return
     }

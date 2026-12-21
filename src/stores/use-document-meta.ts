@@ -61,6 +61,7 @@ export function useDocumentMeta(
     let cancelled = false
 
     const cached = cache.get(id)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- shows the cached value while the fresh one loads
     if (cached) setMeta(cached)
 
     fetchMeta(id).then((m) => {

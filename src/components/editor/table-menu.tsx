@@ -105,6 +105,7 @@ function TableControls({ editor }: { editor: Editor }) {
 
   // Latest values for listeners that live longer than one render.
   const live = useRef({ target, hover, showCells, openMenu, dragAxis })
+  // eslint-disable-next-line react-hooks/refs -- latest-value ref, read by listeners outside render
   live.current = { target, hover, showCells, openMenu, dragAxis }
 
   const drag = useHandleDrag({
@@ -286,6 +287,7 @@ function TableControls({ editor }: { editor: Editor }) {
 
   /** Adds a row or column at the end and puts the cursor in its first cell. */
   const append = (axis: Axis) => () => {
+    // eslint-disable-next-line react-hooks/refs -- read on click, not during render
     const t = live.current.target
     const table = t ? tableAt(editor.state.doc, t.tablePos) : null
     if (!t || !table) return
@@ -317,7 +319,9 @@ function TableControls({ editor }: { editor: Editor }) {
   /** Renders a handle as the trigger of its menu. */
   const handle = (axis: Axis) => {
     const isColumn = axis === "col"
+    // eslint-disable-next-line react-hooks/refs -- the refs are only set from the callback ref below
     const ownRef = isColumn ? colHandleRef : rowHandleRef
+    // eslint-disable-next-line react/display-name -- a render callback for Menu, not a component
     return (props: MenuTriggerProps, open: boolean) => (
       <IconButton
         ref={(el) => {

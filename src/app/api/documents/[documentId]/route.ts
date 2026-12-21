@@ -9,6 +9,8 @@ import {
   restoreVerdict,
 } from "@/lib/access-rules"
 import { readJsonObject } from "@/lib/validation"
+import { extractPlainText } from "@/lib/tiptap-text"
+import { isPageEdit } from "@/lib/edit-tracking"
 
 const TITLE_MAX_LENGTH = 500
 
@@ -48,7 +50,6 @@ function invalidUpdate(body: Record<string, unknown>): string | null {
   }
   return null
 }
-import { extractPlainText } from "@/lib/tiptap-text"
 
 type RouteParams = { params: Promise<{ documentId: string }> }
 
@@ -113,7 +114,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       )
     }
 
-    // VIEWER düzenleyemez
+    // Viewers cannot edit.
     if (access.role === "VIEWER") {
       return NextResponse.json(
         { error: "Bu sayfayı düzenleme yetkin yok." },
@@ -151,6 +152,9 @@ export async function PATCH(request: Request, { params }: RouteParams) {
         updateData[field] = body[field]
       }
     }
+    // Only a changed title or content moves the page up in "recent pages".
+    const editedAt = isPageEdit(access.document, body) ? new Date() : null
+    if (editedAt) updateData.lastEditedAt = editedAt
     if ("content" in body) {
       updateData.contentText = extractPlainText(body.content)
       updateData.contentVersion = { increment: 1 }
@@ -165,6 +169,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
             content: body.content as Prisma.InputJsonValue,
             contentText: updateData.contentText as string,
             contentVersion: { increment: 1 },
+            ...(editedAt ? { lastEditedAt: editedAt } : {}),
           },
         })
         if (written.count === 0) {
@@ -176,6 +181,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
         delete updateData.content
         delete updateData.contentText
         delete updateData.contentVersion
+        delete updateData.lastEditedAt
       }
     }
 
@@ -286,7 +292,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
   }
 }
 
-// DELETE /api/documents/[documentId] — sadece sahip
+// DELETE /api/documents/[documentId]: owner only
 export async function DELETE(request: Request, { params }: RouteParams) {
   try {
     const user = await getSession()

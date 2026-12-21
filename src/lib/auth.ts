@@ -9,9 +9,6 @@ import {
 import { sessionVerdict } from "./session-rules"
 import { SESSION_MAX_AGE_SECONDS } from "./session-policy"
 
-export { AUTH_COOKIE_NAME }
-
-export const verifyToken = verifySessionToken
 export const getAuthCookieOptions = sessionCookieOptions
 
 // The record's "last seen" time is written at most this often.

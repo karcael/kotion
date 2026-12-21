@@ -106,6 +106,7 @@ export function SearchCommand() {
   useEffect(() => {
     const term = debouncedQuery.trim()
     if (!term) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the results for an empty query
       setResponse(null)
       return
     }
@@ -149,6 +150,7 @@ export function SearchCommand() {
   }, [debouncedQuery])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the query when the dialog closes
     if (!isOpen) setQuery("")
   }, [isOpen])
 

@@ -19,10 +19,12 @@ export function Title({ initialTitle, onChange, onInstantChange, readOnly }: Tit
   const lastSavedRef = useRef(initialTitle)
 
   // Keep the latest onChange without re-running the effects
+  // eslint-disable-next-line react-hooks/refs -- latest-value ref, read outside render
   onChangeRef.current = onChange
 
   // Follow prop changes (page switches)
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- resets the field when the page changes
     setTitle(initialTitle)
     lastSavedRef.current = initialTitle
   }, [initialTitle])
@@ -37,6 +39,7 @@ export function Title({ initialTitle, onChange, onInstantChange, readOnly }: Tit
   // A change still waiting for the debounce is sent when the field loses
   // focus or the page is left, so a quick page switch cannot drop it.
   const latestTitleRef = useRef(title)
+  // eslint-disable-next-line react-hooks/refs -- latest-value ref, read by flush outside render
   latestTitleRef.current = title
   const flush = useCallback(() => {
     if (latestTitleRef.current === lastSavedRef.current) return

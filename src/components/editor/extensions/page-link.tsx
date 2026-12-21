@@ -96,8 +96,8 @@ export const PageLink = Node.create({
         ? icon
         : svgIcon(FILE_TEXT_PATHS, 16, "display:block;opacity:0.5;")
 
-    // Görsel ikon için ayrı element
-    const iconEl: any =
+    // An image icon gets its own element.
+    const iconEl: DOMOutputSpec =
       icon && (icon.startsWith("/") || icon.startsWith("http"))
         ? [
             "img",

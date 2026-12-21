@@ -1,7 +1,7 @@
 import { reportUnauthorized } from "./session-check"
 
 // Must match the checks in src/app/api/upload/route.ts.
-export const ALLOWED_IMAGE_TYPES = [
+const ALLOWED_IMAGE_TYPES = [
   "image/jpeg",
   "image/png",
   "image/gif",

@@ -54,6 +54,7 @@ export function ReloginDialog() {
       if (data?.user?.id !== user.id) {
         // A different account signed in: the page behind belongs to someone
         // else, so start over with a clean load.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
         window.location.assign("/documents")
         return
       }
@@ -69,6 +70,8 @@ export function ReloginDialog() {
 
   const handleSwitchAccount = () => {
     const next = `${window.location.pathname}${window.location.search}`
+    // A full load, so nothing of the current account stays in memory.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign(`/login?next=${encodeURIComponent(next)}`)
   }
 

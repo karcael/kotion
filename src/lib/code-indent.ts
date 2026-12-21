@@ -1,7 +1,7 @@
 // Tab and Shift+Tab inside a code block. Works on the block's plain text and
 // offsets into it; the caller turns the edits into document changes.
 
-export const CODE_INDENT = "  "
+const CODE_INDENT = "  "
 
 /** Replace `text.slice(from, to)` with `insert`, in original offsets. */
 export interface TextEdit {

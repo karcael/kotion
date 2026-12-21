@@ -11,7 +11,7 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view"
  * selectors draw or drop the wrong borders. The table map knows the truth.
  */
 
-export const tableEdgesKey = new PluginKey<DecorationSet>("tableEdges")
+const tableEdgesKey = new PluginKey<DecorationSet>("tableEdges")
 
 /** Edge classes of each cell, keyed by the cell position inside the table. */
 export function tableEdgeClasses(table: PMNode): Map<number, string> {

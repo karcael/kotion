@@ -24,9 +24,9 @@ export async function POST(request: Request) {
       )
     }
 
-    // Dosya türü doğrulama. SVG script barındırabildiği için desteklenmez.
-    // Uzantı, istemcinin verdiği dosya adından değil doğrulanmış MIME türünden
-    // türetilir; böylece dizin geçişi ve sahte uzantı riski ortadan kalkar.
+    // File type check. SVG is not supported because it can carry scripts.
+    // The extension comes from the verified MIME type, not from the file name
+    // the client sent, which rules out path traversal and fake extensions.
     const typeToExt: Record<string, string> = {
       "image/jpeg": "jpg",
       "image/png": "png",
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
       )
     }
 
-    // Dosya boyutu doğrulama (maks 5MB)
+    // File size check (at most 5 MB).
     if (file.size > 5 * 1024 * 1024) {
       return NextResponse.json(
         { error: "Dosya boyutu 5 MB'tan büyük olamaz." },

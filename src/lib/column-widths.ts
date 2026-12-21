@@ -7,7 +7,7 @@
 // render in the same ratio.
 
 /** Narrowest a column can be dragged, in percent. */
-export const MIN_COLUMN_WIDTH = 10
+const MIN_COLUMN_WIDTH = 10
 
 const round1 = (n: number) => Math.round(n * 10) / 10
 

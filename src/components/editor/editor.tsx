@@ -24,9 +24,9 @@ interface EditorProps {
   onEditorReady?: (editor: TiptapEditor | null) => void
   initialContent?: unknown
   onChange?: (content: unknown) => void
-  // Uzak (polling) bir güncelleme uygulandığında çağrılır. Yerel değişiklik
-  // değildir, bu yüzden kaydetmeyi tetiklemez; yalnızca üst bileşenin en güncel
-  // içeriği (Ctrl+S ve kurtarma için) bilmesini sağlar.
+  // Called after a remote (polling) update was applied. It is not a local
+  // change, so it does not trigger a save; it only lets the parent know the
+  // latest content (for Ctrl+S and recovery).
   /** Remote content was applied to the editor. */
   onRemoteUpdate?: (
     content: unknown,
@@ -56,6 +56,7 @@ export function Editor({
   editable = true,
 }: EditorProps) {
   const router = useRouter()
+  /* eslint-disable react-hooks/refs -- latest-value refs, read by editor callbacks outside render */
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
   const onRemoteUpdateRef = useRef(onRemoteUpdate)
@@ -68,6 +69,7 @@ export function Editor({
   getKnownVersionRef.current = getKnownVersion
   const hasPendingSaveRef = useRef(hasPendingSave)
   hasPendingSaveRef.current = hasPendingSave
+  /* eslint-enable react-hooks/refs */
 
   // Poll state:
   // - lastLocalEditRef: time of the last local edit (the poll waits for a pause).
@@ -94,6 +96,7 @@ export function Editor({
 
   const editor = useEditor({
     immediatelyRender: false,
+    // eslint-disable-next-line react-hooks/refs -- the callbacks set refs on user action, not during render
     extensions: getEditorExtensions({
       onImageRequest: (range: { from: number; to: number }) => {
         pendingImageRangeRef.current = range
@@ -178,8 +181,8 @@ export function Editor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor])
 
-  // Görsel/sayfa bağlantısı dialog'u açıkken polling uzak içeriği uygulamamalı;
-  // aksi halde kaydedilmiş ekleme aralığı (range) kayar.
+  // While the image or page link dialog is open, polling must not apply remote
+  // content; otherwise the saved insertion range would shift.
   useEffect(() => {
     dialogOpenRef.current = showImageDialog || showPageLinkDialog
   }, [showImageDialog, showPageLinkDialog])
@@ -240,6 +243,7 @@ export function Editor({
       if (data.contentVersion === getKnownVersionRef.current()) return
 
       // Apply without adding to the undo history or triggering a local save.
+      // eslint-disable-next-line react-hooks/immutability -- declared below; this runs after render, when it exists
       if (applyRemoteContent(data.content)) {
         onRemoteUpdateRef.current?.(data.content, {
           contentVersion: data.contentVersion,
@@ -281,9 +285,10 @@ export function Editor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [documentId, editor])
 
-  // Uzak içeriği editöre uygular: geçmişe eklemez, onUpdate tetiklemez ve
-  // imleç pozisyonunu güvenli sınırlar içinde korur. Başarılıysa true döner;
-  // geçersiz içerik/pozisyon hatasında editöre dokunmadan false döner.
+  // Applies remote content to the editor: adds nothing to the history, does not
+  // trigger onUpdate and keeps the cursor within safe bounds. Returns true on
+  // success; on invalid content or position it returns false without touching
+  // the editor.
   const applyRemoteContent = useCallback(
     (content: unknown): boolean => {
       if (!editor) return false
@@ -303,13 +308,13 @@ export function Editor({
         try {
           tr.setSelection(TextSelection.create(tr.doc, safeFrom, safeTo))
         } catch {
-          // İmleç geri yüklenemezse sorun değil.
+          // Not restoring the cursor is fine.
         }
 
         view.dispatch(tr)
         return true
       } catch {
-        // Geçersiz içerik veya pozisyon: editöre dokunma.
+        // Invalid content or position: leave the editor alone.
         return false
       }
     },
@@ -357,10 +362,10 @@ export function Editor({
     setShowPageLinkDialog(false)
   }
 
-  // Bağlantı tıklamalarını yönet. Sayfa bağlantısında normal sol tık aynı
-  // sekmede SPA geçişi yapar; orta tık (tekerlek) ve Ctrl/Cmd/Shift+tık ise
-  // tarayıcının varsayılan "yeni sekme" davranışına bırakılır. Harici bağlantılar
-  // yeni sekmede açılır.
+  // Handles link clicks. A plain left click on a page link navigates within the
+  // app in the same tab; a middle (wheel) click and Ctrl/Cmd/Shift+click are
+  // left to the browser's default "new tab" behaviour. External links open in
+  // a new tab.
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement
@@ -369,7 +374,7 @@ export function Editor({
       if (pageLink) {
         const pageId = pageLink.getAttribute("data-page-navigate")
         if (!pageId) return
-        // Modifier'lı tık: tarayıcının yeni-sekme davranışını koru.
+        // Click with a modifier: keep the browser's new tab behaviour.
         if (e.metaKey || e.ctrlKey || e.shiftKey) return
         e.preventDefault()
         e.stopPropagation()
@@ -377,7 +382,7 @@ export function Editor({
         return
       }
 
-      // Harici bağlantı (link mark): yeni sekmede aç.
+      // External link (link mark): open in a new tab.
       const anchor = target.closest("a[href]") as HTMLAnchorElement | null
       if (anchor) {
         const href = anchor.getAttribute("href") || ""
@@ -388,13 +393,13 @@ export function Editor({
       }
     }
 
-    // Orta tık (tekerlek) "click" tetiklemez; sayfa bağlantısının <a href>'i
-    // sayesinde tarayıcı onu doğrudan yeni sekmede açar.
+    // A middle (wheel) click fires no "click"; the page link's <a href> lets
+    // the browser open it in a new tab directly.
     const container = editorContainerRef.current
     if (!container) return
     container.addEventListener("click", handleClick)
     return () => container.removeEventListener("click", handleClick)
-  }, [router, editor]) // editor hazır olduğunda ref de dolu olur
+  }, [router, editor]) // The ref is set once the editor exists.
 
   if (!editor) return null
 

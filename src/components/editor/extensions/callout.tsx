@@ -31,7 +31,7 @@ interface CalloutToneInfo {
 }
 
 /** The four callout tones in menu order. */
-export const CALLOUT_TONES: CalloutToneInfo[] = [
+const CALLOUT_TONES: CalloutToneInfo[] = [
   { tone: "info", label: "Bilgi", icon: Info, shapes: ICON_INFO },
   { tone: "warning", label: "Dikkat", icon: TriangleAlert, shapes: ICON_TRIANGLE_ALERT },
   { tone: "success", label: "Tamamlandı", icon: CircleCheck, shapes: ICON_CIRCLE_CHECK },

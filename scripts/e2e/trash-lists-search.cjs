@@ -3,7 +3,7 @@
 const creds = require("./.accounts.json")
 const B = "http://localhost:3000"
 let pass = 0, fail = 0
-const ok = (name, cond, extra = "") => { cond ? pass++ : fail++; console.log(`${cond ? "PASS" : "FAIL"}  ${name}${extra ? "  -> " + extra : ""}`) }
+const ok = (name, cond, extra = "") => { if (cond) pass++; else fail++; console.log(`${cond ? "PASS" : "FAIL"}  ${name}${extra ? "  -> " + extra : ""}`) }
 async function login(c) {
   const r = await fetch(B + "/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: c.email, password: c.password }) })
   if (!r.ok) throw new Error("login failed " + r.status)
@@ -21,7 +21,8 @@ async function login(c) {
   const early = await mk(O, tag + " trashed earlier", P.id)
   await O("PATCH", "/api/documents/" + early.id, { isArchived: true })
   await new Promise((r) => setTimeout(r, 20))
-  const c1 = await mk(O, tag + " child 1", P.id), c2 = await mk(O, tag + " child 2", P.id)
+  const c1 = await mk(O, tag + " child 1", P.id)
+  await mk(O, tag + " child 2", P.id)
   const g = await mk(O, tag + " grandchild", c1.id)
   await O("PATCH", "/api/documents/" + P.id, { isArchived: true })
   let r = await O("PATCH", "/api/documents/" + P.id, { isArchived: false })
@@ -46,7 +47,7 @@ async function login(c) {
 
   // new page position and favourites
   const a = await mk(O, tag + " A", S.id); await O("PATCH", "/api/documents/reorder", { orderedIds: [a.id, ec.id, oc.id] })
-  const z = await mk(O, tag + " Z", S.id)
+  await mk(O, tag + " Z", S.id)
   const order = (await O("GET", "/api/documents?parentId=" + S.id)).json.map((d) => d.title.replace(tag + " ", ""))
   ok("a new page goes to the end after reordering", order[order.length - 1] === "Z", order.join(", "))
   await O("PATCH", "/api/documents/" + oc.id, { isFavorite: true })

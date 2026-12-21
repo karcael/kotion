@@ -4,7 +4,7 @@
 
 export type ImageAlign = "left" | "center" | "right"
 
-export const IMAGE_ALIGNS: ImageAlign[] = ["left", "center", "right"]
+const IMAGE_ALIGNS: ImageAlign[] = ["left", "center", "right"]
 export const DEFAULT_IMAGE_ALIGN: ImageAlign = "center"
 
 /** Narrowest an image can be made, in percent. */
