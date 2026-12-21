@@ -2,9 +2,9 @@ import { NextResponse } from "next/server"
 import { readFile, stat } from "fs/promises"
 import { join, resolve, sep } from "path"
 import { getSession } from "@/lib/auth"
+import { isInsideDirectory } from "@/lib/path-inside"
+import { UPLOAD_DIR } from "@/lib/upload-dir"
 
-const UPLOAD_DIR =
-  process.env.UPLOAD_DIR || join(process.cwd(), "data", "uploads")
 
 const CONTENT_TYPES: Record<string, string> = {
   jpg: "image/jpeg",
@@ -39,6 +39,22 @@ export async function GET(
         { error: "Erişim reddedildi." },
         { status: 403 }
       )
+    }
+
+    // Attachments are served by /api/attachments/<id>, which checks page
+    // access. The quick check compares the spelling without case; the real
+    // one compares the folders on disk, because a case-insensitive file
+    // system also finds the folder under other spellings ("attachmentſ")
+    // and a link could lead into it.
+    const attachmentsDir = resolve(UPLOAD_DIR, "attachments")
+    const attachmentsRoot = attachmentsDir.toLowerCase()
+    const lowered = filePath.toLowerCase()
+    if (
+      lowered === attachmentsRoot ||
+      lowered.startsWith(attachmentsRoot + sep) ||
+      (await isInsideDirectory(filePath, attachmentsDir))
+    ) {
+      return NextResponse.json({ error: "Dosya bulunamadı." }, { status: 404 })
     }
 
     const fileStat = await stat(filePath)

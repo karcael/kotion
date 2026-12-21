@@ -19,6 +19,12 @@ import { PageLink } from "./page-link"
 import { Callout } from "./callout"
 import { Toggle, ToggleSummary, ToggleContent } from "./toggle"
 import { SubPage } from "./sub-page"
+import { Attachment } from "./attachment"
+import { LinkCard } from "./link-card"
+import { Embed } from "./embed"
+import { UrlPaste } from "./url-paste"
+import { MentionNodes } from "./mention"
+import { MentionSuggestion } from "../menus/mention-menu"
 import { SlashCommand } from "../slash-command"
 
 interface ExtensionOptions {
@@ -83,6 +89,15 @@ export function getEditorExtensions(opts: ExtensionOptions = {}): Extensions {
     ToggleSummary,
     ToggleContent,
     SubPage,
+    Attachment,
+    LinkCard,
+    Embed,
+    UrlPaste,
+    // After StarterKit and TaskItem on purpose: a keymap registered later
+    // runs first, so Enter on a selected date opens its picker instead of
+    // splitting the list item.
+    ...MentionNodes,
+    MentionSuggestion,
     SlashCommand.configure({
       onImageRequest: opts.onImageRequest,
       onPageLinkRequest: opts.onPageLinkRequest,

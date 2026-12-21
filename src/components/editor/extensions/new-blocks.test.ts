@@ -3,6 +3,7 @@ import { getSchema } from "@tiptap/core"
 import { getEditorExtensions } from "./index"
 import { toCalloutTone } from "./callout"
 import { applySubPageMeta, subPageIds } from "./block-export"
+import { normalizeSubPageAttrs } from "./sub-page"
 import { extractPlainText } from "@/lib/tiptap-text"
 
 const schema = getSchema(getEditorExtensions())
@@ -103,6 +104,55 @@ describe("new blocks in the editor schema", () => {
     // A toggle made without an open state starts open, so its content shows.
     expect(node.child(1).attrs.open).toBe(true)
     expect(node.child(2).attrs.pageId).toBeNull()
+  })
+})
+
+describe("sub-page block from a crafted document", () => {
+  const hostile: Record<string, unknown>[] = [
+    { pageId: { id: "x" }, title: { text: "x" }, icon: ["img", { src: "x", onerror: "alert(1)" }] },
+    { pageId: ["page-1"], title: ["script", "alert(1)"], icon: 42 },
+    { pageId: 42, title: 42, icon: { a: 1 } },
+    { pageId: "../../api/files/x", title: null, icon: true },
+    { pageId: "javascript:alert(1)", title: "x".repeat(100_000), icon: "" },
+  ]
+  const toDOM = (attrs: Record<string, unknown>) => {
+    const node = schema.nodeFromJSON({ type: "subPage", attrs })
+    return node.type.spec.toDOM!(node) as readonly unknown[]
+  }
+
+  it("normalises every attribute to a safe value", () => {
+    for (const attrs of hostile) {
+      const clean = normalizeSubPageAttrs(attrs)
+      const label = JSON.stringify(attrs).slice(0, 80)
+      expect(clean.pageId, label).toBeNull()
+      expect(typeof clean.title, label).toBe("string")
+      expect(clean.icon, label).toBeNull()
+    }
+    expect(normalizeSubPageAttrs(subPage.attrs)).toEqual(subPage.attrs)
+  })
+
+  it("renders without throwing, without a link and without nested markup", () => {
+    for (const attrs of hostile) {
+      const label = JSON.stringify(attrs).slice(0, 80)
+      let spec: readonly unknown[] = []
+      expect(() => {
+        spec = toDOM(attrs)
+      }, label).not.toThrow()
+      const text = JSON.stringify(spec)
+      expect(text, label).not.toContain("href")
+      expect(text, label).not.toContain("data-page-navigate")
+      expect(text, label).not.toContain("onerror")
+      expect(text, label).not.toContain("script")
+      const [, outerAttrs] = spec
+      const values = Object.values(outerAttrs as Record<string, unknown>)
+      expect(values.every((value) => typeof value === "string"), label).toBe(true)
+    }
+  })
+
+  it("still links a valid page", () => {
+    const text = JSON.stringify(toDOM(subPage.attrs))
+    expect(text).toContain('"href":"/documents/page-1"')
+    expect(text).toContain("Haftalık Plan")
   })
 })
 

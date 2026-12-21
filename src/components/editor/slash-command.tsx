@@ -5,6 +5,9 @@ import { ReactRenderer } from "@tiptap/react"
 import type { SuggestionKeyDownProps, SuggestionProps } from "@tiptap/suggestion"
 import type { VirtualElement } from "@floating-ui/dom"
 import { newBlockItems } from "./new-block-items"
+import { attachmentItems } from "./attachment-items"
+import { urlBlockItems } from "./url-block-items"
+import { mentionItems } from "./menus/mention-menu"
 import { floatPanel, type FloatingHandle } from "./menus/floating"
 import type { SlashHit } from "./menus/slash-search"
 import {
@@ -142,6 +145,9 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
         onTableRequest: openTablePicker,
       }),
       ...newBlockItems,
+      ...attachmentItems,
+      ...urlBlockItems,
+      ...mentionItems,
     ]).flatMap((group) => group.items)
 
     return createSlashPlugins({ editor: this.editor, items, render: renderSlashMenu })

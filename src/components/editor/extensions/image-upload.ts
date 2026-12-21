@@ -1,19 +1,20 @@
+import type { Editor } from "@tiptap/core"
 import { Fragment, Slice, type Node as PMNode } from "@tiptap/pm/model"
 import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state"
 import { dropPoint } from "@tiptap/pm/transform"
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view"
 import { toast } from "sonner"
 import { isImageFile, uploadImage, validateImageFile } from "@/lib/upload-image"
+import { handleAttachmentFiles } from "./attachment"
 
-// Pasting and dropping image files. While a file uploads, a placeholder
+// Pasting and dropping files. Images become image blocks here; every other
+// file is handed to the attachment block. While an image uploads, a placeholder
 // widget marks the spot. The widget is a decoration, not document content,
 // so a half-finished upload is never saved with the page.
 
 type UploadMeta = { add: { id: object; pos: number } } | { remove: { id: object } }
 
 const imageUploadKey = new PluginKey<DecorationSet>("imageUpload")
-
-const TYPE_ERROR = "Sadece JPEG, PNG, GIF ve WebP desteklenir."
 
 function placeholderDom(): HTMLElement {
   const el = document.createElement("div")
@@ -95,7 +96,7 @@ function insertImageFiles(view: EditorView, files: File[], pos: number) {
   }
 }
 
-export function imageUploadPlugin(): Plugin<DecorationSet> {
+export function imageUploadPlugin(editor: Editor): Plugin<DecorationSet> {
   return new Plugin<DecorationSet>({
     key: imageUploadKey,
     state: {
@@ -120,14 +121,17 @@ export function imageUploadPlugin(): Plugin<DecorationSet> {
       handlePaste(view, event) {
         const data = event.clipboardData
         if (!data || !view.editable) return false
-        const files = Array.from(data.files).filter(isImageFile)
+        const files = Array.from(data.files)
         if (files.length === 0) return false
         // Content copied from a spreadsheet or a web page carries a picture
         // of itself as well; paste the content, not the picture.
         if (data.getData("text/html")) return false
 
         if (!view.state.selection.empty) view.dispatch(view.state.tr.deleteSelection())
-        insertImageFiles(view, files, view.state.selection.from)
+        const images = files.filter(isImageFile)
+        const others = files.filter((file) => !isImageFile(file))
+        if (images.length > 0) insertImageFiles(view, images, view.state.selection.from)
+        if (others.length > 0) handleAttachmentFiles(editor, others, view.state.selection.from)
         return true
       },
 
@@ -139,8 +143,7 @@ export function imageUploadPlugin(): Plugin<DecorationSet> {
         event.preventDefault()
 
         const images = files.filter(isImageFile)
-        if (images.length < files.length) toast.error(TYPE_ERROR)
-        if (images.length === 0) return true
+        const others = files.filter((file) => !isImageFile(file))
 
         const coords = view.posAtCoords({ left: event.clientX, top: event.clientY })
         const target = coords?.pos ?? view.state.selection.from
@@ -149,7 +152,21 @@ export function imageUploadPlugin(): Plugin<DecorationSet> {
           0,
           0
         )
-        insertImageFiles(view, images, dropPoint(view.state.doc, target, probe) ?? target)
+        if (images.length > 0) {
+          insertImageFiles(view, images, dropPoint(view.state.doc, target, probe) ?? target)
+        }
+        if (others.length > 0) {
+          const attachmentProbe = new Slice(
+            Fragment.from(view.state.schema.nodes.attachment.create()),
+            0,
+            0
+          )
+          handleAttachmentFiles(
+            editor,
+            others,
+            dropPoint(view.state.doc, target, attachmentProbe) ?? target
+          )
+        }
         return true
       },
     },

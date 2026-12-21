@@ -1,7 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { Node, mergeAttributes, type Editor } from "@tiptap/core"
+import { Node, mergeAttributes } from "@tiptap/core"
 import {
   NodeViewContent,
   NodeViewWrapper,
@@ -18,6 +17,7 @@ import {
   iconSpec,
   type IconShape,
 } from "./block-icons"
+import { useEditable } from "./use-editable"
 
 export type CalloutTone = "info" | "warning" | "success" | "danger"
 
@@ -61,27 +61,6 @@ declare module "@tiptap/core" {
       setCalloutTone: (tone: CalloutTone) => ReturnType
     }
   }
-}
-
-/**
- * Follows whether the editor can be edited. Tiptap emits no event when
- * `setEditable` runs, but ProseMirror always updates the `contenteditable`
- * attribute of its root element, so that attribute is observed.
- */
-function useEditable(editor: Editor): boolean {
-  const [editable, setEditable] = useState(editor.isEditable)
-
-  useEffect(() => {
-    if (editor.isDestroyed) return
-    const dom = editor.view.dom
-    const sync = () => setEditable(editor.isEditable)
-    sync()
-    const observer = new MutationObserver(sync)
-    observer.observe(dom, { attributes: true, attributeFilter: ["contenteditable"] })
-    return () => observer.disconnect()
-  }, [editor])
-
-  return editable
 }
 
 function CalloutView({ node, editor, updateAttributes }: ReactNodeViewProps) {

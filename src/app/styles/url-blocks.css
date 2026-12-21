@@ -1,0 +1,248 @@
+/* Editor styles: link card and embed blocks. Imported from globals.css. */
+
+/* ======== Link card (Bağlantı Kartı) ======== */
+
+.link-card-block {
+  margin: 0.75em 0;
+}
+
+.ProseMirror .link-card {
+  display: flex;
+  align-items: stretch;
+  min-height: 88px;
+  overflow: hidden;
+  border: 1px solid var(--border-c);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--foreground);
+  text-decoration: none;
+  transition: background-color 120ms ease;
+}
+
+.ProseMirror a.link-card {
+  cursor: pointer;
+}
+
+.ProseMirror a.link-card:hover {
+  background: color-mix(in srgb, var(--foreground) 4%, var(--background));
+  opacity: 1;
+}
+
+.ProseMirror-selectednode .link-card {
+  box-shadow: 0 0 0 2px var(--ring-c);
+}
+
+.link-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px;
+}
+
+.link-card-title {
+  overflow: hidden;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link-card-description {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted-fg);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.link-card-site {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted-fg);
+}
+
+.link-card-site-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.link-card-host {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link-card-media {
+  flex: none;
+  width: 200px;
+  border-left: 1px solid var(--border-c);
+  background: var(--muted-bg);
+}
+
+.ProseMirror .link-card-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+/* The picture would leave too little room for the text. */
+@media (max-width: 560px) {
+  .link-card-media {
+    display: none;
+  }
+}
+
+/* Placeholder while the preview is fetched. */
+.link-card-skeleton {
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    var(--muted-bg) 0%,
+    color-mix(in srgb, var(--muted-bg) 55%, var(--background)) 50%,
+    var(--muted-bg) 100%
+  );
+  background-size: 200% 100%;
+  animation: link-card-shimmer 1.4s ease-in-out infinite;
+}
+
+.link-card-skeleton-title {
+  width: 60%;
+  height: 16px;
+}
+
+.link-card-skeleton-line {
+  width: 85%;
+  height: 12px;
+}
+
+.link-card.is-loading .link-card-media {
+  border-radius: 0;
+}
+
+@keyframes link-card-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link-card-skeleton {
+    animation: none;
+  }
+}
+
+/* A stored card whose address cannot be used. */
+.link-card.is-invalid {
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+  padding: 12px 14px;
+  border-style: dashed;
+  font-size: 14px;
+  color: var(--muted-fg);
+}
+
+.link-card-invalid-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* ======== Embed (Video ve Gömme) ======== */
+
+.embed-block {
+  margin: 0.75em 0;
+}
+
+.embed-frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--border-c);
+  border-radius: 8px;
+  background: var(--muted-bg);
+}
+
+.embed-block[data-kind="map"] .embed-frame {
+  aspect-ratio: 4 / 3;
+  max-height: 480px;
+}
+
+.embed-frame iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.ProseMirror-selectednode .embed-frame,
+.ProseMirror-selectednode .embed-invalid {
+  box-shadow: 0 0 0 2px var(--ring-c);
+}
+
+/* Provider line under the frame; also the place to click to select it. */
+.embed-caption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--muted-fg);
+}
+
+.embed-caption-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.embed-caption-label {
+  font-weight: 500;
+}
+
+.ProseMirror .embed-caption-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--muted-fg);
+  text-decoration: none;
+}
+
+.ProseMirror .embed-caption-link:hover {
+  color: var(--foreground);
+  opacity: 1;
+}
+
+.embed-invalid {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px dashed var(--border-c);
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--muted-fg);
+}
+
+.embed-invalid-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}

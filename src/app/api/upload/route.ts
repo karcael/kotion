@@ -3,9 +3,8 @@ import { getSession } from "@/lib/auth"
 import { writeFile, mkdir } from "fs/promises"
 import { join } from "path"
 import { v4 as uuidv4 } from "uuid"
+import { UPLOAD_DIR } from "@/lib/upload-dir"
 
-const UPLOAD_DIR =
-  process.env.UPLOAD_DIR || join(process.cwd(), "data", "uploads")
 
 export async function POST(request: Request) {
   try {
@@ -58,7 +57,7 @@ export async function POST(request: Request) {
     const userDir = join(UPLOAD_DIR, user.id)
 
     await mkdir(userDir, { recursive: true })
-    await writeFile(join(userDir, fileName), buffer)
+    await writeFile(join(/* turbopackIgnore: true */ userDir, fileName), buffer)
 
     const url = `/api/files/${user.id}/${fileName}`
 

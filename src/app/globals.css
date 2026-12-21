@@ -3,6 +3,9 @@
 @import "./styles/blocks.css";
 @import "./styles/menus.css";
 @import "./styles/code-media.css";
+@import "./styles/attachment.css";
+@import "./styles/url-blocks.css";
+@import "./styles/mentions.css";
 
 /* Class-based dark mode for next-themes */
 @custom-variant dark (&:where(.dark, .dark *));

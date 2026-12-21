@@ -9,6 +9,7 @@ npm run dev                      # in one terminal
 node scripts/e2e/sharing.cjs     # sharing, deletion, registration, rate limit, headers
 node scripts/e2e/trash-lists-search.cjs
 node scripts/e2e/account.cjs     # sessions, account settings, password change
+node scripts/e2e/modules.cjs     # attachments, link preview refusals, page titles, people, CSP
 ```
 
 `shot.cjs` takes a screenshot at any viewport size while signed in as a test account, which is how phone and dark layouts are checked:

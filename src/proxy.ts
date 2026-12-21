@@ -94,7 +94,10 @@ export async function proxy(request: NextRequest) {
 export const config = {
   // Static assets in /public must stay reachable without a session, otherwise
   // the login page cannot load its own favicon and logo.
+  // The attachment upload is left out as well: the proxy buffers request
+  // bodies only up to 10 MB and silently cuts larger ones. That route checks
+  // the session itself.
   matcher: [
-    "/((?!_next/static|_next/image|api/files|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|webmanifest)$).*)",
+    "/((?!_next/static|_next/image|api/files|api/documents/[^/]+/attachments(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|webmanifest)$).*)",
   ],
 }

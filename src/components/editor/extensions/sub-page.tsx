@@ -7,6 +7,7 @@ import { NodeViewWrapper, ReactNodeViewRenderer, type ReactNodeViewProps } from 
 import { ChevronRight } from "lucide-react"
 import { toast } from "sonner"
 import { PageIcon } from "@/components/page-icon"
+import { isSafeId } from "@/lib/attachment-rules"
 import { createPage } from "@/lib/create-page"
 import { UNTITLED, displayTitle } from "@/lib/page-title"
 import { useDocumentMeta } from "@/stores/use-document-meta"
@@ -31,22 +32,43 @@ export function setSubPageParent(editor: Editor, parentId: string | null): void 
 
 const SUB_PAGE_LABEL = "Alt sayfa"
 
+export interface SubPageAttrs {
+  pageId: string | null
+  title: string
+  icon: string | null
+}
+
+/**
+ * The stored attributes in a form that is safe to show and to write out.
+ * Documents are written by any editor of the page and arrive as any JSON:
+ * a page id that is not a plain id gets no link, a title or icon that is not
+ * a string is replaced. The stored values themselves are not changed.
+ */
+export function normalizeSubPageAttrs(attrs: Record<string, unknown>): SubPageAttrs {
+  return {
+    pageId: isSafeId(attrs.pageId) ? attrs.pageId : null,
+    title: typeof attrs.title === "string" ? attrs.title : UNTITLED,
+    icon: typeof attrs.icon === "string" && attrs.icon ? attrs.icon : null,
+  }
+}
+
 function SubPageView({ node }: ReactNodeViewProps) {
-  const { pageId, title: snapshotTitle, icon: snapshotIcon } = node.attrs
+  const {
+    pageId,
+    title: snapshotTitle,
+    icon: snapshotIcon,
+  } = normalizeSubPageAttrs(node.attrs)
 
   // Live title and icon: follows renames through the sidebar refresh and the
   // title overrides written while a title is being typed.
-  const meta = useDocumentMeta(pageId, {
-    title: snapshotTitle ?? "",
-    icon: snapshotIcon ?? null,
-  })
+  const meta = useDocumentMeta(pageId, { title: snapshotTitle, icon: snapshotIcon })
 
   return (
     <NodeViewWrapper data-type="sub-page" className="sub-page-block">
       <a
-        href={`/documents/${pageId}`}
+        href={pageId ? `/documents/${pageId}` : undefined}
         className="sub-page-link"
-        data-page-navigate={pageId}
+        data-page-navigate={pageId ?? undefined}
         draggable={false}
       >
         <span className="sub-page-icon">
@@ -90,7 +112,7 @@ export const SubPage = Node.create<Record<string, never>, SubPageStorage>({
         default: null,
         parseHTML: (element) => element.getAttribute("data-page-id"),
         renderHTML: (attributes) =>
-          attributes.pageId ? { "data-page-id": attributes.pageId } : {},
+          isSafeId(attributes.pageId) ? { "data-page-id": attributes.pageId } : {},
       },
       // Snapshot of the title and icon, shown until the live values arrive.
       title: {
@@ -103,7 +125,9 @@ export const SubPage = Node.create<Record<string, never>, SubPageStorage>({
         default: null,
         parseHTML: (element) => element.getAttribute("data-icon"),
         renderHTML: (attributes) =>
-          attributes.icon ? { "data-icon": attributes.icon } : {},
+          typeof attributes.icon === "string" && attributes.icon
+            ? { "data-icon": attributes.icon }
+            : {},
       },
     }
   },
@@ -113,17 +137,15 @@ export const SubPage = Node.create<Record<string, never>, SubPageStorage>({
   },
 
   renderHTML({ node, HTMLAttributes }) {
-    const { pageId, title, icon } = node.attrs
+    const { pageId, title, icon } = normalizeSubPageAttrs(node.attrs)
     return [
       "div",
       mergeAttributes(HTMLAttributes, { "data-type": "sub-page", class: "sub-page-block" }),
       [
         "a",
-        {
-          href: `/documents/${pageId}`,
-          class: "sub-page-link",
-          "data-page-navigate": pageId,
-        },
+        pageId
+          ? { href: `/documents/${pageId}`, class: "sub-page-link", "data-page-navigate": pageId }
+          : { class: "sub-page-link" },
         ["span", { class: "sub-page-icon" }, iconOutput(icon)],
         ["span", { class: "sub-page-title" }, displayTitle(title)],
         ["span", { class: "sub-page-label" }, SUB_PAGE_LABEL],

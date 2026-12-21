@@ -10,6 +10,12 @@
 // covered. Over-reporting a reference is harmless; missing one would mark a
 // file in use as unused.
 //
+// File attachments (the "Dosya Eki" block) are not referenced by address:
+// they live at attachments/<documentId>/<storedName> and are in use as long
+// as their Attachment row exists. attachmentFilePath() turns a row into that
+// path. Rows are deleted with their page, which is when the file becomes an
+// orphan.
+//
 // scripts/orphan-files.cjs carries a copy of this logic (it runs under plain
 // node in the production image, where this TypeScript source does not
 // exist). This file is the source of truth; file-references.test.ts runs the
@@ -26,6 +32,25 @@ const WHOLE_FILE_URL = /^(?:[a-z][a-z0-9+.-]*:\/\/[^/\s]*)?(?:\.{1,2}\/)*\/?api\
 
 // Punctuation that ends a sentence rather than a file name.
 const TRAILING_PUNCTUATION = /[.,;:!]+$/
+
+// Folder of the attachment files inside the upload directory.
+const ATTACHMENT_DIR = "attachments"
+
+// One plain path segment: no separator, and no leading dot (so never "." or
+// "..").
+const PLAIN_SEGMENT = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/
+
+/**
+ * Path of an attachment's file relative to the upload directory, from its
+ * database row: "attachments/<documentId>/<storedName>". Returns null when
+ * either value is not one plain path segment, so a row can never mark a
+ * file outside the attachment folder as in use.
+ */
+export function attachmentFilePath(documentId: unknown, storedName: unknown): string | null {
+  if (typeof documentId !== "string" || typeof storedName !== "string") return null
+  if (!PLAIN_SEGMENT.test(documentId) || !PLAIN_SEGMENT.test(storedName)) return null
+  return `${ATTACHMENT_DIR}/${documentId}/${storedName}`
+}
 
 /**
  * Adds every uploaded file `value` refers to into `into` and returns it.

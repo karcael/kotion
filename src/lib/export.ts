@@ -5,6 +5,11 @@ import {
   finishBlocksForExport,
   withCurrentSubPages,
 } from "@/components/editor/extensions/block-export"
+import {
+  MENTION_EXPORT_STYLES,
+  finishMentionsForExport,
+  withCurrentPageMentions,
+} from "@/components/editor/extensions/mention"
 import { displayTitle } from "@/lib/page-title"
 import { highlightCodeForExport, MEDIA_EXPORT_STYLES } from "@/lib/media-export"
 
@@ -68,6 +73,7 @@ const EXPORT_STYLES = `
   mark { background-color: #fbf0d9; color: inherit; border-radius: 2px; padding: 0.1em 0; }
   @media print { mark, [data-text-color] { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
   ${BLOCK_EXPORT_STYLES}
+  ${MENTION_EXPORT_STYLES}
   ${MEDIA_EXPORT_STYLES}
   @media print { body { margin: 0; max-width: none; } pre, table { page-break-inside: avoid; } }
 `
@@ -129,7 +135,7 @@ async function toDataUri(url: string): Promise<string> {
 }
 
 async function documentToHTML(doc: ExportDoc): Promise<string> {
-  const content = await withCurrentSubPages(doc.content)
+  const content = await withCurrentPageMentions(await withCurrentSubPages(doc.content))
   let bodyHTML = generateHTML(
     (content as Record<string, unknown>) ?? { type: "doc", content: [] },
     getEditorExtensions()
@@ -139,6 +145,7 @@ async function documentToHTML(doc: ExportDoc): Promise<string> {
   const container = document.createElement("div")
   container.innerHTML = bodyHTML
   finishBlocksForExport(container)
+  finishMentionsForExport(container)
   highlightCodeForExport(container)
   const imgs = Array.from(container.querySelectorAll("img"))
   await Promise.all(

@@ -90,6 +90,6 @@ export const ImageBlock = Image.extend({
   },
 
   addProseMirrorPlugins() {
-    return [...(this.parent?.() ?? []), imageUploadPlugin()]
+    return [...(this.parent?.() ?? []), imageUploadPlugin(this.editor)]
   },
 })

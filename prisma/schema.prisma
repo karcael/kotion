@@ -29,6 +29,7 @@ model User {
   receivedInvitations Invitation[]   @relation("ReceivedInvitations")
   collaborations      Collaborator[]
   sessions            Session[]
+  attachments         Attachment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -81,6 +82,7 @@ model Document {
 
   invitations   Invitation[]
   collaborators Collaborator[]
+  attachments   Attachment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -126,5 +128,36 @@ model Collaborator {
   createdAt DateTime @default(now())
 
   @@unique([documentId, userId])
+  @@index([userId])
+}
+
+// A file attached to a page through the "Dosya Eki" block. The file lives at
+// UPLOAD_DIR/attachments/<documentId>/<storedName> and is served by
+// /api/attachments/<id> to anyone who may read the page. Rows go with the
+// page when it is deleted for good; the file then becomes an orphan. Editors
+// of the page can also delete one attachment (DELETE /api/attachments/<id>).
+model Attachment {
+  id String @id @default(cuid())
+
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  // Who uploaded the file. Access follows the page, not the uploader, so the
+  // file stays on the page when the uploader's account is deleted (null then).
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  // Original file name, cleaned for display and for the download name.
+  name       String
+  // Verified type from the allow list, never the type the browser sent.
+  mimeType   String
+  // Size in bytes.
+  size       Int
+  // "<uuid>.<ext>" inside the page's attachment folder.
+  storedName String
+
+  createdAt DateTime @default(now())
+
+  @@index([documentId])
   @@index([userId])
 }

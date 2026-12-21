@@ -8,6 +8,7 @@ import { getEditorExtensions } from "./extensions"
 import { BubbleMenuBar } from "./bubble-menu-bar"
 import { TableMenu } from "./table-menu"
 import { setSubPageParent } from "./extensions/sub-page"
+import { hasPendingAttachmentUploads, setAttachmentDocument } from "./extensions/attachment"
 import { ColumnsMenu } from "./columns-menu"
 import { DragHandle } from "./drag-handle"
 import { hasPendingImageUploads } from "./extensions/image-upload"
@@ -171,7 +172,10 @@ export function Editor({
 
   // Sub-page blocks create their page under the open one.
   useEffect(() => {
-    if (editor) setSubPageParent(editor, documentId ?? null)
+    if (editor) {
+      setSubPageParent(editor, documentId ?? null)
+      setAttachmentDocument(editor, documentId ?? null)
+    }
   }, [editor, documentId])
 
   // Lets the page place editor-driven parts (the outline) outside the editor.
@@ -205,6 +209,7 @@ export function Editor({
       !editor.view.composing && // do not break an IME composition
       !dialogOpenRef.current && // an open dialog holds a document range
       !hasPendingImageUploads(editor.state) && // an upload holds a position
+      !hasPendingAttachmentUploads(editor.state) &&
       !hasPendingSaveRef.current()
 
     const pollOnce = async () => {

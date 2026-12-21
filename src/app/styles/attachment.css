@@ -1,0 +1,224 @@
+/* Editor styles: file attachment block (Dosya Eki). Imported from globals.css. */
+
+.attachment-card {
+  --attachment-tint-bg: var(--callout-info-bg);
+  --attachment-tint-fg: var(--callout-info-fg);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 8px 8px 10px;
+  border: 1px solid var(--border-c);
+  border-radius: 8px;
+  background: var(--background);
+}
+
+/* Type colours reuse the callout tints (text above 8:1 in both themes). */
+.attachment-card[data-kind="pdf"] {
+  --attachment-tint-bg: var(--callout-danger-bg);
+  --attachment-tint-fg: var(--callout-danger-fg);
+}
+
+.attachment-card[data-kind="spreadsheet"] {
+  --attachment-tint-bg: var(--callout-success-bg);
+  --attachment-tint-fg: var(--callout-success-fg);
+}
+
+.attachment-card[data-kind="presentation"] {
+  --attachment-tint-bg: var(--callout-warning-bg);
+  --attachment-tint-fg: var(--callout-warning-fg);
+}
+
+.ProseMirror-selectednode .attachment-card {
+  box-shadow: 0 0 0 2px var(--ring-c);
+}
+
+.attachment-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  background: var(--attachment-tint-bg);
+  color: var(--attachment-tint-fg);
+}
+
+.attachment-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.attachment-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.attachment-name,
+.attachment-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-name {
+  font-weight: 500;
+}
+
+.attachment-meta {
+  font-size: 13px;
+  color: var(--muted-fg);
+}
+
+/* Overrides the editor's link look: this is a control, not linked text. */
+.ProseMirror .attachment-download,
+.attachment-delete {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  color: var(--muted-fg);
+  text-decoration: none;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.ProseMirror .attachment-download:hover {
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+  color: var(--foreground);
+  opacity: 1;
+}
+
+.ProseMirror .attachment-download[aria-busy="true"] {
+  cursor: progress;
+}
+
+.attachment-download svg,
+.attachment-delete svg {
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+
+/* Deletes the file for everyone; only in pages that can be edited. */
+.attachment-delete {
+  cursor: pointer;
+}
+
+.attachment-delete:hover {
+  background: color-mix(in srgb, var(--danger-fg) 10%, transparent);
+  color: var(--danger-fg);
+}
+
+.attachment-delete:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+/* With a mouse it appears on the card being pointed at or worked with. */
+@media (hover: hover) and (pointer: fine) {
+  .attachment-delete {
+    opacity: 0;
+  }
+
+  .attachment-card:hover .attachment-delete,
+  .attachment-card:focus-within .attachment-delete,
+  .ProseMirror-selectednode .attachment-delete {
+    opacity: 1;
+  }
+}
+
+.attachment-missing {
+  flex: none;
+  padding: 0 6px;
+  font-size: 13px;
+  color: var(--danger-fg);
+}
+
+/* ======== Upload placeholder ======== */
+
+.ProseMirror .attachment-pending {
+  user-select: none;
+}
+
+.attachment-pending .attachment-card {
+  border-style: dashed;
+  background: var(--muted-bg);
+}
+
+.attachment-pending .attachment-icon {
+  background: var(--background);
+  color: var(--muted-fg);
+}
+
+.attachment-pending[data-state="failed"] .attachment-icon,
+.attachment-pending[data-state="failed"] .attachment-meta {
+  color: var(--danger-fg);
+}
+
+/* Failure messages are whole sentences; let them wrap. */
+.attachment-pending[data-state="failed"] .attachment-meta {
+  white-space: normal;
+}
+
+.attachment-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.attachment-action {
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--input-c);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 500;
+  transition: background-color 120ms ease;
+}
+
+.attachment-action:hover {
+  background: color-mix(in srgb, var(--foreground) 6%, var(--background));
+}
+
+/* ======== Small screens, touch and motion ======== */
+
+@media (max-width: 480px) {
+  .attachment-pending .attachment-card {
+    flex-wrap: wrap;
+  }
+
+  .attachment-pending .attachment-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+@media (pointer: coarse) {
+  .ProseMirror .attachment-download,
+  .attachment-delete {
+    width: 44px;
+    height: 44px;
+  }
+
+  .attachment-action {
+    height: 44px;
+    padding: 0 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ProseMirror .attachment-download,
+  .attachment-delete,
+  .attachment-action {
+    transition: none;
+  }
+}

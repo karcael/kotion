@@ -1,13 +1,46 @@
 import { createRequire } from "node:module"
 import { describe, expect, it } from "vitest"
-import { collectFileReferences } from "./file-references"
+import { attachmentFilePath, collectFileReferences } from "./file-references"
 
 // scripts/orphan-files.cjs carries a copy of this logic so it can run under
 // plain node inside the production image. Both copies must pass every case.
 const require = createRequire(import.meta.url)
 const scriptCopy = require("../../scripts/orphan-files.cjs") as {
   collectFileReferences: typeof collectFileReferences
+  attachmentFilePath: typeof attachmentFilePath
 }
+
+describe.each([
+  ["src/lib/file-references.ts", attachmentFilePath],
+  ["scripts/orphan-files.cjs", scriptCopy.attachmentFilePath],
+])("attachmentFilePath (%s)", (_name, pathOf) => {
+  const stored = "0f3c6b1e-8a43-4c1b-9d5e-2b7f6a1c9e00.pdf"
+
+  it("places a row's file in the page's attachment folder", () => {
+    expect(pathOf("cmxw988ji0001yp5zla5j8fah", stored)).toBe(
+      `attachments/cmxw988ji0001yp5zla5j8fah/${stored}`
+    )
+  })
+
+  it("never yields a path outside the attachment folder", () => {
+    expect(pathOf("..", stored)).toBeNull()
+    expect(pathOf(".", stored)).toBeNull()
+    expect(pathOf("../u1", stored)).toBeNull()
+    expect(pathOf("a/b", stored)).toBeNull()
+    expect(pathOf("a\\b", stored)).toBeNull()
+    expect(pathOf("doc1", "../../u1/a.png")).toBeNull()
+    expect(pathOf("doc1", "..")).toBeNull()
+    expect(pathOf("doc1", ".hidden")).toBeNull()
+  })
+
+  it("ignores rows with missing values", () => {
+    expect(pathOf("", stored)).toBeNull()
+    expect(pathOf("doc1", "")).toBeNull()
+    expect(pathOf(null, stored)).toBeNull()
+    expect(pathOf("doc1", undefined)).toBeNull()
+    expect(pathOf(42, stored)).toBeNull()
+  })
+})
 
 const image = (src: string) => ({ type: "image", attrs: { src, alt: null, width: null } })
 const paragraph = (...content: object[]) => ({ type: "paragraph", content })

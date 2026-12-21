@@ -1,0 +1,110 @@
+/* Editor styles: Tarih ve Anma (inline date, page and person mentions).
+   Imported from globals.css.
+
+   Mentions sit in the line like words: no vertical padding or border on
+   inline boxes, chips shorter than the line, icons one em high on the
+   baseline. A line with a mention is exactly as high as one without. */
+
+.mention-icon {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.25em;
+  vertical-align: -0.125em;
+}
+
+/* ======== Tarih ======== */
+
+.mention-date > button,
+.mention-date > time {
+  display: inline-block;
+  margin: 0;
+  padding: 0 0.3em;
+  border: 0;
+  border-radius: 4px;
+  background: var(--muted-bg);
+  color: inherit;
+  font: inherit;
+  /* Below every line height in the editor (headings use 1.25), so the chip
+     never makes its line taller. */
+  line-height: 1.2;
+  white-space: nowrap;
+  vertical-align: baseline;
+}
+
+.mention-date > button:hover,
+.mention-date > button[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+
+.mention-date .mention-icon {
+  color: var(--muted-fg);
+}
+
+/* ======== Sayfa Anma ======== */
+
+.ProseMirror .mention-page-link {
+  border-radius: 3px;
+  color: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--foreground) 30%, transparent);
+  text-underline-offset: 2px;
+}
+
+.ProseMirror .mention-page-link:hover {
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+  text-decoration-color: currentColor;
+  opacity: 1;
+}
+
+.mention-page-icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.25em;
+  overflow: hidden;
+  line-height: 1;
+  vertical-align: -0.125em;
+}
+
+/* PageIcon sizes itself in pixels with inline styles; in text it follows
+   the font size instead, which only !important can do. */
+.mention-page-icon > * {
+  display: block;
+  width: 1em !important;
+  height: 1em !important;
+  font-size: 1em !important;
+}
+
+/* A page the reader cannot open (deleted, in the trash or not shared): the
+   stored title, muted and without a link. */
+.mention-page.is-unavailable {
+  color: var(--muted-fg);
+  cursor: help;
+}
+
+/* ======== Kişi Anma ======== */
+
+.mention-person {
+  color: var(--accent-c);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ======== Selection and the typed query ======== */
+
+/* A mention selected as a whole (click or arrow keys). The class sits on the
+   node view's outer element or, for a person, on the mention itself. */
+.ProseMirror-selectednode > .mention,
+.mention.ProseMirror-selectednode {
+  border-radius: 4px;
+  outline: 2px solid var(--ring-c);
+  outline-offset: 1px;
+}
+
+/* "@text" while the mention menu is open. */
+.ProseMirror .mention-query {
+  color: var(--accent-c);
+}

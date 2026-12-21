@@ -3,7 +3,11 @@
  * the light theme, current sub-page titles and the last touches on the HTML.
  */
 
-/** Styles of the three blocks in the exported file. */
+import { ATTACHMENT_EXPORT_STYLES, finishAttachmentsForExport } from "./attachment"
+import { EMBED_EXPORT_STYLES } from "./embed"
+import { LINK_CARD_EXPORT_STYLES } from "./link-card"
+
+/** Styles of the blocks in the exported file. */
 export const BLOCK_EXPORT_STYLES = `
   /* Callout (Bilgi Kutusu) */
   .callout { display: flex; gap: 12px; margin: 1em 0; padding: 14px 16px; border-radius: 8px;
@@ -32,6 +36,9 @@ export const BLOCK_EXPORT_STYLES = `
   .sub-page-label { flex: none; font-size: 14px; color: #6f6e69; }
   .sub-page-arrow { flex: none; color: #6f6e69; }
   @media print { .callout, .sub-page-block { break-inside: avoid; } }
+  ${ATTACHMENT_EXPORT_STYLES}
+  ${LINK_CARD_EXPORT_STYLES}
+  ${EMBED_EXPORT_STYLES}
 `
 
 interface PageMeta {
@@ -117,4 +124,5 @@ export function finishBlocksForExport(container: HTMLElement): void {
     const href = link.getAttribute("href")
     if (href) link.setAttribute("href", new URL(href, location.origin).href)
   })
+  finishAttachmentsForExport(container)
 }

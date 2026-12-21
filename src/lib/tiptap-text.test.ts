@@ -41,4 +41,64 @@ describe("extractPlainText", () => {
     ]}
     expect(extractPlainText(doc)).toBe("x")
   })
+
+  it("includes mentions, attachment names and link card titles", () => {
+    const doc = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Toplantı " },
+            { type: "dateMention", attrs: { date: "2026-12-21" } },
+            { type: "text", text: " günü, " },
+            { type: "personMention", attrs: { userId: "u1", name: "Ayşe Yılmaz" } },
+          ],
+        },
+        { type: "attachment", attrs: { attachmentId: "a1", name: "Bütçe.pdf" } },
+        { type: "linkCard", attrs: { url: "https://ornek.com", title: "Örnek Site" } },
+      ],
+    }
+    expect(extractPlainText(doc)).toBe(
+      "Toplantı 21 Aralık 2026 günü, @Ayşe Yılmaz\nBütçe.pdf\nÖrnek Site"
+    )
+  })
+
+  it("leaves the stored titles of page mentions out of the search text", () => {
+    // The stored title may belong to a page the reader cannot open, and the
+    // search snippet would show it to anyone who can read this page.
+    const doc = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Bkz. " },
+            { type: "pageMention", attrs: { pageId: "p1", title: "Gizli Proje" } },
+            { type: "text", text: " sayfası." },
+          ],
+        },
+      ],
+    }
+    expect(extractPlainText(doc)).toBe("Bkz. sayfası.")
+  })
+
+  it("does not throw on node types named like Object properties", () => {
+    // JSON.parse keeps "__proto__" as an own key, as a stored document would.
+    const doc = JSON.parse(`{
+      "type": "doc",
+      "content": [
+        { "type": "constructor", "attrs": { "name": "a" }, "content": [{ "type": "text", "text": "Bir" }] },
+        { "type": "__proto__", "content": [{ "type": "text", "text": "İki" }] },
+        { "type": "toString", "text": "Üç" },
+        { "type": "hasOwnProperty" },
+        { "type": 5 },
+        null,
+        "metin",
+        { "type": "paragraph", "content": [{ "type": "text", "text": "Dört" }] }
+      ]
+    }`)
+    expect(() => extractPlainText(doc)).not.toThrow()
+    expect(extractPlainText(doc)).toBe("BirİkiÜçDört")
+  })
 })

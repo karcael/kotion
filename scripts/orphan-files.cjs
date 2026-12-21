@@ -4,8 +4,9 @@
 // Lists the files in the upload directory, collects every file reference
 // stored in the database (page icon, cover and content of every page,
 // including pages in the trash, which can still be restored, plus account
-// pictures) and prints the files nobody refers to that are older than
-// 30 days, with size and age.
+// pictures and the file attachment records, which go with their page when
+// it is deleted for good) and prints the files nobody refers to that are
+// older than 30 days, with size and age.
 //
 // This script never deletes anything. It holds no deletion code, reads the
 // database in a read-only transaction and refuses arguments that ask for a
@@ -35,6 +36,14 @@ const PAGE_BATCH = 200
 const FILE_URL_IN_TEXT = /(?:^|[^A-Za-z0-9_-])api\/files\/([^\s"'`<>()[\]{}\\?#]+)/g
 const WHOLE_FILE_URL = /^(?:[a-z][a-z0-9+.-]*:\/\/[^/\s]*)?(?:\.{1,2}\/)*\/?api\/files\/([^?#"'<>]+)(?:[?#].*)?$/i
 const TRAILING_PUNCTUATION = /[.,;:!]+$/
+const ATTACHMENT_DIR = "attachments"
+const PLAIN_SEGMENT = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/
+
+function attachmentFilePath(documentId, storedName) {
+  if (typeof documentId !== "string" || typeof storedName !== "string") return null
+  if (!PLAIN_SEGMENT.test(documentId) || !PLAIN_SEGMENT.test(storedName)) return null
+  return `${ATTACHMENT_DIR}/${documentId}/${storedName}`
+}
 
 function collectFileReferences(value, into = new Set()) {
   const stack = [value]
@@ -144,10 +153,14 @@ async function listUploadedFiles(root) {
 
 // --- References in the database ---------------------------------------------
 
-/** Every upload path mentioned by any page (trash included) or account. */
+/**
+ * Every upload path mentioned by any page (trash included) or account, plus
+ * the file of every attachment record.
+ */
 async function collectDatabaseReferences(client) {
   const references = new Set()
   let pages = 0
+  let attachments = 0
 
   // Page by page in id order, so a large database is never loaded at once.
   let lastId = ""
@@ -171,7 +184,31 @@ async function collectDatabaseReferences(client) {
   const users = await client.query(`SELECT image FROM "User" WHERE image IS NOT NULL`)
   for (const row of users.rows) collectFileReferences(row.image, references)
 
-  return { references, pages }
+  // An attachment's file is in use while its record exists. A database from
+  // before attachments existed has no such table and no such files.
+  const table = await client.query(`SELECT to_regclass('"Attachment"') IS NOT NULL AS present`)
+  if (table.rows[0].present) {
+    let lastAttachmentId = ""
+    for (;;) {
+      const { rows } = await client.query(
+        `SELECT id, "documentId", "storedName"
+         FROM "Attachment"
+         WHERE id > $1
+         ORDER BY id
+         LIMIT $2`,
+        [lastAttachmentId, PAGE_BATCH]
+      )
+      if (rows.length === 0) break
+      for (const row of rows) {
+        const filePath = attachmentFilePath(row.documentId, row.storedName)
+        if (filePath) references.add(filePath)
+      }
+      attachments += rows.length
+      lastAttachmentId = rows[rows.length - 1].id
+    }
+  }
+
+  return { references, pages, attachments }
 }
 
 // --- Output -----------------------------------------------------------------
@@ -235,6 +272,7 @@ async function main() {
 
   console.log(`Upload directory: ${uploadDir}`)
   console.log(`Pages scanned (trash included): ${scan.pages}`)
+  console.log(`Attachment records scanned: ${scan.attachments}`)
   console.log("")
 
   if (orphans.length === 0) {
@@ -267,7 +305,7 @@ async function main() {
   console.log("Nothing was deleted.")
 }
 
-module.exports = { collectFileReferences }
+module.exports = { collectFileReferences, attachmentFilePath }
 
 // Run when started directly, from a file or from stdin (`node -`, which is
 // how it runs inside the container); not when a test requires it.
