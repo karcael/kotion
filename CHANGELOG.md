@@ -3,6 +3,12 @@
 All notable changes to Kotion are recorded here. The newest version is on top.
 Versions follow Semantic Versioning.
 
+## v1.12.0 (2026-12-21)
+
+- Added: the first row and the first column of a table can be pinned, each on its own, with "İlk Satırı Sabitle" in the row menu and "İlk Sütunu Sabitle" in the column menu. They stay in view while a long or wide table scrolls.
+- Fixed: a wide table whose columns were stored narrower than the smallest drawn width was opened a little too narrow and kept a small horizontal scroll although the screen had room.
+- Changed: the outline (İçindekiler) sits at the left edge of the page; a wide table uses all the room to its right.
+
 ## v1.11.0 (2026-12-21)
 
 - Added: tables wider than the text column. A table whose columns do not fit now reaches into the free space on both sides of the text by itself, only as far as it needs. "Tablo Genişliği" in the row and column menus switches a table between Otomatik, Tam Genişlik and Metin Sütunu. Works on read-only and public pages; tables inside columns, callouts and toggles stay in their container.
