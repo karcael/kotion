@@ -3,6 +3,15 @@
 All notable changes to Kotion are recorded here. The newest version is on top.
 Versions follow Semantic Versioning.
 
+## v1.10.0 (2026-12-21)
+
+New modules, second group. Eighth and last clean-up phase.
+
+- Added: Etiketler. Personal tags with a name and one of eight colours; put on a page under its title, listed in the sidebar with their pages, and usable as a filter in search. Only you see your tags, also on shared pages.
+- Added: Herkese Açık Bağlantı. The owner can switch a read-only public address on and off in the share dialog. Switching it off kills the address for good; switching it on again gives a new one. Sub-pages are not included, and the public page shows no owner, people, tags or links into the app.
+- Changed: the sign-in and public link limiters keep a bounded number of entries.
+- Security: an independent review ran before release; its findings were fixed (see `memory.md`).
+
 ## v1.9.0 (2026-12-21)
 
 New modules, first group. Seventh clean-up phase.
