@@ -9,13 +9,12 @@ import Link from "@tiptap/extension-link"
 import { TextStyle } from "@tiptap/extension-text-style"
 import { PaletteColor, PaletteHighlight } from "../menus/color-marks"
 import { CodeBlock } from "./code-block"
-import { Table } from "@tiptap/extension-table"
+import { LayoutTable } from "../table/table-node"
 import { TableCellExtended } from "./table-cell-extended"
 import { TableHeaderExtended } from "./table-header-extended"
 import { TableRowExtended } from "./table-row-extended"
 import { ScrollAwareTableView } from "../table/table-view"
 import { WideTables } from "../table/wide-tables"
-import { toTableLayout } from "@/lib/table-width"
 import { Columns, Column } from "./columns"
 import { PageLink } from "./page-link"
 import { Callout } from "./callout"
@@ -78,23 +77,7 @@ export function getEditorExtensions(opts: ExtensionOptions = {}): Extensions {
     Column,
     // renderWrapper keeps the scrolling wrapper in read-only pages too, where
     // the resizable node view (and its wrapper) is not used.
-    // `layout` says whether the table may leave the text column; see
-    // table/wide-tables.ts.
-    Table.extend({
-      addAttributes() {
-        return {
-          ...this.parent?.(),
-          layout: {
-            default: "auto",
-            parseHTML: (element) => toTableLayout(element.getAttribute("data-layout")),
-            renderHTML: (attributes) => {
-              const layout = toTableLayout(attributes.layout)
-              return layout === "auto" ? {} : { "data-layout": layout }
-            },
-          },
-        }
-      },
-    }).configure({
+    LayoutTable.configure({
       resizable: true,
       renderWrapper: true,
       cellMinWidth: 120,

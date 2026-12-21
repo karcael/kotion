@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest"
 import { getSchema } from "@tiptap/core"
 import StarterKit from "@tiptap/starter-kit"
-import { Table } from "@tiptap/extension-table"
+import { LayoutTable } from "./table-node"
 import type { Node as PMNode } from "@tiptap/pm/model"
 import { EditorState, TextSelection, type Command } from "@tiptap/pm/state"
 import { TableCellExtended } from "../extensions/table-cell-extended"
@@ -34,7 +34,7 @@ import {
 
 const schema = getSchema([
   StarterKit,
-  Table,
+  LayoutTable,
   TableRowExtended,
   TableHeaderExtended,
   TableCellExtended,
