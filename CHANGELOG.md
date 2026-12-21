@@ -3,6 +3,10 @@
 All notable changes to Kotion are recorded here. The newest version is on top.
 Versions follow Semantic Versioning.
 
+## v1.11.0 (2026-12-21)
+
+- Added: tables wider than the text column. A table whose columns do not fit now reaches into the free space on both sides of the text by itself, only as far as it needs. "Tablo Genişliği" in the row and column menus switches a table between Otomatik, Tam Genişlik and Metin Sütunu. Works on read-only and public pages; tables inside columns, callouts and toggles stay in their container.
+
 ## v1.10.0 (2026-12-21)
 
 New modules, second group. Eighth and last clean-up phase.
