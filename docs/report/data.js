@@ -17,7 +17,7 @@ window.REPORT = {
       "Temel sağlam: tip denetimi temiz, 22 testin tamamı geçiyor, mimari okunaklı. Sorunlar üç yerde toplanıyor: oturum akışı, kaydetme ve eşitleme güvenliği, arayüzde ortaklaştırılmamış parçalar.",
       "Anlattığın takılma tek bir eksikten kaynaklanıyor ve kesin olarak düzeltilebilir. Onu incelerken daha ciddi bir şey çıktı: oturum düştüğünde alınan yedek, sonradan sayfanın daha yeni halini sormadan ezebiliyor.",
       "İkinci ve üçüncü turda tabloları, başlıkları, eğik çizgiyle açılan bütün blokları, şablonları ve paylaşım akışlarını elle denedim. Üçüncü turda bir kritik bulgu daha çıktı: düzenleyici yetkisi olan biri, sahibin sayfalarını dolaylı yoldan kalıcı silebiliyor.",
-      "Kararların rapora işlendi, modül önerileri en altta. Faz 1, 2, 3, 4, 5 ve 6 bitti, v1.8.1 canlıda. Sırada Faz 7 (dosya eki, bağlantı kartı, video ve gömme, tarih ve anma) var. Bulgu listesi denetim anındaki durumu gösterir; Faz 1 ve Faz 2 etiketli olanların çoğu artık düzeltildi."
+      "Kararların rapora işlendi, modül önerileri en altta. Faz 1, 2, 3, 4, 5, 6 ve 7 bitti, v1.9.0 canlıda. Sırada son faz var: Faz 8 (etiketler ve herkese açık bağlantı). Bulgu listesi denetim anındaki durumu gösterir; Faz 1 ve Faz 2 etiketli olanların çoğu artık düzeltildi."
     ]
   },
 
@@ -1012,11 +1012,11 @@ window.REPORT = {
         { t: "Yayın: v1.8.1 canlıda.", done: true }
       ] },
       { no: 7, name: "Yeni Modüller, Birinci Grup", version: "v1.9.0", items: [
-        { t: "Dosya Eki.", done: false },
-        { t: "Bağlantı Kartı.", done: false },
-        { t: "Video ve Gömme.", done: false },
-        { t: "Tarih ve Anma.", done: false },
-        { t: "Yayın: v1.9.0 canlıda.", done: false }
+        { t: "Dosya Eki.", done: true },
+        { t: "Bağlantı Kartı.", done: true },
+        { t: "Video ve Gömme.", done: true },
+        { t: "Tarih ve Anma.", done: true },
+        { t: "Yayın: v1.9.0 canlıda.", done: true }
       ] },
       { no: 8, name: "Yeni Modüller, İkinci Grup", version: "v1.10.0", items: [
         { t: "Etiketler.", done: false },

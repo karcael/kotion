@@ -105,6 +105,8 @@ Sahip "Selam, yenileme işine devam edelim" ya da benzerini dediğinde:
 - **Video ve Gömme:** izin listesindeki sağlayıcılar (YouTube, Vimeo, harita); `iframe` için sandbox ve CSP `frame-src`.
 - **Tarih ve Anma:** metin içinde tarih, sayfa ve kişi anma; anılan sayfa adı güncel kalır.
 
+- **Durum:** 21 Aralık 2026'da v1.9.0 olarak yayına girdi. Bağımsız inceleme yapıldı; açık kalan küçük işler `memory.md` içinde "Open follow-ups" altında.
+
 ## Faz 8: Yeni Modüller, İkinci Grup (v1.10.0)
 - **Etiketler:** `Tag` ve bağlantı tablosu; ad ve renk; sayfaya etiket verme; kenar çubuğunda ve aramada etikete göre süzme.
 - **Herkese Açık Bağlantı:** paylaşım penceresinde aç ve kapat. Açınca rastgele bir belirteç üretilir, `/p/<belirteç>` salt okunur ve girişsiz açılır; kapatınca belirteç silinir, yeniden açınca yenisi üretilir. Alt sayfalar dahil edilmez. Proxy bu yolu oturumsuz geçirir.
