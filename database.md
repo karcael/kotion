@@ -184,6 +184,8 @@ subtree.
 **Indexes:** `@@index([userId])`, `@@index([parentId])`,
 `@@index([userId, isArchived])` - see [section 5](#5-indexes).
 
+**v1.8.0 addition:** `showOutline Boolean @default(false)` on `Document`: whether the outline of headings is shown next to the page. Anyone who can edit the page may change it through `PATCH /api/documents/{id}`.
+
 ### 2.3 Invitation
 
 A share invite sent to an email address, granting a role on a document once

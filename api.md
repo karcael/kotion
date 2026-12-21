@@ -81,6 +81,11 @@ The two distinct 401 bodies returned by middleware for protected API routes:
 - Every protected handler also re-checks `getSession()` as defense in depth, returning
   `401 { "error": "Yetkisiz erişim." }` if the session is missing.
 
+### Added in v1.8.0
+
+- **`PATCH /api/documents/{documentId}`** accepts `showOutline` (boolean) from
+  anyone who can edit the page; `GET` returns it.
+
 ### Added in v1.7.0
 
 Sessions are now recorded on the server (see `architecture.md` 3.1.2). A

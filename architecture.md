@@ -378,6 +378,45 @@ server content while a save is in flight. Reconciliation logic per tick:
 - **Icons:** the interface uses lucide icons only. Emoji remain available
   as page icons and in text, because that is the user's content.
 
+### 3.4.11 Editor Rework (v1.8.0)
+
+Built from the approved draft in `docs/design/2026-12-phase5/`.
+
+- **Styles** are split by area under `src/app/styles/` (`table.css`,
+  `blocks.css`, `menus.css`, `code-media.css`), imported from `globals.css`.
+- **Tables** (`src/components/editor/table/`): boxed look, the table fills the
+  text column and scrolls inside its own wrapper (`renderWrapper`, minimum
+  column 120 pixels, edge shadows from `ScrollAwareTableView`). `table-menu`
+  places row and column handles, add bars and the merge toolbar itself and
+  renders nothing when read-only. Targeted operations live in `table-ops.ts`
+  (tested). Shift+F10 in a cell is the keyboard entry to the controls.
+- **Slash menu** (`menus/`): entries follow the `SlashItem` contract
+  (`slash-item.ts`); blocks added later register in `new-block-items.ts`.
+  Filtering is a pure, tested function over title, description and Turkish
+  keywords through `foldForSearch`. A query that matches nothing closes the
+  menu so the keys go to the text.
+- **Format bar, link form and colours** (`menus/`): positioned with Floating
+  UI, shown only for text selections. Colour marks store a named key and
+  render the light value inline plus the dark value in a CSS variable, so
+  exports keep colours and the dark theme swaps them. Link addresses pass
+  `normalizeLinkUrl` (http, https and mailto only).
+- **New blocks:** `callout` (four tones), `details` (official
+  `@tiptap/extension-details` 3.20.4 with our own accessible view),
+  `subPage` (creates a page under the open one; `setSubPageParent` in
+  `editor.tsx` tells the extension which page is open).
+- **Outline:** `Outline` lists headings 1 to 3 from the live document. The
+  page shows it in a right rail on wide screens and above the text on narrow
+  ones when `Document.showOutline` is on; the switch is in the top bar.
+- **Code block, columns, images:** Tab indents inside code, searchable
+  language list; column widths render as `fr` (old percentages keep their
+  ratio); the standard `image` node gained `width`, `align` and `caption`,
+  and paste and drop upload through the shared `uploadImage`.
+- **Drag handle** is split into `drag-handle/` (controller hook, handle,
+  menu) and finds blocks from editor positions.
+- **Read-only:** one `canEdit` value hides the header controls, makes the
+  title read-only and shows a "Salt Okunur" badge; editor controls check
+  `editor.isEditable`.
+
 ### 3.5.0 Save Queue and Versioned Saves (v1.6.0, supersedes the debounce description below)
 
 - **Save queue** (`src/lib/save-queue.ts`, unit tested): content changes go into
