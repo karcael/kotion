@@ -3,25 +3,23 @@ import StarterKit from "@tiptap/starter-kit"
 import Placeholder from "@tiptap/extension-placeholder"
 import TaskList from "@tiptap/extension-task-list"
 import TaskItem from "@tiptap/extension-task-item"
-import Image from "@tiptap/extension-image"
-import Highlight from "@tiptap/extension-highlight"
+import { ImageBlock } from "./image-block"
 import Underline from "@tiptap/extension-underline"
 import Link from "@tiptap/extension-link"
 import { TextStyle } from "@tiptap/extension-text-style"
-import Color from "@tiptap/extension-color"
-import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight"
-import { ReactNodeViewRenderer } from "@tiptap/react"
-import { common, createLowlight } from "lowlight"
-import { CodeBlockComponent } from "../code-block-component"
+import { PaletteColor, PaletteHighlight } from "../menus/color-marks"
+import { CodeBlock } from "./code-block"
 import { Table } from "@tiptap/extension-table"
 import { TableCellExtended } from "./table-cell-extended"
 import { TableHeaderExtended } from "./table-header-extended"
 import { TableRowExtended } from "./table-row-extended"
+import { ScrollAwareTableView } from "../table/table-view"
 import { Columns, Column } from "./columns"
 import { PageLink } from "./page-link"
+import { Callout } from "./callout"
+import { Toggle, ToggleSummary, ToggleContent } from "./toggle"
+import { SubPage } from "./sub-page"
 import { SlashCommand } from "../slash-command"
-
-const lowlight = createLowlight(common)
 
 interface ExtensionOptions {
   onImageRequest?: (range: { from: number; to: number }) => void
@@ -47,30 +45,44 @@ export function getEditorExtensions(opts: ExtensionOptions = {}): Extensions {
     }),
     TaskList,
     TaskItem.configure({ nested: true }),
-    Image.configure({ HTMLAttributes: { class: "rounded-lg max-w-full" } }),
-    Highlight.configure({ multicolor: true }),
+    // The standard "image" node with width, alignment, caption and upload
+    // on paste or drop; see image-block.ts.
+    ImageBlock,
+    // Text and highlight colours store palette keys; see menus/text-colors.ts.
+    PaletteHighlight,
     Underline,
     Link.configure({
       // All link clicks are handled by the single click handler in editor.tsx.
       // Leaving this on would also open the page-link's <a>, causing a double
       // navigation (both new tab and same-tab route) alongside router.push.
       openOnClick: false,
+      // "ornek.com" typed or pasted becomes https://ornek.com, as in the
+      // link field of the format bar.
+      defaultProtocol: "https",
       HTMLAttributes: { class: "text-accent underline cursor-pointer" },
     }),
     TextStyle,
-    Color,
-    CodeBlockLowlight.extend({
-      addNodeView() {
-        return ReactNodeViewRenderer(CodeBlockComponent)
-      },
-    }).configure({ lowlight }),
+    PaletteColor,
+    CodeBlock,
     Columns,
     Column,
-    Table.configure({ resizable: true, cellMinWidth: 80 }),
+    // renderWrapper keeps the scrolling wrapper in read-only pages too, where
+    // the resizable node view (and its wrapper) is not used.
+    Table.configure({
+      resizable: true,
+      renderWrapper: true,
+      cellMinWidth: 120,
+      View: ScrollAwareTableView,
+    }),
     TableRowExtended,
     TableCellExtended,
     TableHeaderExtended,
     PageLink,
+    Callout,
+    Toggle,
+    ToggleSummary,
+    ToggleContent,
+    SubPage,
     SlashCommand.configure({
       onImageRequest: opts.onImageRequest,
       onPageLinkRequest: opts.onPageLinkRequest,

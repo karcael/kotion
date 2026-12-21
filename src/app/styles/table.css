@@ -1,0 +1,161 @@
+/* Editor styles: table. Imported from globals.css. */
+
+/*
+ * Boxed table look: every cell has a border, header cells are tinted and the
+ * outer border is rounded. The table starts at the left edge of the text
+ * column and fills it; a wider table scrolls sideways inside its wrapper and
+ * never widens the page. The exported HTML mirrors these rules
+ * (src/lib/export.ts), so keep the two in step.
+ */
+
+.ProseMirror .tableWrapper {
+  --table-edge-shadow: color-mix(in oklab, var(--foreground) 18%, transparent);
+  max-width: 100%;
+  margin-top: 1em;
+  margin-bottom: 1em;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+
+/* While editing, room on the right and below for the add-column and add-row
+   bars (src/components/editor/table-menu.tsx). */
+.ProseMirror[contenteditable="true"] .tableWrapper {
+  padding: 0 28px 28px 0;
+  margin-bottom: 0.25em;
+}
+
+/* Edge shadows where more columns are hidden (table/table-view.ts sets the
+   attributes). */
+.ProseMirror .tableWrapper[data-overflow-start] {
+  box-shadow: inset 14px 0 10px -12px var(--table-edge-shadow);
+}
+
+.ProseMirror .tableWrapper[data-overflow-end] {
+  box-shadow: inset -14px 0 10px -12px var(--table-edge-shadow);
+}
+
+.ProseMirror .tableWrapper[data-overflow-start][data-overflow-end] {
+  box-shadow:
+    inset 14px 0 10px -12px var(--table-edge-shadow),
+    inset -14px 0 10px -12px var(--table-edge-shadow);
+}
+
+.ProseMirror table {
+  width: 100%;
+  margin: 0;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--border-c);
+  border-radius: 8px;
+  font-size: 0.9375em;
+}
+
+.ProseMirror th,
+.ProseMirror td {
+  position: relative;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 0 solid var(--border-c);
+  border-right-width: 1px;
+  border-bottom-width: 1px;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+/* The outer border belongs to the table; the edge classes come from
+   table/table-edges.ts and stay right when cells are merged. */
+.ProseMirror :is(td, th).is-last-col {
+  border-right-width: 0;
+}
+
+.ProseMirror :is(td, th).is-last-row {
+  border-bottom-width: 0;
+}
+
+.ProseMirror :is(td, th).is-first-row.is-first-col {
+  border-top-left-radius: 7px;
+}
+
+.ProseMirror :is(td, th).is-first-row.is-last-col {
+  border-top-right-radius: 7px;
+}
+
+.ProseMirror :is(td, th).is-last-row.is-first-col {
+  border-bottom-left-radius: 7px;
+}
+
+.ProseMirror :is(td, th).is-last-row.is-last-col {
+  border-bottom-right-radius: 7px;
+}
+
+.ProseMirror th {
+  background-color: color-mix(in oklab, var(--foreground) 4%, transparent);
+  font-weight: 600;
+}
+
+/* Row highlight instead of zebra stripes. Header cells keep their tint. */
+.ProseMirror tr:hover > td {
+  background-color: color-mix(in oklab, var(--foreground) 2.5%, transparent);
+}
+
+.ProseMirror :is(td, th) p {
+  line-height: 1.6;
+}
+
+.ProseMirror :is(td, th) > * + * {
+  margin-top: 0.375em;
+}
+
+/* Selected cells */
+.ProseMirror .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--accent-c);
+  opacity: 0.1;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Column resize handle */
+.ProseMirror .column-resize-handle {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  bottom: -1px;
+  width: 3px;
+  border-radius: 2px;
+  background-color: var(--accent-c);
+  opacity: 0.6;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.ProseMirror.resize-cursor {
+  cursor: col-resize;
+}
+
+/* Row resize: the bottom edge of a cell (table-row-resize.tsx) */
+.ProseMirror td.row-resize-active,
+.ProseMirror th.row-resize-active {
+  cursor: row-resize;
+}
+
+.ProseMirror tr.row-resizing td::after,
+.ProseMirror tr.row-resizing th::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent-c);
+  opacity: 0.6;
+  pointer-events: none;
+  z-index: 2;
+}

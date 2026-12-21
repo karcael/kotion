@@ -1,5 +1,7 @@
 // Page templates with Tiptap JSON content
 
+import type { CellAlign } from "@/components/editor/table/cell-align"
+
 export type TemplateCategory = "work" | "personal" | "planning" | "education" | "creative"
 
 export interface Template {
@@ -78,27 +80,80 @@ const quote = (t: string): object => ({
   content: [p(t)],
 })
 
-const tableRow = (cells: string[], header = false): object => ({
+const bold = (t: string): object => text(t, [{ type: "bold" }])
+
+// A table column: its header label, or the label with an alignment that
+// every cell of the column takes, header included (as the column menu does).
+type TableColumn = string | { label: string; align: CellAlign }
+
+// Cell content: plain text, or an inline node such as bold text.
+type TableCell = string | object
+
+/** A right-aligned column, for amounts and other numbers. */
+const numeric = (label: string): TableColumn => ({ label, align: "right" })
+
+const tableRow = (
+  cells: TableCell[],
+  header = false,
+  aligns: (CellAlign | undefined)[] = []
+): object => ({
   type: "tableRow",
-  content: cells.map((cell) => ({
-    type: header ? "tableHeader" : "tableCell",
-    content: [p(cell)],
-  })),
+  content: cells.map((cell, i) => {
+    const align = aligns[i]
+    return {
+      type: header ? "tableHeader" : "tableCell",
+      // "left" is the schema default, so only other alignments are written.
+      ...(align && align !== "left" ? { attrs: { textAlign: align } } : {}),
+      content: [p(cell)],
+    }
+  }),
 })
 
-const table = (headers: string[], ...rows: string[][]): object => ({
-  type: "table",
-  content: [tableRow(headers, true), ...rows.map((r) => tableRow(r))],
-})
+const table = (cols: TableColumn[], ...rows: TableCell[][]): object => {
+  const labels = cols.map((c) => (typeof c === "string" ? c : c.label))
+  const aligns = cols.map((c) => (typeof c === "string" ? undefined : c.align))
+  return {
+    type: "table",
+    content: [tableRow(labels, true, aligns), ...rows.map((r) => tableRow(r, false, aligns))],
+  }
+}
 
-const columns = (count: number, ...cols: object[][]): object => ({
+/**
+ * Budget table: a label column, right-aligned amount columns left empty to
+ * fill in, and a closing total row.
+ */
+const amountTable = (label: string, amounts: string[], items: string[]): object => {
+  const empty = amounts.map(() => "")
+  return table(
+    [label, ...amounts.map(numeric)],
+    ...items.map((item) => [item, ...empty]),
+    [bold("Toplam"), ...empty],
+  )
+}
+
+const WEEK_DAYS = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
+
+/** One row per day of the week, with `emptyCells` empty cells after the day. */
+const weekRows = (emptyCells: number): string[][] =>
+  WEEK_DAYS.map((day) => [day, ...Array.from({ length: emptyCells }, () => "")])
+
+const columnsNode = (attrs: { count: number; widths?: number[] }, cols: object[][]): object => ({
   type: "columns",
-  attrs: { count },
+  attrs,
   content: cols.map((col) => ({
     type: "column",
     content: col,
   })),
 })
+
+const columns = (count: number, ...cols: object[][]): object => columnsNode({ count }, cols)
+
+/**
+ * Columns with set widths, one per column: percentages that add up to 100
+ * (see lib/column-widths.ts). On phones the columns still stack.
+ */
+const sizedColumns = (widths: number[], ...cols: object[][]): object =>
+  columnsNode({ count: widths.length, widths }, cols)
 
 const doc = (...nodes: object[]): object => ({
   type: "doc",
@@ -125,7 +180,12 @@ export const templates: Template[] = [
       h(2, "Alınan Kararlar"),
       bullet("Karar 1", "Karar 2"),
       h(2, "Görevler ve Sorumlular"),
-      tasks("Görev 1, sorumlu: ", "Görev 2, sorumlu: ", "Görev 3, sorumlu: "),
+      table(
+        ["Görev", "Sorumlu", "Son Tarih"],
+        ["Görev 1", "", ""],
+        ["Görev 2", "", ""],
+        ["Görev 3", "", ""],
+      ),
     ),
   },
   {
@@ -150,7 +210,11 @@ export const templates: Template[] = [
       h(2, "Görevler"),
       tasks("Görev 1", "Görev 2", "Görev 3"),
       h(2, "Riskler ve Önlemler"),
-      emptyP(),
+      table(
+        ["Risk", "Olasılık", "Etki", "Önlem"],
+        ["Risk 1", "Orta", "Yüksek", ""],
+        ["Risk 2", "Düşük", "Orta", ""],
+      ),
     ),
   },
   {
@@ -284,13 +348,9 @@ export const templates: Template[] = [
     category: "personal",
     content: doc(
       h(2, "Bu Hafta"),
-      table(
-        ["Alışkanlık", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"],
-        ["Egzersiz", "", "", "", "", "", "", ""],
-        ["Kitap okuma", "", "", "", "", "", "", ""],
-        ["Su içme", "", "", "", "", "", "", ""],
-        ["Meditasyon", "", "", "", "", "", "", ""],
-      ),
+      // Days run down the rows and habits across: five columns fit the text
+      // column at the 120 pixel minimum, where seven day columns would not.
+      table(["Gün", "Egzersiz", "Kitap Okuma", "Su İçme", "Meditasyon"], ...weekRows(4)),
       h(2, "Notlar"),
       emptyP(),
     ),
@@ -308,7 +368,7 @@ export const templates: Template[] = [
       tasks("Kitap adı, yazar", "Kitap adı, yazar", "Kitap adı, yazar"),
       h(2, "Okuduklarım"),
       table(
-        ["Kitap", "Yazar", "Puan", "Notlar"],
+        ["Kitap", "Yazar", numeric("Puan"), "Notlar"],
         ["", "", "", ""],
         ["", "", "", ""],
       ),
@@ -339,16 +399,7 @@ export const templates: Template[] = [
     category: "planning",
     content: doc(
       h(2, "Program"),
-      table(
-        ["Gün", "Sabah", "Öğle", "Akşam"],
-        ["Pazartesi", "", "", ""],
-        ["Salı", "", "", ""],
-        ["Çarşamba", "", "", ""],
-        ["Perşembe", "", "", ""],
-        ["Cuma", "", "", ""],
-        ["Cumartesi", "", "", ""],
-        ["Pazar", "", "", ""],
-      ),
+      table(["Gün", "Sabah", "Öğle", "Akşam"], ...weekRows(3)),
       h(2, "Haftanın Notları"),
       emptyP(),
     ),
@@ -367,13 +418,10 @@ export const templates: Template[] = [
       h(2, "Bavul Listesi"),
       tasks("Pasaport / kimlik", "Şarj aleti", "İlaçlar", "Kıyafetler"),
       h(2, "Bütçe"),
-      table(
-        ["Kalem", "Tahmini", "Gerçekleşen"],
-        ["Ulaşım", "", ""],
-        ["Konaklama", "", ""],
-        ["Yeme içme", "", ""],
-        ["Etkinlikler", "", ""],
-        ["Toplam", "", ""],
+      amountTable(
+        "Kalem",
+        ["Tahmini", "Gerçekleşen"],
+        ["Ulaşım", "Konaklama", "Yeme içme", "Etkinlikler"],
       ),
     ),
   },
@@ -385,20 +433,12 @@ export const templates: Template[] = [
     category: "planning",
     content: doc(
       h(2, "Gelirler"),
-      table(
-        ["Kaynak", "Tutar"],
-        ["Maaş", ""],
-        ["Diğer", ""],
-      ),
+      amountTable("Kaynak", ["Tutar"], ["Maaş", "Diğer"]),
       h(2, "Giderler"),
-      table(
-        ["Kategori", "Tahmini", "Gerçekleşen"],
-        ["Kira", "", ""],
-        ["Faturalar", "", ""],
-        ["Market", "", ""],
-        ["Ulaşım", "", ""],
-        ["Eğlence", "", ""],
-        ["Diğer", "", ""],
+      amountTable(
+        "Kategori",
+        ["Tahmini", "Gerçekleşen"],
+        ["Kira", "Faturalar", "Market", "Ulaşım", "Eğlence", "Diğer"],
       ),
       h(2, "Tasarruf Hedefleri"),
       tasks("Hedef 1, tutar: ", "Hedef 2, tutar: "),
@@ -459,7 +499,11 @@ export const templates: Template[] = [
       h(2, "Yöntem"),
       emptyP(),
       h(2, "Kaynaklar"),
-      bullet("Kaynak 1", "Kaynak 2"),
+      table(
+        ["Kaynak", "Yazar", numeric("Yıl"), "Notlar"],
+        ["Kaynak 1", "", "", ""],
+        ["Kaynak 2", "", "", ""],
+      ),
       h(2, "Bulgular"),
       emptyP(),
       h(2, "Analiz"),
@@ -478,8 +522,9 @@ export const templates: Template[] = [
       h(2, "Konu"),
       emptyP(),
       hr(),
-      columns(
-        2,
+      // Cornell layout: a narrow cue column beside a wide note column.
+      sizedColumns(
+        [30, 70],
         [h(3, "İpuçları ve Sorular"), bullet("Soru / ipucu 1", "Soru / ipucu 2", "Soru / ipucu 3")],
         [h(3, "Notlar"), emptyP(), emptyP(), emptyP()],
       ),
@@ -524,7 +569,7 @@ export const templates: Template[] = [
       bullet("Fikir 1", "Fikir 2", "Fikir 3", "Fikir 4", "Fikir 5"),
       h(2, "Değerlendirme"),
       table(
-        ["Fikir", "Artıları", "Eksileri", "Puan"],
+        ["Fikir", "Artıları", "Eksileri", numeric("Puan")],
         ["Fikir 1", "", "", ""],
         ["Fikir 2", "", "", ""],
         ["Fikir 3", "", "", ""],

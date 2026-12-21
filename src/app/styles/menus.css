@@ -1,0 +1,59 @@
+/* Editor styles: menus. Imported from globals.css. */
+
+/* ======== Text and highlight colours ========
+   Marks store a palette key (components/editor/menus/text-colors.ts). The
+   light value is written inline, so exported files and pasted copies keep
+   it; the dark value travels in a custom property and replaces the inline
+   value here, which is why these two rules need !important. */
+.dark .ProseMirror [data-text-color] {
+  color: var(--text-color-dark) !important;
+}
+
+.dark .ProseMirror mark[data-color] {
+  background-color: var(--highlight-dark) !important;
+}
+
+/* A highlight without a colour (older pages, the ==text== shortcut) looks
+   like the palette's yellow. The dark value comes from globals.css. */
+.ProseMirror mark:not([data-color]) {
+  background-color: #fbf0d9;
+}
+
+/* Swatches in the colour menu: palette values for both themes. */
+.color-swatch-text {
+  color: var(--swatch-light);
+}
+
+.dark .color-swatch-text {
+  color: var(--swatch-dark);
+}
+
+.color-swatch-fill {
+  background-color: var(--swatch-light);
+}
+
+.dark .color-swatch-fill {
+  background-color: var(--swatch-dark);
+}
+
+/* The "A" on the format bar's colour button: underlined in the current text
+   colour, on the current highlight. */
+.color-indicator {
+  border-bottom: 3px solid currentColor;
+}
+
+.color-indicator-text {
+  color: var(--text-light);
+}
+
+.dark .color-indicator-text {
+  color: var(--text-dark);
+}
+
+.color-indicator-fill {
+  background-color: var(--fill-light);
+}
+
+.dark .color-indicator-fill {
+  background-color: var(--fill-dark);
+}

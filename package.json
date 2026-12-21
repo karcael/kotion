@@ -19,6 +19,7 @@
     "@prisma/client": "^7.10.1",
     "@tiptap/extension-code-block-lowlight": "^3.20.4",
     "@tiptap/extension-color": "^3.20.4",
+    "@tiptap/extension-details": "^3.20.4",
     "@tiptap/extension-highlight": "^3.20.4",
     "@tiptap/extension-image": "^3.20.4",
     "@tiptap/extension-link": "^3.20.4",

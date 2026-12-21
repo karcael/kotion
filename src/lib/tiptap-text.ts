@@ -8,6 +8,8 @@ const BLOCK_TYPES = new Set([
   "codeBlock",
   "tableRow",
   "column",
+  // The summary line of a toggle (Açılır Liste) holds text directly.
+  "detailsSummary",
 ])
 
 interface TiptapNode {

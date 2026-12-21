@@ -9,18 +9,19 @@ interface TitleProps {
   initialTitle: string
   onChange: (title: string) => void
   onInstantChange?: (title: string) => void
+  readOnly?: boolean
 }
 
-export function Title({ initialTitle, onChange, onInstantChange }: TitleProps) {
+export function Title({ initialTitle, onChange, onInstantChange, readOnly }: TitleProps) {
   const [title, setTitle] = useState(initialTitle)
   const debouncedTitle = useDebounce(title, 500)
   const onChangeRef = useRef(onChange)
   const lastSavedRef = useRef(initialTitle)
 
-  // onChange referansını güncel tut ama effect'i tetikleme
+  // Keep the latest onChange without re-running the effects
   onChangeRef.current = onChange
 
-  // Prop değişikliklerini senkronize et (sayfa geçişlerinde)
+  // Follow prop changes (page switches)
   useEffect(() => {
     setTitle(initialTitle)
     lastSavedRef.current = initialTitle
@@ -47,6 +48,8 @@ export function Title({ initialTitle, onChange, onInstantChange }: TitleProps) {
   return (
     <TextareaAutosize
       value={title}
+      readOnly={readOnly}
+      aria-label="Sayfa Adı"
       onChange={(e) => {
         setTitle(e.target.value)
         onInstantChange?.(e.target.value)

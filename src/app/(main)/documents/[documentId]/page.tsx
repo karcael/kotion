@@ -9,6 +9,8 @@ import { Toolbar } from "@/components/toolbar"
 import { Cover } from "@/components/cover"
 import { Banner } from "@/components/banner"
 import { TopBarSlot } from "@/components/top-bar"
+import { Outline } from "@/components/editor/outline"
+import type { Editor as TiptapEditor } from "@tiptap/react"
 import { DocumentActions } from "@/components/document-actions"
 import { Breadcrumb } from "@/components/breadcrumb"
 import { Editor } from "@/components/editor/editor"
@@ -57,6 +59,7 @@ interface Document {
   role?: string
   canManageSharing?: boolean
   ancestors?: Crumb[]
+  showOutline?: boolean
 }
 
 type LoadState = "loading" | "ready" | "not-found" | "error"
@@ -543,6 +546,8 @@ export default function DocumentPage() {
     setPendingRecovery(null)
   }
 
+  const [outlineEditor, setOutlineEditor] = useState<TiptapEditor | null>(null)
+
   // Show where the open page sits: expand its ancestors in the sidebar.
   const ancestorIds = (document?.ancestors ?? []).map((a) => a.id).join(",")
   useEffect(() => {
@@ -593,6 +598,7 @@ export default function DocumentPage() {
   }
 
   const canEdit = !document.isArchived && document.role !== "VIEWER"
+  const showOutline = document.showOutline === true
 
   return (
     <div className="pb-40">
@@ -608,7 +614,7 @@ export default function DocumentPage() {
         {document.coverImage && (
           <Cover
             url={document.coverImage}
-            onRemove={() => updateDocument({ coverImage: null })}
+            onRemove={canEdit ? () => updateDocument({ coverImage: null }) : undefined}
           />
         )}
 
@@ -624,14 +630,31 @@ export default function DocumentPage() {
             getContent={() => latestContentRef.current ?? document.content}
             canShare={document.canManageSharing === true}
             saveStatus={canEdit ? saveStatus : undefined}
+            readOnly={!canEdit && !document.isArchived}
+            showOutline={showOutline}
+            onToggleOutline={
+              canEdit ? () => updateDocument({ showOutline: !showOutline }) : undefined
+            }
           />
         </TopBarSlot>
 
-        <div className="mx-auto max-w-4xl md:px-8 lg:px-12">
+        <div
+          className={
+            showOutline
+              ? "mx-auto flex max-w-6xl items-start gap-6 md:px-8 lg:px-12"
+              : "mx-auto max-w-4xl md:px-8 lg:px-12"
+          }
+        >
+          <div className="min-w-0 flex-1">
           {/* Same side gutter as the editor text, so icon, title and text
               share one left edge. */}
           <div className="px-5 md:px-[54px]">
-            <Toolbar document={document} onUpdate={updateDocument} />
+            <Toolbar document={document} onUpdate={updateDocument} canEdit={canEdit} />
+            {showOutline && (
+              <div className="mb-4 rounded-lg border border-border p-3 lg:hidden">
+                <Outline editor={outlineEditor} />
+              </div>
+            )}
           </div>
           <Editor
             key={editorKey}
@@ -657,7 +680,14 @@ export default function DocumentPage() {
             }}
             onRemoteGone={() => setLoadState("not-found")}
             editable={canEdit}
+            onEditorReady={setOutlineEditor}
           />
+          </div>
+          {showOutline && (
+            <aside className="sticky top-4 hidden w-56 shrink-0 pt-10 lg:block">
+              <Outline editor={outlineEditor} />
+            </aside>
+          )}
         </div>
       </div>
 

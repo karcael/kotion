@@ -1,0 +1,412 @@
+/* Editor styles: code blocks, columns, images and the block handle.
+   Imported from globals.css. */
+
+/* ======== Syntax colours ======== */
+/* Light values follow the phase 5 design; every colour keeps at least 4.5:1
+   against its code background in both themes. */
+:root {
+  --code-bg: #f7f6f3;
+  --code-fg: #37352f;
+  --code-keyword: #8a3ea8;
+  --code-string: #2f7a4d;
+  --code-comment: #6f6e69;
+  --code-number: #a65307;
+  --code-title: #1a6ec0;
+  --code-deletion: #c2362b;
+}
+
+.dark {
+  --code-bg: #202020;
+  --code-fg: #e6e6e5;
+  --code-keyword: #d2a8ff;
+  --code-string: #7ee0a1;
+  --code-comment: #a3a29e;
+  --code-number: #f6b26b;
+  --code-title: #79b8ff;
+  --code-deletion: #ff938a;
+}
+
+/* ======== Code block ======== */
+.ProseMirror .code-block-wrapper {
+  margin: 1em 0;
+  min-width: 0;
+  border: 1px solid var(--border-c);
+  border-radius: 8px;
+  background: var(--code-bg);
+  color: var(--code-fg);
+}
+
+.ProseMirror .code-block-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px 2px;
+  user-select: none;
+}
+
+/* Read-only pages show the language as text. */
+.ProseMirror .code-block-language {
+  padding: 0 8px;
+  font-size: 13px;
+  color: var(--muted-fg);
+}
+
+.ProseMirror .code-block-wrapper pre {
+  margin: 0;
+  padding: 4px 16px 16px;
+  border: 0;
+  border-radius: 0 0 8px 8px;
+  background: none;
+  font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, "SF Mono", monospace;
+  /* Long lines scroll inside the block. */
+  overflow-x: auto;
+  white-space: pre;
+  overflow-wrap: normal;
+  tab-size: 2;
+}
+
+.ProseMirror .code-block-wrapper pre code {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.code-block-wrapper .hljs-keyword,
+.code-block-wrapper .hljs-selector-tag,
+.code-block-wrapper .hljs-name,
+.code-block-wrapper .hljs-doctag,
+.code-block-wrapper .hljs-meta .hljs-keyword,
+.code-block-wrapper .hljs-section {
+  color: var(--code-keyword);
+}
+
+.code-block-wrapper .hljs-string,
+.code-block-wrapper .hljs-regexp,
+.code-block-wrapper .hljs-char.escape_,
+.code-block-wrapper .hljs-template-tag,
+.code-block-wrapper .hljs-addition,
+.code-block-wrapper .hljs-meta .hljs-string {
+  color: var(--code-string);
+}
+
+.code-block-wrapper .hljs-comment,
+.code-block-wrapper .hljs-quote {
+  color: var(--code-comment);
+}
+
+.code-block-wrapper .hljs-number,
+.code-block-wrapper .hljs-literal,
+.code-block-wrapper .hljs-built_in,
+.code-block-wrapper .hljs-type,
+.code-block-wrapper .hljs-variable.constant_ {
+  color: var(--code-number);
+}
+
+.code-block-wrapper .hljs-title,
+.code-block-wrapper .hljs-attr,
+.code-block-wrapper .hljs-attribute,
+.code-block-wrapper .hljs-property,
+.code-block-wrapper .hljs-symbol,
+.code-block-wrapper .hljs-bullet,
+.code-block-wrapper .hljs-link,
+.code-block-wrapper .hljs-selector-id,
+.code-block-wrapper .hljs-selector-class,
+.code-block-wrapper .hljs-selector-attr,
+.code-block-wrapper .hljs-selector-pseudo,
+.code-block-wrapper .hljs-meta {
+  color: var(--code-title);
+}
+
+.code-block-wrapper .hljs-deletion {
+  color: var(--code-deletion);
+}
+
+.code-block-wrapper .hljs-emphasis {
+  font-style: italic;
+}
+
+.code-block-wrapper .hljs-strong {
+  font-weight: 600;
+}
+
+/* ======== Columns ======== */
+/* The block lines up with the text column: the negative margin equals the
+   columns' side padding, so their text starts where paragraphs start. */
+.ProseMirror .columns-layout {
+  display: grid;
+  gap: 1rem;
+  margin: 1em -0.5rem;
+  min-width: 0;
+}
+
+/* Equal columns unless the widths attribute sets an inline template. */
+.ProseMirror .columns-layout[data-columns="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ProseMirror .columns-layout[data-columns="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ProseMirror .columns-layout[data-columns="4"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.ProseMirror .column-block {
+  min-width: 0;
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px dashed transparent;
+  border-radius: 6px;
+  transition: border-color 0.2s;
+}
+
+/* Column borders show while the pointer is over the block. */
+.ProseMirror .columns-layout:hover > .column-block {
+  border-color: var(--border-c);
+}
+
+.ProseMirror .column-block > *:first-child {
+  margin-top: 0;
+}
+
+.ProseMirror .column-block > *:last-child {
+  margin-bottom: 0;
+}
+
+/* Hint in an empty column (decoration from the Column extension). */
+.ProseMirror .column-block > p.column-empty-hint::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--muted-fg);
+  pointer-events: none;
+}
+
+/* Phones: columns stack, whatever widths they have. */
+@media (max-width: 768px) {
+  .ProseMirror .columns-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0.5rem;
+  }
+}
+
+/* ======== Images ======== */
+.ProseMirror .image-block {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0.75em auto;
+}
+
+.ProseMirror .image-block[data-align="left"] {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+.ProseMirror .image-block[data-align="right"] {
+  margin-left: auto;
+  margin-right: 0;
+}
+
+.ProseMirror .image-block-frame {
+  position: relative;
+  border-radius: 6px;
+}
+
+.ProseMirror .image-block-frame.is-selected {
+  outline: 2px solid var(--accent-c);
+}
+
+.ProseMirror .image-block img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  margin: 0;
+  border-radius: 6px;
+}
+
+.ProseMirror .image-block-broken {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 220px;
+  padding: 16px;
+  border: 1px dashed var(--border-c);
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--muted-fg);
+}
+
+/* Corner handles for resizing. */
+.ProseMirror .image-block-handle {
+  position: absolute;
+  z-index: 2;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--accent-c);
+  border-radius: 50%;
+  background: var(--background);
+  touch-action: none;
+}
+
+.ProseMirror .image-block-handle[data-corner="top-left"] {
+  top: -7px;
+  left: -7px;
+  cursor: nwse-resize;
+}
+
+.ProseMirror .image-block-handle[data-corner="top-right"] {
+  top: -7px;
+  right: -7px;
+  cursor: nesw-resize;
+}
+
+.ProseMirror .image-block-handle[data-corner="bottom-left"] {
+  bottom: -7px;
+  left: -7px;
+  cursor: nesw-resize;
+}
+
+.ProseMirror .image-block-handle[data-corner="bottom-right"] {
+  right: -7px;
+  bottom: -7px;
+  cursor: nwse-resize;
+}
+
+/* Toolbar above the selected image. */
+.ProseMirror .image-block-toolbar {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--border-c);
+  border-radius: 10px;
+  background: var(--popover-bg);
+  color: var(--popover-fg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  white-space: nowrap;
+  user-select: none;
+  transform: translateX(-50%);
+}
+
+.ProseMirror .image-block-toolbar[data-align="left"] {
+  left: 0;
+  transform: none;
+}
+
+.ProseMirror .image-block-toolbar[data-align="right"] {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.ProseMirror .image-block-toolbar-separator {
+  width: 1px;
+  height: 18px;
+  margin: 0 2px;
+  background: var(--border-c);
+}
+
+.ProseMirror .image-block-caption {
+  /* Wraps at the image's width instead of widening it. */
+  contain: inline-size;
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted-fg);
+  text-align: center;
+}
+
+.ProseMirror .image-block[data-align="left"] .image-block-caption {
+  text-align: left;
+}
+
+.ProseMirror .image-block[data-align="right"] .image-block-caption {
+  text-align: right;
+}
+
+.ProseMirror .image-block-caption textarea {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  resize: none;
+  overflow: hidden;
+}
+
+.ProseMirror .image-block-caption textarea::placeholder {
+  color: var(--muted-fg);
+}
+
+/* Placeholder while a pasted or dropped image uploads. */
+.ProseMirror .image-upload-placeholder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0.75em 0;
+  padding: 16px;
+  border: 1px dashed var(--border-c);
+  border-radius: 8px;
+  background: var(--muted-bg);
+  font-size: 14px;
+  color: var(--muted-fg);
+  user-select: none;
+}
+
+.ProseMirror .image-upload-spinner {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--border-c);
+  border-top-color: var(--accent-c);
+  border-radius: 50%;
+  animation: image-upload-spin 0.8s linear infinite;
+}
+
+@keyframes image-upload-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ProseMirror .image-upload-spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+/* ======== Block handle ======== */
+/* Size, colours and hover come from .drag-handle in globals.css. */
+.drag-handle {
+  position: absolute;
+  z-index: 10;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+  touch-action: none;
+}
+
+.drag-handle[data-visible="true"],
+.drag-handle:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Touch screens have no hover: the handle stays beside the cursor's block. */
+@media (pointer: coarse) {
+  .drag-handle[data-mode="selection"] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}

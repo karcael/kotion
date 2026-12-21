@@ -8,6 +8,8 @@
 //     --text <label>     click the button or link with exactly this text (repeatable)
 //     --click <selector> click an element after load (repeatable, in order)
 //     --eval <js>        print the value of an expression after the clicks
+//     --type <text>      type text at the focused element (end of the editor if none)
+//     --hover <selector> move the mouse over an element
 //
 // Needs Google Chrome and Node 22 or newer (built-in WebSocket).
 const fs = require("fs")
@@ -36,6 +38,8 @@ for (let i = 0; i < rest.length; i++) {
   else if (rest[i] === "--text") steps.push({ text: rest[++i] })
   else if (rest[i] === "--click") steps.push({ click: rest[++i] })
   else if (rest[i] === "--eval") steps.push({ eval: rest[++i] })
+  else if (rest[i] === "--type") steps.push({ type: rest[++i] })
+  else if (rest[i] === "--hover") steps.push({ hover: rest[++i] })
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -119,7 +123,24 @@ async function sessionCookie() {
     await sleep(3500)
 
     for (const step of steps) {
-      if (step.text) {
+      if (step.type !== undefined) {
+        await send("Runtime.evaluate", {
+          expression: `(() => { if (document.activeElement && document.activeElement !== document.body) return; const pm = document.querySelector(".ProseMirror"); if (!pm) return; pm.focus(); const s = getSelection(); s.selectAllChildren(pm); s.collapseToEnd() })()`,
+        })
+        await send("Input.insertText", { text: step.type })
+        console.log(`typed ${JSON.stringify(step.type)}`)
+        await sleep(900)
+      } else if (step.hover) {
+        const box = await send("Runtime.evaluate", {
+          expression: `(() => { const el = document.querySelector(${JSON.stringify(step.hover)}); if (!el) return null; el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()`,
+          returnByValue: true,
+        })
+        if (box.result.value) {
+          await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...box.result.value })
+        }
+        console.log(`hover ${step.hover}: ${box.result.value ? "ok" : "missing"}`)
+        await sleep(900)
+      } else if (step.text) {
         const result = await send("Runtime.evaluate", {
           expression: `(() => { const el = [...document.querySelectorAll("button, a, [role=menuitem]")].find((e) => e.textContent.trim() === ${JSON.stringify(step.text)} || e.getAttribute("aria-label") === ${JSON.stringify(step.text)}); if (!el) return "missing"; el.click(); return "clicked" })()`,
           returnByValue: true,

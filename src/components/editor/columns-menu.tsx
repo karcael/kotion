@@ -1,161 +1,149 @@
 "use client"
 
 import type { Editor } from "@tiptap/react"
-import { Plus, Minus, Columns2, Columns3, Columns4, XCircle } from "lucide-react"
+import type { Node as PMNode } from "@tiptap/pm/model"
+import { Columns2, Columns3, Columns4, Minus, Plus, Rows3 } from "lucide-react"
+import { IconButton } from "@/components/ui/button"
+import { MAX_COLUMNS, MIN_COLUMNS } from "./extensions/columns"
 
 interface ColumnsMenuProps {
   editor: Editor
 }
 
-export function ColumnsMenu({ editor }: ColumnsMenuProps) {
-  const getColumnsNode = () => {
-    const { $from } = editor.state.selection
-    for (let depth = $from.depth; depth > 0; depth--) {
-      const node = $from.node(depth)
-      if (node.type.name === "columns") {
-        return { node, pos: $from.before(depth) }
-      }
+const LAYOUTS = [
+  { count: 2, icon: Columns2, label: "2 Sütun" },
+  { count: 3, icon: Columns3, label: "3 Sütun" },
+  { count: 4, icon: Columns4, label: "4 Sütun" },
+]
+
+const isEmptyParagraph = (node: PMNode) =>
+  node.type.name === "paragraph" && node.content.size === 0
+
+/** The columns block around the selection. */
+function findColumns(editor: Editor): { node: PMNode; pos: number } | null {
+  const { $from } = editor.state.selection
+  for (let depth = $from.depth; depth > 0; depth--) {
+    const node = $from.node(depth)
+    if (node.type.name === "columns") return { node, pos: $from.before(depth) }
+  }
+  return null
+}
+
+/**
+ * Changes the number of columns. Removing columns moves their content to the
+ * end of the last remaining column, so nothing is lost.
+ */
+function setColumnCount(editor: Editor, count: number) {
+  const found = findColumns(editor)
+  if (!found || !editor.isEditable) return
+  const { node, pos } = found
+  const current = node.childCount
+  if (count === current || count < MIN_COLUMNS || count > MAX_COLUMNS) return
+
+  const { state } = editor
+  const { schema } = state
+  const tr = state.tr
+
+  if (count > current) {
+    const fresh: PMNode[] = []
+    for (let i = current; i < count; i++) {
+      const column = schema.nodes.column.createAndFill()
+      if (column) fresh.push(column)
     }
-    return null
-  }
-
-  const currentCount = () => {
-    const found = getColumnsNode()
-    return found ? found.node.childCount : 0
-  }
-
-  const setColumnCount = (count: number) => {
-    const found = getColumnsNode()
-    if (!found) return
-
-    const { node, pos } = found
-    const { tr } = editor.state
-    const currentChildren = node.childCount
-
-    if (count > currentChildren && count <= 4) {
-      // Sütun ekle
-      for (let i = currentChildren; i < count; i++) {
-        const newColumn = editor.state.schema.nodes.column.createAndFill()
-        if (newColumn) {
-          const insertPos = pos + node.nodeSize - 1
-          tr.insert(insertPos, newColumn)
-        }
-      }
-      tr.setNodeMarkup(pos, undefined, { count })
-      editor.view.dispatch(tr)
-    } else if (count < currentChildren && count >= 2) {
-      // Son sütunları sil
-      let endPos = pos + node.nodeSize - 1
-      for (let i = currentChildren - 1; i >= count; i--) {
-        const child = node.child(i)
-        const childStart = endPos - child.nodeSize
-        tr.delete(childStart, endPos)
-        endPos = childStart
-      }
-      tr.setNodeMarkup(pos, undefined, { count })
-      editor.view.dispatch(tr)
-    }
-  }
-
-  const removeColumns = () => {
-    const found = getColumnsNode()
-    if (!found) return
-
-    const { node, pos } = found
-    // Sütun içeriklerini düz bloklar olarak çıkar
-    const contents: any[] = []
-    node.forEach((column) => {
-      column.forEach((block) => {
-        contents.push(block.toJSON())
+    tr.insert(pos + node.nodeSize - 1, fresh)
+  } else {
+    const moved: PMNode[] = []
+    for (let i = count; i < current; i++) {
+      node.child(i).forEach((block) => {
+        if (!isEmptyParagraph(block)) moved.push(block)
       })
-    })
+    }
 
-    editor
-      .chain()
-      .focus()
-      .insertContentAt(
-        { from: pos, to: pos + node.nodeSize },
-        contents
-      )
-      .run()
+    // Start and end of the last column that stays.
+    let lastStart = pos + 1
+    for (let i = 0; i < count - 1; i++) lastStart += node.child(i).nodeSize
+    const last = node.child(count - 1)
+    const lastEnd = lastStart + last.nodeSize
+
+    tr.delete(lastEnd, pos + node.nodeSize - 1)
+    if (moved.length > 0) {
+      const lastIsEmpty = last.childCount === 1 && isEmptyParagraph(last.child(0))
+      if (lastIsEmpty) tr.replaceWith(lastStart + 1, lastEnd - 1, moved)
+      else tr.insert(lastEnd - 1, moved)
+    }
   }
 
-  const count = currentCount()
+  // Stored widths belong to the old column count.
+  tr.setNodeMarkup(pos, undefined, { ...node.attrs, count, widths: null })
+  editor.view.dispatch(tr)
+}
 
-  const layouts = [
-    { count: 2, icon: Columns2, label: "2 Sütun" },
-    { count: 3, icon: Columns3, label: "3 Sütun" },
-    { count: 4, icon: Columns4, label: "4 Sütun" },
-  ]
+/** Replaces the columns block with the blocks of its columns. */
+function removeColumns(editor: Editor) {
+  const found = findColumns(editor)
+  if (!found || !editor.isEditable) return
+  const { node, pos } = found
+
+  const blocks: PMNode[] = []
+  node.forEach((column) => column.forEach((block) => blocks.push(block)))
+
+  const tr = editor.state.tr.replaceWith(pos, pos + node.nodeSize, blocks)
+  editor.view.dispatch(tr.scrollIntoView())
+  editor.view.focus()
+}
+
+export function ColumnsMenu({ editor }: ColumnsMenuProps) {
+  const count = findColumns(editor)?.node.childCount ?? 0
+  // Buttons must not take the focus (and the selection) from the editor.
+  const keepFocus = (e: React.MouseEvent) => e.preventDefault()
 
   return (
-    <div className="animate-scale-in flex items-center gap-0.5 rounded-xl border border-border/50 bg-popover p-1 shadow-xl">
-      {layouts.map((layout) => {
-        const Icon = layout.icon
-        return (
-          <button
-            key={layout.count}
-            onClick={(e) => {
-              e.preventDefault()
-              setColumnCount(layout.count)
-            }}
-            onMouseDown={(e) => e.preventDefault()}
-            title={layout.label}
-            className={`rounded-lg p-1.5 transition-all duration-150 ${
-              count === layout.count
-                ? "bg-accent/15 text-accent"
-                : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
-            }`}
-          >
-            <Icon className="h-4 w-4" />
-          </button>
-        )
-      })}
+    <div
+      role="toolbar"
+      aria-label="Sütunlar"
+      className="animate-scale-in flex items-center gap-0.5 rounded-lg border border-border bg-popover p-1 shadow-xl"
+    >
+      {LAYOUTS.map((layout) => (
+        <IconButton
+          key={layout.count}
+          size="sm"
+          icon={layout.icon}
+          label={layout.label}
+          aria-pressed={count === layout.count}
+          onMouseDown={keepFocus}
+          onClick={() => setColumnCount(editor, layout.count)}
+          className={count === layout.count ? "bg-accent-soft text-accent hover:bg-accent-soft hover:text-accent" : undefined}
+        />
+      ))}
 
-      <div className="mx-0.5 h-5 w-px bg-border/60" />
+      <span aria-hidden="true" className="mx-0.5 h-5 w-px bg-border" />
 
-      {/* Sütun ekle */}
-      <button
-        onClick={(e) => {
-          e.preventDefault()
-          if (count < 4) setColumnCount(count + 1)
-        }}
-        onMouseDown={(e) => e.preventDefault()}
-        title="Sütun Ekle"
-        disabled={count >= 4}
-        className="rounded-lg p-1.5 text-muted-foreground transition-all duration-150 hover:bg-foreground/5 hover:text-foreground disabled:opacity-30"
-      >
-        <Plus className="h-4 w-4" />
-      </button>
+      <IconButton
+        size="sm"
+        icon={Plus}
+        label="Sütun Ekle"
+        disabled={count >= MAX_COLUMNS}
+        onMouseDown={keepFocus}
+        onClick={() => setColumnCount(editor, count + 1)}
+      />
+      <IconButton
+        size="sm"
+        icon={Minus}
+        label="Sütun Çıkar"
+        disabled={count <= MIN_COLUMNS}
+        onMouseDown={keepFocus}
+        onClick={() => setColumnCount(editor, count - 1)}
+      />
 
-      {/* Sütun çıkar */}
-      <button
-        onClick={(e) => {
-          e.preventDefault()
-          if (count > 2) setColumnCount(count - 1)
-        }}
-        onMouseDown={(e) => e.preventDefault()}
-        title="Sütun Çıkar"
-        disabled={count <= 2}
-        className="rounded-lg p-1.5 text-muted-foreground transition-all duration-150 hover:bg-foreground/5 hover:text-foreground disabled:opacity-30"
-      >
-        <Minus className="h-4 w-4" />
-      </button>
+      <span aria-hidden="true" className="mx-0.5 h-5 w-px bg-border" />
 
-      <div className="mx-0.5 h-5 w-px bg-border/60" />
-
-      {/* Sütunları kaldır */}
-      <button
-        onClick={(e) => {
-          e.preventDefault()
-          removeColumns()
-        }}
-        onMouseDown={(e) => e.preventDefault()}
-        title="Sütun Düzenini Kaldır"
-        className="rounded-lg p-1.5 text-danger/70 transition-all duration-150 hover:bg-danger/10 hover:text-danger"
-      >
-        <XCircle className="h-4 w-4" />
-      </button>
+      <IconButton
+        size="sm"
+        icon={Rows3}
+        label="Sütun Düzenini Kaldır"
+        onMouseDown={keepFocus}
+        onClick={() => removeColumns(editor)}
+      />
     </div>
   )
 }

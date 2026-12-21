@@ -19,7 +19,7 @@ function invalidUpdate(body: Record<string, unknown>): string | null {
       return `Başlık en fazla ${TITLE_MAX_LENGTH} karakter olabilir.`
     }
   }
-  for (const field of ["isArchived", "isFavorite", "isPublished"]) {
+  for (const field of ["isArchived", "isFavorite", "isPublished", "showOutline"]) {
     if (field in body && typeof body[field] !== "boolean") {
       return "Geçersiz istek."
     }
@@ -121,7 +121,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       )
     }
 
-    // Sadece sahip arşivleyebilir, silebilir, yayınlayabilir
+    // Only the owner may trash, favourite or publish a page.
     const ownerOnlyFields = ["isArchived", "isFavorite", "isPublished"]
     if (access.role !== "OWNER") {
       for (const field of ownerOnlyFields) {
@@ -142,6 +142,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       "isArchived",
       "isFavorite",
       "isPublished",
+      "showOutline",
     ]
     const updateData: Record<string, unknown> = {}
 

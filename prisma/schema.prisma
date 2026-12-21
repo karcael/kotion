@@ -63,6 +63,8 @@ model Document {
   archivedAt  DateTime?
   isFavorite  Boolean @default(false)
   isPublished Boolean @default(false)
+  // Whether the outline (list of headings) is shown next to this page.
+  showOutline Boolean @default(false)
   position    Int     @default(0)
 
   parentId String?

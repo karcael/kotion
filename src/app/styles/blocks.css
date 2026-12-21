@@ -1,0 +1,343 @@
+/* Editor styles: blocks. Imported from globals.css. */
+
+/* ======== Callout (Bilgi Kutusu) ======== */
+
+:root {
+  --callout-info-bg: #e7f0fa;
+  --callout-info-fg: #173f66;
+  --callout-warning-bg: #fbf0d9;
+  --callout-warning-fg: #5c4306;
+  --callout-success-bg: #e3f2e8;
+  --callout-success-fg: #1d4a30;
+  --callout-danger-bg: #fbe6e3;
+  --callout-danger-fg: #6e1d16;
+}
+
+/* Text on every tint is above 8:1. */
+.dark {
+  --callout-info-bg: #1d3145;
+  --callout-info-fg: #b9d7f2;
+  --callout-warning-bg: #3a2f14;
+  --callout-warning-fg: #f1d58f;
+  --callout-success-bg: #1b3326;
+  --callout-success-fg: #a9dcbc;
+  --callout-danger-bg: #40201d;
+  --callout-danger-fg: #f6b8b0;
+}
+
+.callout {
+  --callout-bg: var(--callout-info-bg);
+  --callout-fg: var(--callout-info-fg);
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: var(--callout-bg);
+  color: var(--callout-fg);
+}
+
+.callout[data-tone="warning"] {
+  --callout-bg: var(--callout-warning-bg);
+  --callout-fg: var(--callout-warning-fg);
+}
+
+.callout[data-tone="success"] {
+  --callout-bg: var(--callout-success-bg);
+  --callout-fg: var(--callout-success-fg);
+}
+
+.callout[data-tone="danger"] {
+  --callout-bg: var(--callout-danger-bg);
+  --callout-fg: var(--callout-danger-fg);
+}
+
+/* One line high, so the icon sits on the first line of text. */
+.callout-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 1.7em;
+  margin: 0 -3px;
+}
+
+.callout-icon-button,
+.callout-icon-static {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+}
+
+.callout-icon-button:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.callout-icon svg {
+  width: 18px;
+  height: 18px;
+  /* Presses land on the button itself, which the editor leaves alone. */
+  pointer-events: none;
+}
+
+.callout-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.callout-content > * + * {
+  margin-top: 0.5em;
+}
+
+/* Links keep the box colour (above 8:1); the underline marks them. */
+.ProseMirror .callout a {
+  color: inherit;
+}
+
+/* Tone icons in the tone menu. */
+.callout-tone-icon.callout-tone-info {
+  color: var(--callout-info-fg);
+}
+
+.callout-tone-icon.callout-tone-warning {
+  color: var(--callout-warning-fg);
+}
+
+.callout-tone-icon.callout-tone-success {
+  color: var(--callout-success-fg);
+}
+
+.callout-tone-icon.callout-tone-danger {
+  color: var(--callout-danger-fg);
+}
+
+/* ======== Toggle (Açılır Liste) ======== */
+
+/* Chevron column, then summary and content share one left edge. */
+.toggle-block {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: start;
+}
+
+.toggle-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 1.7em;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted-fg);
+}
+
+.toggle-button:hover {
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+  color: var(--foreground);
+}
+
+.toggle-button svg {
+  pointer-events: none;
+  transition: transform 150ms ease;
+}
+
+.toggle-block.is-open > .toggle-button svg {
+  transform: rotate(90deg);
+}
+
+.toggle-body {
+  min-width: 0;
+}
+
+.toggle-summary {
+  display: block;
+  font-weight: 600;
+  line-height: 1.7;
+}
+
+/* Hint in an empty summary while the page can be edited. */
+.ProseMirror[contenteditable="true"] .toggle-summary:has(> br.ProseMirror-trailingBreak:only-child)::before {
+  content: "Açılır liste başlığı";
+  float: left;
+  height: 0;
+  color: var(--muted-fg);
+  pointer-events: none;
+}
+
+.toggle-content {
+  padding: 2px 0 6px;
+}
+
+.toggle-content > * + * {
+  margin-top: 0.5em;
+}
+
+.toggle-block:not(.is-open) > .toggle-body > .toggle-content {
+  display: none;
+}
+
+/* ======== Sub-page block (Alt Sayfa Bloğu) ======== */
+
+.ProseMirror .sub-page-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-c);
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 120ms ease;
+}
+
+.ProseMirror .sub-page-link:hover {
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  opacity: 1;
+}
+
+.ProseMirror-selectednode .sub-page-link {
+  box-shadow: 0 0 0 2px var(--ring-c);
+}
+
+.sub-page-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: var(--accent-c);
+  line-height: 1;
+}
+
+.sub-page-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sub-page-label {
+  flex: none;
+  font-size: 14px;
+  color: var(--muted-fg);
+}
+
+.sub-page-arrow {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--muted-fg);
+}
+
+@media (max-width: 480px) {
+  .sub-page-label {
+    display: none;
+  }
+}
+
+/* ======== Outline (İçindekiler) ======== */
+
+/* A heading reached from the outline does not touch the top edge. */
+.ProseMirror :is(h1, h2, h3, h4, h5, h6) {
+  scroll-margin-top: 24px;
+}
+
+.toc-label {
+  margin: 0 0 6px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-fg);
+}
+
+.toc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc-item {
+  display: block;
+  width: 100%;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted-fg);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.toc-item[data-depth="1"] {
+  padding-left: 20px;
+}
+
+.toc-item[data-depth="2"] {
+  padding-left: 32px;
+}
+
+.toc-item:hover {
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+  color: var(--foreground);
+}
+
+.toc-item[aria-current="location"] {
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.toc-empty {
+  margin: 0;
+  padding: 0 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted-fg);
+}
+
+/* ======== Touch and motion ======== */
+
+@media (pointer: coarse) {
+  /* 44 pixel hit areas without changing the layout. */
+  .toggle-button::after,
+  .callout-icon-button::after {
+    content: "";
+    position: absolute;
+    inset: -10px;
+  }
+
+  .callout-icon-button {
+    position: relative;
+  }
+
+  .toc-item {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle-button svg,
+  .ProseMirror .sub-page-link {
+    transition: none;
+  }
+}

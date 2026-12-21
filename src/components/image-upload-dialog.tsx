@@ -6,6 +6,7 @@ import { Modal } from "@/components/ui/modal"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
+import { uploadImage, validateImageFile } from "@/lib/upload-image"
 
 interface ImageUploadDialogProps {
   onSelect: (url: string) => void
@@ -19,9 +20,6 @@ const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
   { id: "upload", label: "Dosya Yükle", icon: Upload },
   { id: "url", label: "URL ile Ekle", icon: Link2 },
 ]
-
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"]
-const MAX_FILE_SIZE = 5 * 1024 * 1024
 
 export function ImageUploadDialog({
   onSelect,
@@ -58,34 +56,18 @@ export function ImageUploadDialog({
   const handleFileUpload = useCallback(
     async (file: File) => {
       setError("")
-
-      if (!ALLOWED_TYPES.includes(file.type)) {
-        setError("Sadece JPEG, PNG, GIF ve WebP desteklenir.")
-        return
-      }
-      if (file.size > MAX_FILE_SIZE) {
-        setError("Dosya boyutu 5 MB'tan büyük olamaz.")
+      // Checked before the spinner, so a wrong file fails at once.
+      const invalid = validateImageFile(file)
+      if (invalid) {
+        setError(invalid)
         return
       }
 
       setUploading(true)
-      const formData = new FormData()
-      formData.append("file", file)
-
       try {
-        const res = await fetch("/api/upload", {
-          method: "POST",
-          body: formData,
-        })
-        const data = await res.json().catch(() => null)
-
-        if (res.ok && data?.url) {
-          onSelect(data.url)
-        } else {
-          setError(data?.error || "Görsel yüklenemedi.")
-        }
-      } catch {
-        setError("Yükleme sırasında bir hata oluştu.")
+        onSelect(await uploadImage(file))
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Görsel yüklenemedi.")
       } finally {
         setUploading(false)
       }

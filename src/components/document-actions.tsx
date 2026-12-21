@@ -2,11 +2,11 @@
 
 import { useState } from "react"
 import { toast } from "sonner"
-import { Download, FileCode, FileText, MoreHorizontal, Share2 } from "lucide-react"
+import { Download, Eye, FileCode, List, FileText, MoreHorizontal, Share2 } from "lucide-react"
 import { ShareDialog } from "./share-dialog"
 import { SaveIndicator } from "./save-indicator"
 import { Button, IconButton } from "@/components/ui/button"
-import { Menu, MenuItem } from "@/components/ui/menu"
+import { Menu, MenuItem, MenuSeparator } from "@/components/ui/menu"
 import { exportAsHTML, exportAsPDF } from "@/lib/export"
 import type { SaveStatus } from "@/lib/save-queue"
 
@@ -23,6 +23,12 @@ interface DocumentActionsProps {
   canShare: boolean
   /** State of the content save; omitted on pages the user cannot edit. */
   saveStatus?: SaveStatus
+  /** Shows that the user can only view this page. */
+  readOnly?: boolean
+  /** Whether the outline is shown for this page. */
+  showOutline?: boolean
+  /** Switches the outline for this page; omitted when the user cannot edit. */
+  onToggleOutline?: () => void
 }
 
 /** The open page's controls in the top bar: save state, export and share. */
@@ -31,6 +37,9 @@ export function DocumentActions({
   getContent,
   canShare,
   saveStatus,
+  readOnly,
+  showOutline,
+  onToggleOutline,
 }: DocumentActionsProps) {
   const [showShare, setShowShare] = useState(false)
   const [exporting, setExporting] = useState(false)
@@ -62,9 +71,27 @@ export function DocumentActions({
   return (
     <>
       {saveStatus && <SaveIndicator status={saveStatus} />}
+      {readOnly && (
+        <span className="flex items-center gap-1.5 rounded-md bg-foreground/[0.06] px-2 py-1 text-[13px] text-muted-foreground">
+          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+          Salt Okunur
+        </span>
+      )}
 
       {/* Desktop: labelled buttons */}
       <div className="flex items-center gap-1 max-md:hidden">
+        {onToggleOutline && (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={List}
+            aria-pressed={showOutline === true}
+            onClick={onToggleOutline}
+            className={showOutline ? "bg-foreground/[0.06]" : undefined}
+          >
+            İçindekiler
+          </Button>
+        )}
         <Menu
           label="Dışa Aktar"
           trigger={(props) => (
@@ -105,6 +132,14 @@ export function DocumentActions({
             />
           )}
         >
+          {onToggleOutline && (
+            <>
+              <MenuItem icon={List} checked={showOutline === true} onSelect={onToggleOutline}>
+                İçindekiler
+              </MenuItem>
+              <MenuSeparator />
+            </>
+          )}
           {exportItems}
         </Menu>
       </div>

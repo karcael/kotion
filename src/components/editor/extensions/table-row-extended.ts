@@ -4,11 +4,12 @@ export const TableRowExtended = TableRow.extend({
   addAttributes() {
     return {
       ...this.parent?.(),
+      // Row height in pixels, set by dragging the bottom edge of a row.
       height: {
         default: null,
         parseHTML: (element) => {
-          const h = element.style.height
-          return h ? parseInt(h, 10) : null
+          const height = parseInt(element.style.height, 10)
+          return Number.isFinite(height) && height > 0 ? height : null
         },
         renderHTML: (attributes) => {
           if (!attributes.height) return {}

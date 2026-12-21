@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from "react"
 import type { Placement } from "@floating-ui/dom"
-import type { LucideIcon } from "lucide-react"
+import { Check, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Popover } from "./popover"
 
@@ -53,7 +53,7 @@ export function Menu({
   const items = () =>
     Array.from(
       panelRef.current?.querySelectorAll<HTMLElement>(
-        '[role="menuitem"]:not([disabled])'
+        '[role^="menuitem"]:not([disabled])'
       ) ?? []
     )
 
@@ -132,6 +132,8 @@ interface MenuItemProps {
   disabled?: boolean
   /** Keeps the menu open after the click, for toggles. */
   keepOpen?: boolean
+  /** Makes the item a checkbox item and shows a tick when true. */
+  checked?: boolean
   onSelect: () => void
   children: React.ReactNode
 }
@@ -143,6 +145,7 @@ export function MenuItem({
   detail,
   disabled,
   keepOpen,
+  checked,
   onSelect,
   children,
 }: MenuItemProps) {
@@ -150,7 +153,8 @@ export function MenuItem({
   return (
     <button
       type="button"
-      role="menuitem"
+      role={checked === undefined ? "menuitem" : "menuitemcheckbox"}
+      aria-checked={checked}
       disabled={disabled}
       onClick={(e) => {
         e.stopPropagation()
@@ -168,6 +172,7 @@ export function MenuItem({
         <Icon className={cn("h-4 w-4 shrink-0", iconClassName)} aria-hidden="true" />
       )}
       <span className="min-w-0 flex-1 truncate">{children}</span>
+      {checked && <Check className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />}
       {detail && <span className="shrink-0 text-muted-foreground">{detail}</span>}
     </button>
   )

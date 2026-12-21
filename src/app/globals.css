@@ -1,4 +1,8 @@
 @import "tailwindcss";
+@import "./styles/table.css";
+@import "./styles/blocks.css";
+@import "./styles/menus.css";
+@import "./styles/code-media.css";
 
 /* next-themes için class tabanlı karanlık mod */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -238,12 +242,13 @@ body {
   margin-top: 0.5em;
 }
 
+/* Heading scale: 30, 24 and 20 pixels at the 16 pixel body size. */
 .ProseMirror h1 {
-  font-size: 2em;
+  font-size: 1.875em;
   font-weight: 700;
   line-height: 1.25;
-  margin-top: 1.75em;
-  margin-bottom: 0.4em;
+  margin-top: 1.4em;
+  margin-bottom: 0.2em;
   letter-spacing: -0.02em;
 }
 
@@ -251,17 +256,33 @@ body {
   font-size: 1.5em;
   font-weight: 600;
   line-height: 1.3;
-  margin-top: 1.4em;
-  margin-bottom: 0.3em;
+  margin-top: 1.3em;
+  margin-bottom: 0.2em;
   letter-spacing: -0.01em;
 }
 
 .ProseMirror h3 {
   font-size: 1.25em;
   font-weight: 600;
-  line-height: 1.4;
-  margin-top: 1.2em;
-  margin-bottom: 0.3em;
+  line-height: 1.35;
+  margin-top: 1.1em;
+  margin-bottom: 0.15em;
+}
+
+/* Deeper levels cannot be created in the editor; pasted ones look like level 3. */
+.ProseMirror h4,
+.ProseMirror h5,
+.ProseMirror h6 {
+  font-size: 1.25em;
+  font-weight: 600;
+  line-height: 1.35;
+  margin-top: 1.1em;
+  margin-bottom: 0.15em;
+}
+
+/* The first block sits directly under the page title. */
+.ProseMirror > :first-child {
+  margin-top: 0;
 }
 
 .ProseMirror p {
@@ -297,47 +318,6 @@ body {
   margin: 1em 0;
 }
 
-/* Code block wrapper with toolbar */
-.ProseMirror .code-block-wrapper {
-  position: relative;
-  margin: 1em 0;
-}
-
-.ProseMirror .code-block-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.375rem 0.75rem;
-  background: var(--muted-bg);
-  border: 1px solid var(--border-c);
-  border-bottom: none;
-  border-radius: 0.5rem 0.5rem 0 0;
-}
-
-.ProseMirror .code-block-wrapper pre {
-  background: var(--muted-bg);
-  border-radius: 0 0 0.5rem 0.5rem;
-  padding: 0.75rem 1rem;
-  font-family: "SF Mono", "Fira Code", "JetBrains Mono", monospace;
-  font-size: 0.85em;
-  overflow-x: auto;
-  line-height: 1.6;
-  border: 1px solid var(--border-c);
-  border-top: 1px solid var(--border-c);
-  margin: 0;
-}
-
-.ProseMirror pre {
-  background: var(--muted-bg);
-  border-radius: 0.5rem;
-  padding: 0.75rem 1rem;
-  font-family: "SF Mono", "Fira Code", "JetBrains Mono", monospace;
-  font-size: 0.85em;
-  overflow-x: auto;
-  line-height: 1.6;
-  border: 1px solid var(--border-c);
-}
-
 .ProseMirror code {
   background: var(--muted-bg);
   border-radius: 0.25rem;
@@ -345,13 +325,6 @@ body {
   font-family: "SF Mono", "Fira Code", "JetBrains Mono", monospace;
   font-size: 0.85em;
   color: #eb5757;
-}
-
-.ProseMirror pre code {
-  background: none;
-  border-radius: 0;
-  padding: 0;
-  color: inherit;
 }
 
 .ProseMirror hr {
@@ -477,94 +450,6 @@ body {
   color: var(--muted-fg);
 }
 
-/* Table: scrollable wrapper — uses container query to span full main width */
-.ProseMirror .tableWrapper {
-  --tw: calc(100cqw - 6rem);
-  width: var(--tw);
-  max-width: var(--tw);
-  margin-left: calc((100% - var(--tw)) / 2 - 54px);
-  margin-top: 1em;
-  margin-bottom: 1em;
-  padding: 0 1rem 0.5rem 1rem;
-  overflow-x: auto;
-  scrollbar-width: thin;
-}
-
-.ProseMirror table {
-  border-collapse: collapse;
-  margin: 0 auto;
-  border-radius: 0.5rem;
-}
-
-.ProseMirror th,
-.ProseMirror td {
-  border: 1px solid var(--border-c);
-  padding: 0.5rem 0.75rem;
-  min-width: 60px;
-  position: relative;
-  box-sizing: border-box;
-}
-
-.ProseMirror th {
-  background: var(--muted-bg);
-  font-weight: 600;
-  font-size: 0.875em;
-}
-
-/* Zebra striping: alternate row colors */
-.ProseMirror tr:nth-child(even) td {
-  background: color-mix(in srgb, var(--muted-bg) 40%, transparent);
-}
-
-/* Selected cell highlight */
-.ProseMirror .selectedCell::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--accent-c);
-  opacity: 0.08;
-  pointer-events: none;
-  z-index: 1;
-}
-
-/* Column resize handle */
-.ProseMirror .column-resize-handle {
-  position: absolute;
-  right: -2px;
-  top: 0;
-  bottom: -2px;
-  width: 4px;
-  background-color: var(--accent-c);
-  pointer-events: none;
-  opacity: 0.6;
-  border-radius: 2px;
-}
-
-.ProseMirror.resize-cursor {
-  cursor: col-resize;
-}
-
-/* Row resize: bottom border hover zone on cells */
-.ProseMirror td.row-resize-active,
-.ProseMirror th.row-resize-active {
-  cursor: row-resize;
-}
-
-.ProseMirror tr.row-resizing td::after,
-.ProseMirror tr.row-resizing th::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -2px;
-  height: 3px;
-  background: var(--accent-c);
-  opacity: 0.6;
-  border-radius: 2px;
-  pointer-events: none;
-  z-index: 2;
-}
-
 /* ======== İşbirliği İmleçleri ======== */
 .collaboration-cursor__caret {
   position: relative;
@@ -592,84 +477,10 @@ body {
   font-family: inherit;
 }
 
-/* ======== Column Layout ======== */
-.ProseMirror .columns-layout {
-  --cols-w: calc(100cqw - 18rem);
-  display: grid;
-  gap: 1rem;
-  width: var(--cols-w);
-  margin-left: calc((100% - var(--cols-w)) / 2 - 54px);
-  margin-top: 1em;
-  margin-bottom: 1em;
-  padding: 0.5rem;
-  border-radius: 0.5rem;
-  border: 1px dashed transparent;
-  transition: border-color 0.2s;
-}
-
-.ProseMirror .columns-layout:hover {
-  border-color: var(--border-c);
-}
-
-/* Default equal-width columns (when no inline style is set via widths attr) */
-.ProseMirror .columns-layout[data-columns="2"] {
-  grid-template-columns: 1fr 1fr;
-}
-.ProseMirror .columns-layout[data-columns="3"] {
-  grid-template-columns: 1fr 1fr 1fr;
-}
-.ProseMirror .columns-layout[data-columns="4"] {
-  grid-template-columns: 1fr 1fr 1fr 1fr;
-}
-/* When inline style is set by widths attribute, it overrides the above */
-
-.ProseMirror .column-block {
-  min-height: 2rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.375rem;
-  border: 1px solid transparent;
-  transition: border-color 0.2s, background-color 0.2s;
-  overflow: hidden;
-}
-
-.ProseMirror .column-block:hover {
-  border-color: var(--border-c);
-  background-color: var(--muted-bg);
-}
-
-.ProseMirror .column-block:focus-within {
-  border-color: var(--accent-c);
-  background-color: transparent;
-}
-
-.ProseMirror .column-block > *:first-child {
-  margin-top: 0;
-}
-
-.ProseMirror .column-block > *:last-child {
-  margin-bottom: 0;
-}
-
-/* Mobile: narrow side gutters and stacked columns */
+/* Mobile: narrow side gutters */
 @media (max-width: 768px) {
   .ProseMirror {
     padding: 0 20px;
-  }
-
-  .ProseMirror .columns-layout {
-    grid-template-columns: 1fr !important;
-    width: auto;
-    margin-left: 0;
-    margin-right: 0;
-    gap: 0.5rem;
-  }
-}
-
-/* Tablet: reduce 3-4 columns to 2 */
-@media (min-width: 769px) and (max-width: 1024px) {
-  .ProseMirror .columns-layout[data-columns="3"],
-  .ProseMirror .columns-layout[data-columns="4"] {
-    grid-template-columns: 1fr 1fr;
   }
 }
 

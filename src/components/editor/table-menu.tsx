@@ -1,265 +1,439 @@
 "use client"
 
-import { useState } from "react"
-import type { Editor } from "@tiptap/react"
-import { useEditorState } from "@tiptap/react"
+import { useCallback, useEffect, useReducer, useRef, useState } from "react"
+import { createPortal, flushSync } from "react-dom"
+import { autoUpdate } from "@floating-ui/dom"
+import { useEditorState, type Editor } from "@tiptap/react"
+import type { Transaction } from "@tiptap/pm/state"
+import { CellSelection, TableMap } from "@tiptap/pm/tables"
+import { GripHorizontal, GripVertical, Plus } from "lucide-react"
+import { IconButton } from "@/components/ui/button"
+import type { MenuTriggerProps } from "@/components/ui/menu"
+import { ConfirmModal } from "@/components/confirm-modal"
+import { cn } from "@/lib/utils"
+import { CellToolbar } from "./table/cell-toolbar"
+import { ColumnMenu, RowMenu } from "./table/handle-menus"
 import {
-  ArrowDownToLine,
-  ArrowUpToLine,
-  ArrowLeftToLine,
-  ArrowRightToLine,
-  Rows3,
-  Columns3,
-  Trash2,
-  AlignLeft,
-  AlignCenter,
-  AlignRight,
-  AlignVerticalJustifyStart,
-  AlignVerticalJustifyCenter,
-  AlignVerticalJustifyEnd,
-  TableProperties,
-} from "lucide-react"
+  sameTarget,
+  scrollParents,
+  selectedCellsBox,
+  selectionTarget,
+  tableElements,
+  targetFromElement,
+  type TableTarget,
+} from "./table/table-dom"
+import {
+  GAP,
+  HANDLE_SHORT,
+  hidePlaced,
+  layoutControls,
+  placeAbove,
+  placeBox,
+} from "./table/table-layout"
+import {
+  deleteTableAt,
+  insertColumnAt,
+  insertRowAt,
+  selectCellAt,
+  tableAt,
+} from "./table/table-ops"
+import { useHandleDrag, type Axis } from "./table/use-handle-drag"
 
-interface TableMenuProps {
-  editor: Editor
+const keepEditorFocus = (e: React.MouseEvent) => e.preventDefault()
+
+/**
+ * Table controls: a handle on the row and one on the column under the pointer
+ * (or the cursor) that open the row and column menus or drag the row or
+ * column to a new place, bars below and right of the table that add a row or
+ * a column, and a small toolbar over a cell selection to merge or split
+ * cells. Shift and F10 in a cell moves the focus to the controls.
+ *
+ * Everything floats above the page and follows the table while the page or
+ * the table scrolls. Render it once per editor; it hides itself in read-only
+ * mode.
+ */
+export function TableMenu({ editor }: { editor: Editor }) {
+  const editable = useEditorState({
+    editor,
+    selector: (ctx) => ctx.editor.isEditable,
+  })
+  if (!editable) return null
+  return <TableControls editor={editor} />
 }
 
-type TextAlign = "left" | "center" | "right"
-type VerticalAlign = "top" | "middle" | "bottom"
+function TableControls({ editor }: { editor: Editor }) {
+  const { selection, focused, cells } = useEditorState({
+    editor,
+    selector: ({ editor: ed }) => {
+      const state = ed.state
+      const target = selectionTarget(state)
+      const merged =
+        !!target && (target.rowEnd - target.row > 1 || target.colEnd - target.col > 1)
+      const multiple =
+        state.selection instanceof CellSelection && state.selection.ranges.length > 1
+      return {
+        selection: target,
+        focused: ed.isFocused,
+        cells:
+          target && (multiple || merged)
+            ? { canMerge: ed.can().mergeCells(), canSplit: ed.can().splitCell() }
+            : null,
+      }
+    },
+  })
 
-export function TableMenu({ editor }: TableMenuProps) {
-  const [showConfirm, setShowConfirm] = useState(false)
+  const [hover, setHover] = useState<TableTarget | null>(null)
+  // The target stays put while a menu is open or a handle is dragged.
+  const [frozen, setFrozen] = useState<TableTarget | null>(null)
+  const [openMenu, setOpenMenu] = useState<Axis | null>(null)
+  const [dragAxis, setDragAxis] = useState<Axis | null>(null)
+  const [controlsFocused, setControlsFocused] = useState(false)
+  const [pressing, setPressing] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState<number | null>(null)
+  const [, refresh] = useReducer((n: number) => n + 1, 0)
 
-  const setCellAttr = (attr: string, value: string) => {
-    editor.chain().focus().setCellAttribute(attr, value).run()
+  const target = frozen ?? hover ?? (focused || controlsFocused ? selection : null)
+  const showCells = !!cells && (focused || controlsFocused) && !pressing && !dragAxis
+
+  const rootRef = useRef<HTMLDivElement>(null)
+  const rowHandleRef = useRef<HTMLButtonElement | null>(null)
+  const colHandleRef = useRef<HTMLButtonElement | null>(null)
+  const addRowRef = useRef<HTMLButtonElement>(null)
+  const addColRef = useRef<HTMLButtonElement>(null)
+  const cellsBarRef = useRef<HTMLDivElement>(null)
+  const parentsRef = useRef<{ wrapper: Element; parents: Element[] } | null>(null)
+
+  // Latest values for listeners that live longer than one render.
+  const live = useRef({ target, hover, showCells, openMenu, dragAxis })
+  live.current = { target, hover, showCells, openMenu, dragAxis }
+
+  const drag = useHandleDrag({
+    editor,
+    getTarget: () => live.current.target,
+    onDragChange: (state) => {
+      setFrozen(state?.target ?? null)
+      setDragAxis(state?.axis ?? null)
+    },
+  })
+
+  /** Writes the position of every control; hides the ones out of view. */
+  const update = useCallback(() => {
+    const controls = [rowHandleRef, colHandleRef, addRowRef, addColRef]
+    const hideAll = () => {
+      controls.forEach((ref) => placeBox(ref.current, null))
+      if (cellsBarRef.current) hidePlaced(cellsBarRef.current)
+    }
+    try {
+      const t = live.current.target
+      if (!t || editor.isDestroyed) return hideAll()
+      const view = editor.view
+      const els = tableElements(view, t.tablePos)
+      if (!els) return hideAll()
+      if (parentsRef.current?.wrapper !== els.wrapper) {
+        parentsRef.current = { wrapper: els.wrapper, parents: scrollParents(els.wrapper) }
+      }
+      const layout = layoutControls(view, t, parentsRef.current.parents)
+      if (!layout) return hideAll()
+      placeBox(rowHandleRef.current, layout.rowHandle)
+      placeBox(colHandleRef.current, layout.colHandle)
+      placeBox(addRowRef.current, layout.addRow)
+      placeBox(addColRef.current, layout.addColumn)
+      if (cellsBarRef.current) {
+        const box = live.current.showCells ? selectedCellsBox(view) : null
+        placeAbove(cellsBarRef.current, box, layout.area, layout.table)
+      }
+    } catch {
+      // The view can be torn down between a scroll event and this frame.
+      hideAll()
+    }
+  }, [editor])
+
+  // Follow the table while the page or the table scrolls or resizes.
+  const tablePos = target?.tablePos ?? null
+  useEffect(() => {
+    if (tablePos === null || !rootRef.current) return
+    let table: HTMLTableElement | null = null
+    try {
+      table = tableElements(editor.view, tablePos)?.table ?? null
+    } catch {
+      return
+    }
+    if (!table) return
+    return autoUpdate(table, rootRef.current, update, { animationFrame: false })
+  }, [editor, tablePos, update])
+
+  // Reposition after every render that may have moved a control.
+  useEffect(() => {
+    update()
+  })
+
+  // Pointer, keyboard and document listeners.
+  useEffect(() => {
+    let dom: HTMLElement
+    try {
+      dom = editor.view.dom
+    } catch {
+      return
+    }
+
+    // The controls stay while the pointer moves from the table to them.
+    const nearTable = (t: TableTarget, x: number, y: number) => {
+      const els = tableElements(editor.view, t.tablePos)
+      if (!els) return false
+      const box = els.wrapper.getBoundingClientRect()
+      return (
+        x >= box.left - HANDLE_SHORT &&
+        x <= box.right &&
+        y >= box.top - GAP - HANDLE_SHORT - 4 &&
+        y <= box.bottom
+      )
+    }
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch" || live.current.dragAxis) return
+      const el = e.target instanceof Element ? e.target : null
+      if (!el || rootRef.current?.contains(el)) return
+      const cell = el.closest("td, th")
+      if (cell && dom.contains(cell)) {
+        const next = targetFromElement(editor.view, cell)
+        if (next) {
+          setHover((current) => (sameTarget(current, next) ? current : next))
+          return
+        }
+      }
+      const current = live.current.hover
+      if (current && !nearTable(current, e.clientX, e.clientY)) setHover(null)
+    }
+    const onPointerLeave = () => setHover(null)
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.button === 0 && e.target instanceof Node && dom.contains(e.target)) {
+        setPressing(true)
+      }
+    }
+    const onPointerUp = () => setPressing(false)
+
+    // Shift and F10 (or the menu key) in a cell: move the focus to the
+    // controls of that cell, the cell toolbar first when it shows.
+    const onKeyDown = (e: KeyboardEvent) => {
+      const isMenuKey = (e.key === "F10" && e.shiftKey) || e.key === "ContextMenu"
+      if (!isMenuKey || !selectionTarget(editor.state)) return
+      e.preventDefault()
+      flushSync(() => {
+        setHover(null)
+        setControlsFocused(true)
+      })
+      const firstTool = cellsBarRef.current?.querySelector<HTMLButtonElement>(
+        "button:not([disabled])"
+      )
+      const focusTarget = live.current.showCells && firstTool ? firstTool : rowHandleRef.current
+      focusTarget?.focus()
+    }
+
+    // Keep every stored table position valid while the document changes.
+    const onTransaction = ({ transaction }: { transaction: Transaction }) => {
+      if (transaction.docChanged) {
+        const remap = (t: TableTarget | null): TableTarget | null => {
+          if (!t) return t
+          const pos = transaction.mapping.map(t.tablePos)
+          const table = tableAt(transaction.doc, pos)
+          if (!table) return null
+          const map = TableMap.get(table)
+          if (t.row >= map.height || t.col >= map.width) return null
+          const rect = map.findCell(map.map[t.row * map.width + t.col])
+          const next = {
+            tablePos: pos,
+            row: rect.top,
+            col: rect.left,
+            rowEnd: rect.bottom,
+            colEnd: rect.right,
+          }
+          return sameTarget(next, t) ? t : next
+        }
+        setHover(remap)
+        setFrozen(remap)
+        setPendingDelete((pos) => {
+          if (pos === null) return pos
+          const mapped = transaction.mapping.map(pos)
+          return tableAt(transaction.doc, mapped) ? mapped : null
+        })
+        // Open menus read the document while rendering.
+        if (live.current.openMenu) refresh()
+      }
+      update()
+    }
+
+    document.addEventListener("pointermove", onPointerMove, { passive: true })
+    document.documentElement.addEventListener("pointerleave", onPointerLeave)
+    dom.addEventListener("pointerdown", onPointerDown)
+    document.addEventListener("pointerup", onPointerUp)
+    document.addEventListener("pointercancel", onPointerUp)
+    dom.addEventListener("keydown", onKeyDown)
+    editor.on("transaction", onTransaction)
+    return () => {
+      document.removeEventListener("pointermove", onPointerMove)
+      document.documentElement.removeEventListener("pointerleave", onPointerLeave)
+      dom.removeEventListener("pointerdown", onPointerDown)
+      document.removeEventListener("pointerup", onPointerUp)
+      document.removeEventListener("pointercancel", onPointerUp)
+      dom.removeEventListener("keydown", onKeyDown)
+      editor.off("transaction", onTransaction)
+    }
+  }, [editor, update])
+
+  const focusEditor = () => {
+    if (!editor.isDestroyed) editor.view.focus()
   }
 
-  // Subscribe to editor state so the active-state highlights update immediately
-  // when a cell attribute changes (a cell-attribute change does not move the
-  // selection, so onSelectionUpdate alone would not re-render this menu).
-  const { currentTextAlign, currentVerticalAlign, isHeaderActive } =
-    useEditorState({
-      editor,
-      selector: ({ editor }) => {
-        const cellAttrs = editor.getAttributes("tableCell")
-        const headerAttrs = editor.getAttributes("tableHeader")
-        return {
-          currentTextAlign: (cellAttrs.textAlign ||
-            headerAttrs.textAlign ||
-            "left") as TextAlign,
-          currentVerticalAlign: (cellAttrs.verticalAlign ||
-            headerAttrs.verticalAlign ||
-            "top") as VerticalAlign,
-          isHeaderActive: editor.isActive("tableHeader"),
-        }
-      },
-    })
+  /** Adds a row or column at the end and puts the cursor in its first cell. */
+  const append = (axis: Axis) => () => {
+    const t = live.current.target
+    const table = t ? tableAt(editor.state.doc, t.tablePos) : null
+    if (!t || !table) return
+    const { width, height } = TableMap.get(table)
+    const { dispatch } = editor.view
+    if (axis === "row") {
+      if (insertRowAt(t.tablePos, height)(editor.state, dispatch)) {
+        selectCellAt(t.tablePos, height, 0)(editor.state, dispatch)
+      }
+    } else if (insertColumnAt(t.tablePos, width)(editor.state, dispatch)) {
+      selectCellAt(t.tablePos, 0, width)(editor.state, dispatch)
+    }
+    focusEditor()
+  }
 
-  const rowColItems = [
-    {
-      section: "row",
-      actions: [
-        {
-          icon: ArrowUpToLine,
-          label: "Üste Satır Ekle",
-          action: () => editor.chain().focus().addRowBefore().run(),
-        },
-        {
-          icon: ArrowDownToLine,
-          label: "Alta Satır Ekle",
-          action: () => editor.chain().focus().addRowAfter().run(),
-        },
-        {
-          icon: Rows3,
-          label: "Satırı Sil",
-          action: () => editor.chain().focus().deleteRow().run(),
-          destructive: true,
-        },
-      ],
-    },
-    {
-      section: "col",
-      actions: [
-        {
-          icon: ArrowLeftToLine,
-          label: "Sola Sütun Ekle",
-          action: () => editor.chain().focus().addColumnBefore().run(),
-        },
-        {
-          icon: ArrowRightToLine,
-          label: "Sağa Sütun Ekle",
-          action: () => editor.chain().focus().addColumnAfter().run(),
-        },
-        {
-          icon: Columns3,
-          label: "Sütunu Sil",
-          action: () => editor.chain().focus().deleteColumn().run(),
-          destructive: true,
-        },
-      ],
-    },
-  ]
+  const confirmDelete = () => {
+    const pos = pendingDelete
+    setPendingDelete(null)
+    if (pos !== null && deleteTableAt(pos)(editor.state, editor.view.dispatch)) {
+      focusEditor()
+    }
+  }
 
-  const hAlignItems: { icon: typeof AlignLeft; value: TextAlign; label: string }[] = [
-    { icon: AlignLeft, value: "left", label: "Sola Hizala" },
-    { icon: AlignCenter, value: "center", label: "Ortala" },
-    { icon: AlignRight, value: "right", label: "Sağa Hizala" },
-  ]
+  const menuOpenChange = (axis: Axis) => (open: boolean) => {
+    setOpenMenu(open ? axis : null)
+    setFrozen(open ? live.current.target : null)
+  }
 
-  const vAlignItems: { icon: typeof AlignVerticalJustifyStart; value: VerticalAlign; label: string }[] = [
-    { icon: AlignVerticalJustifyStart, value: "top", label: "Üste Hizala" },
-    { icon: AlignVerticalJustifyCenter, value: "middle", label: "Dikeyde Ortala" },
-    { icon: AlignVerticalJustifyEnd, value: "bottom", label: "Alta Hizala" },
-  ]
+  /** Renders a handle as the trigger of its menu. */
+  const handle = (axis: Axis) => {
+    const isColumn = axis === "col"
+    const ownRef = isColumn ? colHandleRef : rowHandleRef
+    return (props: MenuTriggerProps, open: boolean) => (
+      <IconButton
+        ref={(el) => {
+          props.ref.current = el
+          ownRef.current = el
+        }}
+        aria-haspopup={props["aria-haspopup"]}
+        aria-expanded={props["aria-expanded"]}
+        onClick={(e) => {
+          if (drag.isDragClick()) return
+          props.onClick(e)
+        }}
+        label={isColumn ? "Sütunu Taşı ya da Menüyü Aç" : "Satırı Taşı ya da Menüyü Aç"}
+        icon={isColumn ? GripHorizontal : GripVertical}
+        iconClassName="h-3 w-3"
+        onMouseDown={keepEditorFocus}
+        {...drag.handlers(axis)}
+        className={cn(
+          "invisible fixed z-30 touch-none rounded-[4px] border border-border bg-muted shadow-sm hover:bg-muted hover:text-foreground",
+          "cursor-grab active:cursor-grabbing",
+          // A larger hit area than the drawn handle, more so on touch screens.
+          "before:absolute before:-inset-1 before:content-[''] pointer-coarse:before:-inset-3",
+          (open || dragAxis === axis) && "text-foreground ring-2 ring-ring/40"
+        )}
+      />
+    )
+  }
+
+  const addBarClass =
+    "invisible fixed z-30 rounded-md border border-dashed border-input hover:bg-foreground/[0.04]"
+
+  if (typeof document === "undefined") return null
 
   return (
-    <div className="animate-scale-in flex items-center gap-0.5 rounded-xl border border-border/50 bg-popover p-1 shadow-xl">
-      {/* Row & Column actions */}
-      {rowColItems.map((group, gi) => (
-        <div key={group.section} className="flex items-center gap-0.5">
-          {gi > 0 && <div className="mx-0.5 h-5 w-px bg-border/60" />}
-          {group.actions.map((item) => {
-            const Icon = item.icon
-            return (
-              <button
-                key={item.label}
-                onClick={(e) => {
-                  e.preventDefault()
-                  item.action()
-                }}
-                onMouseDown={(e) => e.preventDefault()}
-                title={item.label}
-                className={`rounded-lg p-1.5 transition-all duration-150 ${
-                  item.destructive
-                    ? "text-danger/70 hover:bg-danger/10 hover:text-danger"
-                    : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-              </button>
-            )
-          })}
-        </div>
-      ))}
-
-      {/* Toggle header row */}
-      <div className="mx-0.5 h-5 w-px bg-border/60" />
-      <button
-        onClick={(e) => {
-          e.preventDefault()
-          editor.chain().focus().toggleHeaderRow().run()
-        }}
-        onMouseDown={(e) => e.preventDefault()}
-        title="Başlık Satırını Aç/Kapat"
-        className={`rounded-lg p-1.5 transition-all duration-150 ${
-          isHeaderActive
-            ? "bg-accent/15 text-accent"
-            : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
-        }`}
-      >
-        <TableProperties className="h-4 w-4" />
-      </button>
-
-      {/* Horizontal alignment */}
-      <div className="mx-0.5 h-5 w-px bg-border/60" />
-      <div className="flex items-center gap-0.5">
-        {hAlignItems.map((item) => {
-          const Icon = item.icon
-          const isActive = currentTextAlign === item.value
-          return (
-            <button
-              key={item.value}
-              onClick={(e) => {
-                e.preventDefault()
-                setCellAttr("textAlign", item.value)
-              }}
-              onMouseDown={(e) => e.preventDefault()}
-              title={item.label}
-              className={`rounded-lg p-1.5 transition-all duration-150 ${
-                isActive
-                  ? "bg-accent/15 text-accent"
-                  : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-            </button>
-          )
-        })}
-      </div>
-
-      {/* Vertical alignment */}
-      <div className="mx-0.5 h-5 w-px bg-border/60" />
-      <div className="flex items-center gap-0.5">
-        {vAlignItems.map((item) => {
-          const Icon = item.icon
-          const isActive = currentVerticalAlign === item.value
-          return (
-            <button
-              key={item.value}
-              onClick={(e) => {
-                e.preventDefault()
-                setCellAttr("verticalAlign", item.value)
-              }}
-              onMouseDown={(e) => e.preventDefault()}
-              title={item.label}
-              className={`rounded-lg p-1.5 transition-all duration-150 ${
-                isActive
-                  ? "bg-accent/15 text-accent"
-                  : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-            </button>
-          )
-        })}
-      </div>
-
-      {/* Delete table */}
-      <div className="mx-0.5 h-5 w-px bg-border/60" />
-      <div className="relative">
-        <button
-          onClick={(e) => {
-            e.preventDefault()
-            setShowConfirm(true)
+    <>
+      {createPortal(
+        <div
+          ref={rootRef}
+          data-table-controls=""
+          onFocus={() => setControlsFocused(true)}
+          onBlur={(e) => {
+            const next = e.relatedTarget
+            if (!(next instanceof Node) || !rootRef.current?.contains(next)) {
+              setControlsFocused(false)
+            }
           }}
-          onMouseDown={(e) => e.preventDefault()}
-          title="Tabloyu Sil"
-          className="rounded-lg p-1.5 text-danger/70 transition-all duration-150 hover:bg-danger/10 hover:text-danger"
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && !e.defaultPrevented) {
+              e.preventDefault()
+              focusEditor()
+            }
+          }}
         >
-          <Trash2 className="h-4 w-4" />
-        </button>
+          {target && (
+            <>
+              <RowMenu
+                editor={editor}
+                target={target}
+                trigger={handle("row")}
+                onOpenChange={menuOpenChange("row")}
+                onDeleteTable={() => setPendingDelete(target.tablePos)}
+              />
+              <ColumnMenu
+                editor={editor}
+                target={target}
+                trigger={handle("col")}
+                onOpenChange={menuOpenChange("col")}
+                onDeleteTable={() => setPendingDelete(target.tablePos)}
+              />
+              <IconButton
+                ref={addRowRef}
+                label="Satır Ekle"
+                icon={Plus}
+                iconClassName="h-3.5 w-3.5"
+                onMouseDown={keepEditorFocus}
+                onClick={append("row")}
+                className={addBarClass}
+              />
+              <IconButton
+                ref={addColRef}
+                label="Sütun Ekle"
+                icon={Plus}
+                iconClassName="h-3.5 w-3.5"
+                onMouseDown={keepEditorFocus}
+                onClick={append("col")}
+                className={addBarClass}
+              />
+            </>
+          )}
 
-        {showConfirm && (
-          <>
-            <div
-              className="fixed inset-0 z-[99]"
-              onClick={() => setShowConfirm(false)}
+          {showCells && cells && (
+            <CellToolbar
+              ref={cellsBarRef}
+              editor={editor}
+              canMerge={cells.canMerge}
+              canSplit={cells.canSplit}
             />
-            <div className="absolute right-0 top-full z-[100] mt-2 w-56 animate-scale-in rounded-xl border border-border/60 bg-popover p-3 shadow-xl">
-              <p className="text-sm font-medium">Tabloyu silmek istediğine emin misin?</p>
-              <div className="mt-3 flex gap-2">
-                <button
-                  onClick={() => setShowConfirm(false)}
-                  onMouseDown={(e) => e.preventDefault()}
-                  className="flex-1 rounded-lg bg-secondary px-3 py-1.5 text-xs font-medium transition-colors hover:bg-secondary/80"
-                >
-                  Vazgeç
-                </button>
-                <button
-                  onClick={() => {
-                    editor.chain().focus().deleteTable().run()
-                    setShowConfirm(false)
-                  }}
-                  onMouseDown={(e) => e.preventDefault()}
-                  className="flex-1 rounded-lg bg-destructive px-3 py-1.5 text-xs font-medium text-destructive-foreground transition-colors hover:bg-destructive/90"
-                >
-                  Sil
-                </button>
-              </div>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+          )}
+
+          <div
+            ref={drag.dropLineRef}
+            aria-hidden="true"
+            className="pointer-events-none invisible fixed z-30 rounded-full bg-accent"
+          />
+        </div>,
+        document.body
+      )}
+
+      {pendingDelete !== null && (
+        <ConfirmModal
+          message="Tabloyu silmek istediğine emin misin?"
+          confirmLabel="Sil"
+          onConfirm={confirmDelete}
+          onCancel={() => setPendingDelete(null)}
+        />
+      )}
+    </>
   )
 }

@@ -3,12 +3,17 @@
 import { useEffect, useCallback, useRef } from "react"
 import type { Editor } from "@tiptap/react"
 
+/** Distance from the bottom edge of a cell, in pixels, that starts a resize. */
 const EDGE_THRESHOLD = 5
 
 interface TableRowResizeProps {
   editor: Editor
 }
 
+/**
+ * Row height resizing: dragging the bottom edge of a cell sets the height of
+ * its row, stored in the row's `height` attribute. Mouse only.
+ */
 export function TableRowResize({ editor }: TableRowResizeProps) {
   const resizingRef = useRef(false)
   const startYRef = useRef(0)
@@ -34,7 +39,7 @@ export function TableRowResize({ editor }: TableRowResizeProps) {
           }
         }
       } catch {
-        // Ignore
+        // The row is not (or no longer) part of the document.
       }
       return null
     },
@@ -57,8 +62,8 @@ export function TableRowResize({ editor }: TableRowResizeProps) {
         return
       }
 
-      // Skip during column resize
-      if (editor.view.dom.classList.contains("resize-cursor")) {
+      // Skip in read-only mode and during a column resize
+      if (!editor.isEditable || editor.view.dom.classList.contains("resize-cursor")) {
         clearActive()
         return
       }
@@ -84,12 +89,12 @@ export function TableRowResize({ editor }: TableRowResizeProps) {
         clearActive()
       }
     },
-    [clearActive],
+    [editor, clearActive],
   )
 
   const handleMouseDown = useCallback(
     (e: MouseEvent) => {
-      if (!activeCellRef.current) return
+      if (!activeCellRef.current || !editor.isEditable) return
 
       const cell = activeCellRef.current
       const tr = cell.closest("tr") as HTMLTableRowElement
@@ -107,7 +112,7 @@ export function TableRowResize({ editor }: TableRowResizeProps) {
       document.body.style.cursor = "row-resize"
       document.body.style.userSelect = "none"
     },
-    [findRowPos],
+    [editor, findRowPos],
   )
 
   const handleMouseUp = useCallback(() => {
@@ -128,7 +133,7 @@ export function TableRowResize({ editor }: TableRowResizeProps) {
           editor.view.dispatch(tr)
         }
       } catch {
-        // Ignore - position may have changed
+        // The document changed under the drag; the height is not saved.
       }
     }
 

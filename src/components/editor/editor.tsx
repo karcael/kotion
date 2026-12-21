@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import { reportUnauthorized } from "@/lib/session-check"
-import { useEditor, EditorContent } from "@tiptap/react"
+import { useEditor, EditorContent, type Editor as TiptapEditor } from "@tiptap/react"
 import { getEditorExtensions } from "./extensions"
 import { BubbleMenuBar } from "./bubble-menu-bar"
 import { TableMenu } from "./table-menu"
+import { setSubPageParent } from "./extensions/sub-page"
 import { ColumnsMenu } from "./columns-menu"
-import { DragHandleReact } from "./drag-handle-react"
+import { DragHandle } from "./drag-handle"
+import { hasPendingImageUploads } from "./extensions/image-upload"
 import { TableRowResize } from "./table-row-resize"
 import { ColumnResize } from "./column-resize"
 import { ImageUploadDialog } from "@/components/image-upload-dialog"
@@ -18,6 +20,8 @@ import { backgroundFetch } from "@/lib/background-fetch"
 
 interface EditorProps {
   documentId?: string
+  /** Called with the editor once it exists, and with null when it goes away. */
+  onEditorReady?: (editor: TiptapEditor | null) => void
   initialContent?: unknown
   onChange?: (content: unknown) => void
   // Uzak (polling) bir güncelleme uygulandığında çağrılır. Yerel değişiklik
@@ -41,6 +45,7 @@ interface EditorProps {
 
 export function Editor({
   documentId,
+  onEditorReady,
   initialContent,
   onChange,
   onRemoteUpdate,
@@ -71,18 +76,6 @@ export function Editor({
   const lastLocalEditRef = useRef(0)
   const unusableVersionRef = useRef<number | null>(null)
   const dialogOpenRef = useRef(false)
-  const blurTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const [bubbleMenuPos, setBubbleMenuPos] = useState<{
-    top: number
-    left: number
-  } | null>(null)
-
-  const [tableMenuPos, setTableMenuPos] = useState<{
-    top: number
-    left: number
-  } | null>(null)
-
   const [isInTable, setIsInTable] = useState(false)
   const [isInColumns, setIsInColumns] = useState(false)
   const [columnsMenuPos, setColumnsMenuPos] = useState<{
@@ -124,36 +117,10 @@ export function Editor({
     },
     onSelectionUpdate: ({ editor }) => {
       try {
-        const { from, to } = editor.state.selection
+        const { from } = editor.state.selection
 
         const inTable = editor.isActive("table")
         setIsInTable(inTable)
-
-        if (inTable) {
-          try {
-            const { view } = editor
-            const domAtPos = view.domAtPos(from)
-            const tableEl =
-              (domAtPos.node as HTMLElement)?.closest?.("table") ||
-              (domAtPos.node.parentElement as HTMLElement)?.closest?.("table")
-
-            if (tableEl) {
-              const rect = tableEl.getBoundingClientRect()
-              setTableMenuPos({
-                top: rect.top - 44,
-                left: rect.left + rect.width / 2,
-              })
-            }
-          } catch {
-            // Position may be invalid during table resize
-          }
-
-          if (from === to) {
-            setBubbleMenuPos(null)
-          }
-        } else {
-          setTableMenuPos(null)
-        }
 
         const { $from } = editor.state.selection
         let inColumns = false
@@ -185,28 +152,9 @@ export function Editor({
         setIsInColumns(inColumns)
         if (!inColumns) setColumnsMenuPos(null)
 
-        if (from === to) {
-          setBubbleMenuPos(null)
-          return
-        }
-
-        const { view } = editor
-        const start = view.coordsAtPos(from)
-        const end = view.coordsAtPos(to)
-
-        setBubbleMenuPos({
-          top: start.top - 50,
-          left: (start.left + end.left) / 2,
-        })
       } catch {
         // Ignore position errors during concurrent operations
       }
-    },
-    onBlur: () => {
-      if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current)
-      blurTimeoutRef.current = setTimeout(() => {
-        setBubbleMenuPos(null)
-      }, 200)
     },
   })
 
@@ -218,12 +166,17 @@ export function Editor({
     }
   }, [editor, editable])
 
-  // Açılışta bekleyen blur zamanlayıcısını temizle.
+  // Sub-page blocks create their page under the open one.
   useEffect(() => {
-    return () => {
-      if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current)
-    }
-  }, [])
+    if (editor) setSubPageParent(editor, documentId ?? null)
+  }, [editor, documentId])
+
+  // Lets the page place editor-driven parts (the outline) outside the editor.
+  useEffect(() => {
+    onEditorReady?.(editor ?? null)
+    return () => onEditorReady?.(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor])
 
   // Görsel/sayfa bağlantısı dialog'u açıkken polling uzak içeriği uygulamamalı;
   // aksi halde kaydedilmiş ekleme aralığı (range) kayar.
@@ -248,6 +201,7 @@ export function Editor({
       Date.now() - lastLocalEditRef.current >= POLL_MS &&
       !editor.view.composing && // do not break an IME composition
       !dialogOpenRef.current && // an open dialog holds a document range
+      !hasPendingImageUploads(editor.state) && // an upload holds a position
       !hasPendingSaveRef.current()
 
     const pollOnce = async () => {
@@ -446,31 +400,11 @@ export function Editor({
 
   return (
     <div className="relative" ref={editorContainerRef}>
-      {bubbleMenuPos && editable && (
-        <div
-          className="fixed z-50"
-          style={{
-            top: `${bubbleMenuPos.top}px`,
-            left: `${bubbleMenuPos.left}px`,
-            transform: "translateX(-50%)",
-          }}
-        >
-          <BubbleMenuBar editor={editor} />
-        </div>
-      )}
+      {/* Shows and places itself over a text selection. */}
+      <BubbleMenuBar editor={editor} editable={editable} />
 
-      {isInTable && tableMenuPos && editable && (
-        <div
-          className="fixed z-50"
-          style={{
-            top: `${tableMenuPos.top}px`,
-            left: `${tableMenuPos.left}px`,
-            transform: "translateX(-50%)",
-          }}
-        >
-          <TableMenu editor={editor} />
-        </div>
-      )}
+      {/* Places its own handles and menus; renders nothing when read-only. */}
+      <TableMenu editor={editor} />
 
       {isInColumns && columnsMenuPos && editable && !isInTable && (
         <div
@@ -485,7 +419,7 @@ export function Editor({
         </div>
       )}
 
-      <DragHandleReact editor={editor} containerRef={editorContainerRef} />
+      <DragHandle editor={editor} containerRef={editorContainerRef} />
       <TableRowResize editor={editor} />
       <ColumnResize editor={editor} />
 
