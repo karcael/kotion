@@ -271,6 +271,21 @@ A file attached to a page through the "Dosya Eki" block. The bytes live on disk 
 
 Removing a block from a page deletes neither the row nor the file, so undo can bring the block back; `DELETE /api/attachments/{id}` deletes both. The table is additive; `prisma db push` creates it without touching existing data.
 
+### 2.6 Tag and DocumentTag (v1.10.0)
+
+Personal tags. `Tag`: `id`, `userId` (FK User, Cascade), `name` (cleaned, 1 to 40 characters), `nameKey` (the name lower-cased with Turkish rules, NFC, whitespace collapsed), `color` (palette key: gray, blue, green, yellow, orange, red, pink, purple), `createdAt`; `@@unique([userId, nameKey])`. `DocumentTag`: `documentId` (FK Document, Cascade), `tagId` (FK Tag, Cascade), `createdAt`; `@@id([documentId, tagId])`, `@@index([tagId])`.
+
+A tag is only ever read by its owner. Read access to the page is checked when a tag is attached and again on every listing and count; a link stays when access is lost, but the page drops out of lists until access returns. Deleting the page for good or deleting the tag removes the link. Both tables are additive.
+
+### 2.7 Public Link Fields on Document (v1.10.0)
+
+| Field | Type | Description |
+|---|---|---|
+| `publicToken` | `String?`, unique | Secret part of `/p/<token>` (32 random bytes, base64url). Null while the public link is off; deleted when it is switched off. |
+| `publicSince` | `DateTime?` | When the current public link was switched on. |
+
+Both are omitted from every Prisma query result by default (`omit` in `src/lib/prisma.ts`); only the public-link code selects them explicitly. `isPublished` remains an unused legacy column (dropping it would be a destructive change that `db push` refuses).
+
 ## 3. Enums
 
 ### 3.1 InvitationStatus

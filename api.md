@@ -44,6 +44,8 @@ Version: 1.5.0. Additions introduced in v1.5 are marked with **[v1.5]**.
 - [Mentions](#mentions)
   - [POST /api/documents/titles](#post-apidocumentstitles)
   - [GET /api/documents/{documentId}/people](#get-apidocumentsdocumentidpeople)
+- [Tags](#tags)
+- [Public Links](#public-links)
 - [Access-Scope Rules](#access-scope-rules)
 - [Data Model Reference](#data-model-reference)
 
@@ -88,6 +90,12 @@ The two distinct 401 bodies returned by middleware for protected API routes:
   cookie/JWT verification inside the handler (see that endpoint).
 - Every protected handler also re-checks `getSession()` as defense in depth, returning
   `401 { "error": "Yetkisiz erişim." }` if the session is missing.
+
+### Added in v1.10.0
+
+- Personal tags (`/api/tags`, `/api/documents/{id}/tags`, `?tag=` on search) and public links (`/api/documents/{id}/public-link`, `/api/public/{token}`, the page `/p/{token}`). See [Tags](#tags) and [Public Links](#public-links).
+- The proxy passes `/p/*` and `/api/public/*` through without a token check, without renewing the cookie and without redirecting a signed-in visitor. Those paths get `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex, nofollow` and `Cache-Control: no-store`.
+- `GET` and `PATCH /api/documents/{id}` never contain `publicToken` or `publicSince` (omitted for every query in `src/lib/prisma.ts`).
 
 ### Added in v1.9.0
 
@@ -718,6 +726,35 @@ The people who can be mentioned on a page: everyone who can read it. Added in v1
 - **Auth:** required, plus any read access to the page. No access or no such page: `404` (`"Sayfa bulunamadı."`).
 - **Behavior:** the owners of the page and of every page above it, plus every user with a `Collaborator` row on any of those pages. Pending invitations are not included. Sorted by name in Turkish order.
 - **Responses:** `200` array of `{ id, name }`. **E-mail addresses are never returned**, which is why this endpoint is open to viewers while `GET .../collaborators` stays owner-only.
+
+---
+
+## Tags
+
+Tags are personal: every route filters by the caller and answers `404` (`"Etiket bulunamadı."`) for an unknown id and for someone else's tag alike. State-changing routes refuse cross-site requests with `403` (`isSameOriginRequest`). Added in v1.10.0.
+
+- `GET /api/tags`: the caller's tags `[{ id, name, color, pageCount }]` in Turkish alphabetical order. `pageCount` counts only pages the caller can read now and that are not in the trash.
+- `POST /api/tags` `{ name, color? }`: `201` with the tag. `400` for a bad name (`"Etiket adı boş olamaz."`, `"Etiket adı en fazla 40 karakter olabilir."`) or colour (`"Geçersiz etiket rengi."`); `409` when the name is taken, compared with Turkish case folding (`"Bu adda bir etiketin zaten var."`), or at the limit of 200 tags per user (held under concurrent requests by a per-user advisory lock). Without `color` the next palette colour is used. Colours are palette keys: gray, blue, green, yellow, orange, red, pink, purple.
+- `PATCH /api/tags/{tagId}` `{ name?, color? }`: `200` with the tag and its count.
+- `DELETE /api/tags/{tagId}`: `200` `{ success: true }`; removes the tag from every page.
+- `GET /api/tags/{tagId}/documents`: `[{ id, title, icon, parentId }]`, at most 200; only pages the caller can read now, trash excluded, most recently edited first.
+- `GET /api/documents/{documentId}/tags`: the caller's own tags on the page. Needs read access, else `404`. Other users' tags are never returned.
+- `PUT /api/documents/{documentId}/tags` `{ tagIds }`: replaces the caller's tags on the page (any reader, viewers included). `400` for a malformed list or more than 20 tags; `404` without read access, when any id is not the caller's, or when a tag or the page is deleted while the request runs; `409` for a page in the trash or under a trashed page.
+- `GET /api/search?q=&tag=`: `tag` limits results to pages with that tag of the caller; `q` may be empty when `tag` is given. Without `tag` the route behaves as before.
+
+---
+
+## Public Links
+
+Added in v1.10.0. The guard and the content transformation are described in `architecture.md` 3.4.13.
+
+- `GET /api/documents/{documentId}/public-link`: owner of the tree only. `200 { enabled, url, path, since }`. `401` without a session, `404` without access, `403` for collaborators (`"Herkese açık bağlantıyı yalnızca çalışma alanının sahibi yönetebilir."`).
+- `POST /api/documents/{documentId}/public-link`: switches the link on with a new 256-bit token and answers the state as GET. A link that is already on is kept. Same-origin requests only. `409` for a page in the trash or under a trashed page. Does not change `updatedAt`.
+- `DELETE /api/documents/{documentId}/public-link`: switches the link off and deletes the token for good. Same-origin only.
+- `GET /api/public/{token}`: no session. `200 { title, icon, coverImage, content }` and nothing else; the content is transformed for the public. A malformed, unknown or switched-off token and a page in the trash (or under one) answer the same `404 { "error": "Bulunamadı." }`. After 30 misses from one client address (`CF-Connecting-IP`, else `X-Forwarded-For`; IPv6 counted per /64) within 15 minutes, further misses from that address answer `429` with `Retry-After`. A valid token always answers, and an unknown file or attachment under a valid token is a plain `404` that is not counted. The page `/p/{token}` shows the "Çok Fazla Deneme" screen with status 200 in that case.
+- `GET /api/public/{token}/files/{file}`: an uploaded file by its opaque name `<key>[.<ext>]` as it appears in the content, only while the page's current image sources, cover, icon or link addresses show it; never by upload path and never under `attachments/`. Otherwise the same `404`. Streamed.
+- `GET|HEAD /api/public/{token}/attachments/{attachmentId}`: a download, only when the attachment belongs to the page and a block in its current content shows it. Otherwise the same `404`.
+- All public answers send `Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow`, `Referrer-Policy: no-referrer` and `X-Content-Type-Options: nosniff`.
 
 ---
 
