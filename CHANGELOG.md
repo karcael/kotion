@@ -3,6 +3,18 @@
 All notable changes to Kotion are recorded here. The newest version is on top.
 Versions follow Semantic Versioning.
 
+## v1.9.0 (2026-12-21)
+
+New modules, first group. Seventh clean-up phase.
+
+- Added: Dosya Eki. Files (PDF, Office and OpenDocument documents, text, CSV, JSON, ZIP, images; 25 MB each) are attached to a page, follow that page's access rules and can be deleted for everyone from the block. Files that are pasted or dropped and are not images become attachments.
+- Added: Bağlantı Kartı. A web address is shown with its title, description and picture; the server reads the page behind a guard that only reaches public addresses.
+- Added: Video veya Harita. YouTube, Vimeo, Google Maps and OpenStreetMap can be embedded; pasting an address into an empty line offers a link, a card or an embed.
+- Added: Tarih ve Anma. Typing "@" inserts a date, a person who can read the page or another page; page names stay current.
+- Changed: search finds dates, people, attachment names and link card titles.
+- Fixed: the production image no longer contains the project's source and documents; the build traced the whole project because of a path known only at run time.
+- Security: an independent review ran before release; its findings were fixed (see `memory.md`).
+
 ## v1.8.1 (2026-12-21)
 
 Clean-up and process. Sixth clean-up phase.
