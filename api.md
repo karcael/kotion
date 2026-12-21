@@ -36,6 +36,14 @@ Version: 1.5.0. Additions introduced in v1.5 are marked with **[v1.5]**.
 - [Files & Upload](#files--upload)
   - [POST /api/upload](#post-apiupload)
   - [GET /api/files/{...path}](#get-apifilespath)
+  - [POST /api/documents/{documentId}/attachments](#post-apidocumentsdocumentidattachments)
+  - [GET /api/attachments/{attachmentId}](#get-apiattachmentsattachmentid)
+  - [DELETE /api/attachments/{attachmentId}](#delete-apiattachmentsattachmentid)
+- [Link Preview](#link-preview)
+  - [POST /api/link-preview](#post-apilink-preview)
+- [Mentions](#mentions)
+  - [POST /api/documents/titles](#post-apidocumentstitles)
+  - [GET /api/documents/{documentId}/people](#get-apidocumentsdocumentidpeople)
 - [Access-Scope Rules](#access-scope-rules)
 - [Data Model Reference](#data-model-reference)
 
@@ -80,6 +88,13 @@ The two distinct 401 bodies returned by middleware for protected API routes:
   cookie/JWT verification inside the handler (see that endpoint).
 - Every protected handler also re-checks `getSession()` as defense in depth, returning
   `401 { "error": "Yetkisiz erişim." }` if the session is missing.
+
+### Added in v1.9.0
+
+- Six endpoints: attachment upload, download and delete, link preview, batched page titles and the people of a page. See [Files & Upload](#files--upload), [Link Preview](#link-preview) and [Mentions](#mentions).
+- `GET /api/files/{...path}` answers `404` for anything under `attachments/`; those files are only served by `GET /api/attachments/{attachmentId}`, which checks page access.
+- The attachment upload is excluded from the proxy matcher, because the proxy buffers request bodies only up to 10 MB and silently cuts larger ones. The route checks the session itself; the only thing it does not do is renew the session.
+- `Content-Security-Policy` gained `frame-src` with exactly the four embed origins (`www.youtube-nocookie.com`, `player.vimeo.com`, `www.google.com`, `www.openstreetmap.org`); `frame-ancestors 'none'` is unchanged.
 
 ### Added in v1.8.0
 
@@ -617,6 +632,92 @@ Serve a previously uploaded (private) file.
   - For SVG, `Content-Disposition: attachment` (served as a download so it cannot execute in the
     app origin).
 - `401` / `403` / `404`.
+
+---
+
+### POST /api/documents/{documentId}/attachments
+
+Attach a file to a page (the "Dosya Eki" block). Added in v1.9.0.
+
+- **Auth:** required, plus EDIT access to the page (`OWNER` or `EDITOR`, direct or inherited, decided by `getAccessInfo` in `src/lib/document-access.ts`). Same-origin rule (`isSameOriginRequest` in `src/lib/request-origin.ts`): `Sec-Fetch-Site` must be `same-origin` when present; without it an `Origin` header must name the host the request was sent to (`X-Forwarded-Host`, else `Host`); a request with neither header (not a browser) is allowed with its session. Otherwise `403`.
+- **Request:** `multipart/form-data` with one `file` field.
+- **Validation** (`src/lib/attachment-rules.ts`):
+  - The type is decided by the extension of the cleaned file name and then confirmed by the file's first bytes. The MIME type the client sends is ignored.
+  - Allowed: `pdf` (starts with `%PDF-`); `docx`, `xlsx`, `pptx`, `odt`, `ods`, `odp`, `zip` (`PK\x03\x04`); `doc`, `xls`, `ppt` (OLE header); `txt`, `md`, `csv`, `json` (valid UTF-8 without NUL bytes); `jpg`/`jpeg`, `png`, `gif`, `webp` (magic numbers). Anything else (HTML, SVG, scripts, executables, unknown) is refused.
+  - At most **25 MB** per file; there is no quota. Checked from `Content-Length` before the body is read and again while it is read.
+  - The file name is cleaned for display and download: directory parts, control, direction and invisible characters are removed, the length is limited to 200 characters with the extension kept. Turkish letters stay.
+- **Behavior:** stores the file at `<UPLOAD_DIR>/attachments/<documentId>/<uuid>.<ext>` (never overwrites) and creates an `Attachment` row. If the row cannot be created the file is removed again.
+- **Responses:**
+  - `201`: `{ "id", "name", "mimeType", "size", "url": "/api/attachments/<id>" }`.
+  - `400`: not multipart (`"Geçersiz istek."`), no file, type not allowed, empty file (`"Boş bir dosya eklenemez."`), content does not match the extension (`"Dosyanın içeriği uzantısıyla uyuşmuyor."`).
+  - `401`: no session. `403`: viewer (`"Bu sayfayı düzenleme yetkin yok."`) or a cross-site request.
+  - `404`: page not found or no access (`"Sayfa bulunamadı."`).
+  - `409`: the page or one of its ancestors is in the trash (`"Çöp kutusundaki bir sayfaya dosya eklenemez."`).
+  - `413`: over 25 MB (`"Dosya boyutu 25 MB'tan büyük olamaz."`) or the body arrived cut short (`"Dosya sunucuya eksik ulaştı. Tekrar dene."`).
+  - `500`: `"Dosya yüklenirken bir hata oluştu."`.
+
+---
+
+### GET /api/attachments/{attachmentId}
+
+Download an attached file. Added in v1.9.0.
+
+- **Auth:** required, plus READ access (any role, direct or inherited) to the page the file was attached to. A block copied to another page still follows the attachment's own page.
+- **Responses:**
+  - `200`: the file, streamed, always as a download: `Content-Disposition: attachment; filename="<ASCII fallback>"; filename*=UTF-8''<encoded name>`, `Content-Type` the verified type for images and PDF and `application/octet-stream` otherwise, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`.
+  - `401`: no session.
+  - `404`: `"Dosya bulunamadı."` for an unknown id, a page the user cannot read, or a file missing on disk. The answer is the same in every case, so it does not reveal whether an attachment exists.
+- **HEAD:** same checks and headers, without the body.
+- **Path safety:** the path is built only from database values, which are checked against strict patterns, resolved and required to stay inside `UPLOAD_DIR`. Symbolic links are not followed.
+
+---
+
+### DELETE /api/attachments/{attachmentId}
+
+Delete an attached file for everyone. Added in v1.9.0.
+
+- **Auth:** required, plus EDIT access to the page the file was attached to, whichever page the block sits on. Same-origin rule as the upload.
+- **Behavior:** deletes the `Attachment` row, then the file. A file already missing is fine; any other file system error is logged and the answer is still `200`, because without the row the file can no longer be downloaded. Copies of the block on other pages then get `404` on download. The editor block removes itself after a successful delete, outside the undo history.
+- **Responses:** `200` `{ "success": true }`; `401`; `403` (`"Geçersiz istek."` for a cross-site request, `"Bu sayfayı düzenleme yetkin yok."` for a viewer); `404` `"Dosya bulunamadı."` for an unknown id, a page the user cannot read or an attachment deleted meanwhile; `500` `"Dosya silinirken bir hata oluştu."`.
+
+---
+
+## Link Preview
+
+### POST /api/link-preview
+
+Reads the title, description and picture of a web page for a link card. Added in v1.9.0.
+
+- **Auth:** required. **Rate limit:** 30 per minute per user (in memory); `429` with `Retry-After`.
+- **Body:** `{ "url": string }`, http or https, at most 2048 characters.
+- **Responses:**
+  - `200` `{ url, title, description, image, site }`: `url` is the normalised address that was sent (not the address after redirects); `title` at most 200 characters, `description` at most 300; `image` an absolute public http(s) address or null; `site` the page's site name, otherwise the host name.
+  - `200` `{ url, site }` when the page cannot be read: DNS failure, a name that resolves to a non-public address, a refused redirect or more than 3, a non-2xx status, not HTML, a compressed body, timeout or connection error, or too many previews running on the server (at most 4).
+  - `400` `"Geçerli bir bağlantı adresi gönder."` for a missing or too long address.
+  - `400` `"Bu adres açılamıyor."` when the address itself is not allowed: a scheme other than http/https, credentials, a port other than 80/443, local names (`localhost`, `*.local`, `*.internal`, single-label names) or a private or special IP literal.
+  - `401`, `500` (`"Bağlantı önizlemesi alınamadı."`).
+- Every response has `Cache-Control: no-store`. The remote body and remote error details are never returned. The guard is described in `architecture.md` 3.4.12.
+
+---
+
+## Mentions
+
+### POST /api/documents/titles
+
+Current titles and icons of several pages at once, for the page mentions on a page. Added in v1.9.0.
+
+- **Auth:** required.
+- **Body:** `{ "ids": string[] }`, at most **100** ids. Duplicates are answered once; strings that cannot be page ids are skipped.
+- **Behavior:** each page is checked with `getAccessInfo`. Pages that do not exist, that the caller cannot read, that are in the trash or that sit under a trashed page are **left out silently**, so the answer reveals nothing about them.
+- **Responses:** `200` array of `{ id, title, icon }`; `400` for a malformed body (`"Geçersiz istek."`) or more than 100 ids (`"Tek seferde en fazla 100 sayfa sorulabilir."`); `401`; `500`.
+
+### GET /api/documents/{documentId}/people
+
+The people who can be mentioned on a page: everyone who can read it. Added in v1.9.0.
+
+- **Auth:** required, plus any read access to the page. No access or no such page: `404` (`"Sayfa bulunamadı."`).
+- **Behavior:** the owners of the page and of every page above it, plus every user with a `Collaborator` row on any of those pages. Pending invitations are not included. Sorted by name in Turkish order.
+- **Responses:** `200` array of `{ id, name }`. **E-mail addresses are never returned**, which is why this endpoint is open to viewers while `GET .../collaborators` stays owner-only.
 
 ---
 
