@@ -89,10 +89,15 @@ export async function lookupPublicDocument(
 
   if (!isPublicTokenFormat(token)) return miss()
 
-  const page = await prisma.document.findUnique({
-    where: { publicToken: token },
-    select: { id: true, isArchived: true, contentVersion: true, updatedAt: true },
+  const link = await prisma.publicLink.findUnique({
+    where: { token },
+    select: {
+      document: {
+        select: { id: true, isArchived: true, contentVersion: true, updatedAt: true },
+      },
+    },
   })
+  const page = link?.document
   if (!page || page.isArchived) return miss()
   if (await hasArchivedAncestor(page.id)) return miss()
 
@@ -137,7 +142,7 @@ async function buildPage(
   appHosts: string[]
 ): Promise<PublicBuild | null> {
   const document = await prisma.document.findFirst({
-    where: { id: documentId, publicToken: token },
+    where: { id: documentId, publicLink: { is: { token } } },
     select: { title: true, icon: true, coverImage: true, content: true },
   })
   if (!document) return null

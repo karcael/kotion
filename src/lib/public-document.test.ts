@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("./prisma", () => ({
   prisma: {
-    document: { findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn() },
+    publicLink: { findUnique: vi.fn() },
+    document: { findFirst: vi.fn(), findMany: vi.fn() },
     attachment: { findMany: vi.fn() },
     $queryRaw: vi.fn(),
   },
@@ -14,8 +15,8 @@ import { publicFileKey } from "./public-file-key"
 import { publicFileName } from "./public-link"
 
 const db = prisma as unknown as {
+  publicLink: { findUnique: ReturnType<typeof vi.fn> }
   document: {
-    findUnique: ReturnType<typeof vi.fn>
     findFirst: ReturnType<typeof vi.fn>
     findMany: ReturnType<typeof vi.fn>
   }
@@ -54,19 +55,21 @@ let pages: Page[] = []
 beforeEach(() => {
   vi.clearAllMocks()
   pages = [{ id: "page1", token: VALID }]
-  db.document.findUnique.mockImplementation(async ({ where }: { where: { publicToken: string } }) => {
-    const page = pages.find((p) => p.token === where.publicToken)
+  db.publicLink.findUnique.mockImplementation(async ({ where }: { where: { token: string } }) => {
+    const page = pages.find((p) => p.token === where.token)
     if (!page) return null
     return {
-      id: page.id,
-      isArchived: page.isArchived ?? false,
-      contentVersion: page.contentVersion ?? 0,
-      updatedAt: page.updatedAt ?? new Date(0),
+      document: {
+        id: page.id,
+        isArchived: page.isArchived ?? false,
+        contentVersion: page.contentVersion ?? 0,
+        updatedAt: page.updatedAt ?? new Date(0),
+      },
     }
   })
   db.document.findFirst.mockImplementation(
-    async ({ where }: { where: { id: string; publicToken: string } }) => {
-      const page = pages.find((p) => p.id === where.id && p.token === where.publicToken)
+    async ({ where }: { where: { id: string; publicLink: { is: { token: string } } } }) => {
+      const page = pages.find((p) => p.id === where.id && p.token === where.publicLink.is.token)
       if (!page) return null
       return {
         title: "Sayfa",
@@ -116,7 +119,7 @@ describe("lookupPublicDocument", () => {
     const limited = await lookupPublicDocument(["x"], headersFor(address))
     expect(limited.status).toBe("rate-limited")
     if (limited.status === "rate-limited") expect(limited.retryAfterSeconds).toBeGreaterThan(0)
-    expect(db.document.findUnique).not.toHaveBeenCalled()
+    expect(db.publicLink.findUnique).not.toHaveBeenCalled()
   })
 
   it("always answers a valid token, also for an address over the miss limit", async () => {
@@ -167,7 +170,7 @@ describe("the build cache", () => {
     await lookupPublicDocument(token, headersFor(address))
     expect(db.document.findFirst).toHaveBeenCalledTimes(1)
     // The token and the trash are checked against the database every time.
-    expect(db.document.findUnique).toHaveBeenCalledTimes(2)
+    expect(db.publicLink.findUnique).toHaveBeenCalledTimes(2)
     expect(db.$queryRaw).toHaveBeenCalledTimes(2)
 
     vi.advanceTimersByTime(11_000)

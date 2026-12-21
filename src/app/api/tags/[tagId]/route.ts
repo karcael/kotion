@@ -9,7 +9,8 @@ import {
   parseTagName,
   tagNameKey,
 } from "@/lib/tag-rules"
-import { findUserTag, isUniqueViolation } from "@/lib/tags"
+import { isUniqueViolation } from "@/lib/prisma-errors"
+import { findUserTag } from "@/lib/tags"
 
 const SESSION_ERROR = "Oturum bulunamadı. Lütfen tekrar giriş yap."
 

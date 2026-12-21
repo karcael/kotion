@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    document: { findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn() },
+    publicLink: { findUnique: vi.fn() },
+    document: { findFirst: vi.fn(), findMany: vi.fn() },
     attachment: { findMany: vi.fn() },
     $queryRaw: vi.fn(),
   },
@@ -19,8 +20,8 @@ import { uploadedFileResponse } from "@/lib/public-response"
 import { GET } from "./route"
 
 const db = prisma as unknown as {
+  publicLink: { findUnique: ReturnType<typeof vi.fn> }
   document: {
-    findUnique: ReturnType<typeof vi.fn>
     findFirst: ReturnType<typeof vi.fn>
     findMany: ReturnType<typeof vi.fn>
   }
@@ -38,9 +39,9 @@ const get = (token: string, file: string, address: string) =>
 
 beforeEach(() => {
   vi.clearAllMocks()
-  db.document.findUnique.mockImplementation(async ({ where }: { where: { publicToken: string } }) =>
-    where.publicToken === TOKEN
-      ? { id: "page", isArchived: false, contentVersion: 0, updatedAt: new Date(0) }
+  db.publicLink.findUnique.mockImplementation(async ({ where }: { where: { token: string } }) =>
+    where.token === TOKEN
+      ? { document: { id: "page", isArchived: false, contentVersion: 0, updatedAt: new Date(0) } }
       : null
   )
   db.document.findFirst.mockResolvedValue({

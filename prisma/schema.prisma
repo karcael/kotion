@@ -73,12 +73,6 @@ model Document {
   // "recent pages" follows real edits. Null for pages not edited since the
   // column was added; those fall back to updatedAt.
   lastEditedAt   DateTime?
-  // Herkese Açık Bağlantı: the secret part of /p/<publicToken>. Null while
-  // the link is off. Switching it off deletes the token and switching it on
-  // again creates a new one, so an old link never comes back.
-  publicToken    String?   @unique
-  // When the current public link was switched on. Null while it is off.
-  publicSince    DateTime?
 
   parentId String?
   parent   Document?  @relation("ParentChild", fields: [parentId], references: [id], onDelete: SetNull)
@@ -91,6 +85,7 @@ model Document {
   collaborators Collaborator[]
   attachments   Attachment[]
   tags          DocumentTag[]
+  publicLink    PublicLink?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -206,4 +201,18 @@ model DocumentTag {
 
   @@id([documentId, tagId])
   @@index([tagId])
+}
+
+// Herkese Açık Bağlantı: the page behind /p/<token>. A row exists while the
+// link is on. Switching it off deletes the row and switching it on again
+// creates a new token, so an old link never comes back. Trashing the page
+// keeps the row (the link answers like an unknown one until a restore);
+// deleting the page for good removes it. Kept out of Document so that no
+// page query returns the token and so that db push only adds a table.
+model PublicLink {
+  token      String   @id
+  documentId String   @unique
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  // When the current link was switched on.
+  createdAt  DateTime @default(now())
 }

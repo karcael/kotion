@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma"
 import { logPublicError } from "@/lib/public-document"
 import { generatePublicToken, publicPagePath, publicPageUrl } from "@/lib/public-link"
 import { isSameOriginRequest } from "@/lib/request-origin"
+import { isForeignKeyViolation, isUniqueViolation } from "@/lib/prisma-errors"
 
 type RouteParams = { params: Promise<{ documentId: string }> }
 
@@ -26,17 +27,26 @@ const json = (body: unknown, status = 200) =>
   // The answer holds the token: never stored by a cache.
   NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } })
 
-function stateOf(
-  request: Request,
-  row: { publicToken: string | null; publicSince: Date | null }
-): PublicLinkState {
-  if (!row.publicToken) return { enabled: false, url: null, path: null, since: null }
+const OFF: PublicLinkState = { enabled: false, url: null, path: null, since: null }
+
+/** The page's link row; null while the link is off. */
+type LinkRow = { token: string; createdAt: Date } | null
+
+function stateOf(request: Request, link: LinkRow): PublicLinkState {
+  if (!link) return OFF
   return {
     enabled: true,
-    url: publicPageUrl(request.headers, row.publicToken),
-    path: publicPagePath(row.publicToken),
-    since: row.publicSince?.toISOString() ?? null,
+    url: publicPageUrl(request.headers, link.token),
+    path: publicPagePath(link.token),
+    since: link.createdAt.toISOString(),
   }
+}
+
+function findLink(documentId: string): Promise<LinkRow> {
+  return prisma.publicLink.findUnique({
+    where: { documentId },
+    select: { token: true, createdAt: true },
+  })
 }
 
 type Gate =
@@ -68,22 +78,13 @@ async function gate(request: Request, params: RouteParams["params"], write: bool
   return { ok: true, documentId, access }
 }
 
-async function readState(request: Request, documentId: string): Promise<PublicLinkState | null> {
-  const row = await prisma.document.findUnique({
-    where: { id: documentId },
-    select: { publicToken: true, publicSince: true },
-  })
-  return row ? stateOf(request, row) : null
-}
-
 // GET /api/documents/[documentId]/public-link
 // Whether the page has a public link, its address and since when.
 export async function GET(request: Request, { params }: RouteParams) {
   try {
     const result = await gate(request, params, false)
     if (!result.ok) return result.response
-    const state = await readState(request, result.documentId)
-    return state ? json(state) : json({ error: NOT_FOUND_ERROR }, 404)
+    return json(stateOf(request, await findLink(result.documentId)))
   } catch (error) {
     logPublicError("Public link status error", error)
     return json({ error: "Bağlantı bilgisi yüklenemedi." }, 500)
@@ -103,16 +104,29 @@ export async function POST(request: Request, { params }: RouteParams) {
       return json({ error: "Çöp kutusundaki bir sayfa herkese açılamaz." }, 409)
     }
 
-    // Written with SQL so that updatedAt stays as it is: switching the link
-    // is not an edit of the page (recovery compares updatedAt). The
-    // condition keeps an existing token when two requests race.
-    await prisma.$executeRaw`
-      UPDATE "Document"
-      SET "publicToken" = ${generatePublicToken(randomBytes)}, "publicSince" = ${new Date()}
-      WHERE id = ${documentId} AND "publicToken" IS NULL
-    `
-    const state = await readState(request, documentId)
-    return state ? json(state) : json({ error: NOT_FOUND_ERROR }, 404)
+    const existing = await findLink(documentId)
+    if (existing) return json(stateOf(request, existing))
+
+    // The link lives in its own table, so the page row and its updatedAt
+    // stay as they are: switching the link is not an edit of the page
+    // (recovery compares updatedAt).
+    try {
+      const created = await prisma.publicLink.create({
+        data: { token: generatePublicToken(randomBytes), documentId },
+        select: { token: true, createdAt: true },
+      })
+      return json(stateOf(request, created))
+    } catch (error) {
+      // Two requests raced: documentId is unique, so the second insert
+      // fails and answers with the link the first one made.
+      if (isUniqueViolation(error)) {
+        const winner = await findLink(documentId)
+        if (winner) return json(stateOf(request, winner))
+      }
+      // The page was deleted for good while the request ran.
+      if (isForeignKeyViolation(error)) return json({ error: NOT_FOUND_ERROR }, 404)
+      throw error
+    }
   } catch (error) {
     logPublicError("Public link enable error", error)
     return json({ error: "Herkese açık bağlantı oluşturulamadı." }, 500)
@@ -127,12 +141,8 @@ export async function DELETE(request: Request, { params }: RouteParams) {
     const result = await gate(request, params, true)
     if (!result.ok) return result.response
 
-    await prisma.$executeRaw`
-      UPDATE "Document"
-      SET "publicToken" = NULL, "publicSince" = NULL
-      WHERE id = ${result.documentId}
-    `
-    return json({ enabled: false, url: null, path: null, since: null } satisfies PublicLinkState)
+    await prisma.publicLink.deleteMany({ where: { documentId: result.documentId } })
+    return json(OFF)
   } catch (error) {
     logPublicError("Public link disable error", error)
     return json({ error: "Herkese açık bağlantı kapatılamadı." }, 500)

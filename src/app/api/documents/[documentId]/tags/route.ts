@@ -5,7 +5,8 @@ import { getAccessInfo } from "@/lib/document-access"
 import { isSameOriginRequest } from "@/lib/request-origin"
 import { readJsonObject } from "@/lib/validation"
 import { parseTagIds } from "@/lib/tag-rules"
-import { isForeignKeyViolation, listPageTags } from "@/lib/tags"
+import { isForeignKeyViolation } from "@/lib/prisma-errors"
+import { listPageTags } from "@/lib/tags"
 
 const SESSION_ERROR = "Oturum bulunamadı. Lütfen tekrar giriş yap."
 
