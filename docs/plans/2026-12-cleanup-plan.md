@@ -111,6 +111,8 @@ Sahip "Selam, yenileme işine devam edelim" ya da benzerini dediğinde:
 - **Etiketler:** `Tag` ve bağlantı tablosu; ad ve renk; sayfaya etiket verme; kenar çubuğunda ve aramada etikete göre süzme.
 - **Herkese Açık Bağlantı:** paylaşım penceresinde aç ve kapat. Açınca rastgele bir belirteç üretilir, `/p/<belirteç>` salt okunur ve girişsiz açılır; kapatınca belirteç silinir, yeniden açınca yenisi üretilir. Alt sayfalar dahil edilmez. Proxy bu yolu oturumsuz geçirir.
 
+- **Durum:** 21 Aralık 2026'da v1.10.0 olarak yayına girdi. Sekiz fazın hepsi tamamlandı. Açık kalanlar: bilerek ertelenen veritabanı geçiş dosyaları ve `memory.md` içindeki küçük takip işleri. Sahibin tablolarla ilgili bir isteği var; ayrıntısını kendisi söyleyecek.
+
 ## Rafa Kaldırılanlar
 - Yorumlar, kendi şablonun, günlük not, Markdown aktarma, matematik ve diyagram.
 - Tablo görünümlü veritabanı ve pano, gerçek zamanlı ortak düzenleme, sürüm geçmişi.

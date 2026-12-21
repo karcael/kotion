@@ -17,7 +17,7 @@ window.REPORT = {
       "Temel sağlam: tip denetimi temiz, 22 testin tamamı geçiyor, mimari okunaklı. Sorunlar üç yerde toplanıyor: oturum akışı, kaydetme ve eşitleme güvenliği, arayüzde ortaklaştırılmamış parçalar.",
       "Anlattığın takılma tek bir eksikten kaynaklanıyor ve kesin olarak düzeltilebilir. Onu incelerken daha ciddi bir şey çıktı: oturum düştüğünde alınan yedek, sonradan sayfanın daha yeni halini sormadan ezebiliyor.",
       "İkinci ve üçüncü turda tabloları, başlıkları, eğik çizgiyle açılan bütün blokları, şablonları ve paylaşım akışlarını elle denedim. Üçüncü turda bir kritik bulgu daha çıktı: düzenleyici yetkisi olan biri, sahibin sayfalarını dolaylı yoldan kalıcı silebiliyor.",
-      "Kararların rapora işlendi, modül önerileri en altta. Faz 1, 2, 3, 4, 5, 6 ve 7 bitti, v1.9.0 canlıda. Sırada son faz var: Faz 8 (etiketler ve herkese açık bağlantı). Bulgu listesi denetim anındaki durumu gösterir; Faz 1 ve Faz 2 etiketli olanların çoğu artık düzeltildi."
+      "Kararların rapora işlendi, modül önerileri en altta. Sekiz fazın hepsi bitti, v1.10.0 canlıda. Bilerek ertelenen tek madde veritabanı geçiş dosyaları. Bulgu listesi denetim anındaki durumu gösterir; Faz 1 ve Faz 2 etiketli olanların çoğu artık düzeltildi."
     ]
   },
 
@@ -1019,9 +1019,9 @@ window.REPORT = {
         { t: "Yayın: v1.9.0 canlıda.", done: true }
       ] },
       { no: 8, name: "Yeni Modüller, İkinci Grup", version: "v1.10.0", items: [
-        { t: "Etiketler.", done: false },
-        { t: "Herkese Açık Bağlantı.", done: false },
-        { t: "Yayın: v1.10.0 canlıda.", done: false }
+        { t: "Etiketler.", done: true },
+        { t: "Herkese Açık Bağlantı.", done: true },
+        { t: "Yayın: v1.10.0 canlıda.", done: true }
       ] }
     ]
   },
