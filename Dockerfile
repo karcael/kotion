@@ -30,14 +30,14 @@ COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
-# The standalone output carries the whole project root along, including
-# prisma.config.ts. This runner has neither dotenv nor a local prisma package,
-# so the Prisma CLI would abort on startup while loading that config. The schema
-# and the url are passed explicitly to `db push` below, so the config is unused
-# here and is dropped rather than having its dependencies shipped.
+# This runner has neither dotenv nor a local prisma package, so the Prisma CLI
+# would abort on startup if it found prisma.config.ts. The schema and the url
+# are passed explicitly to `db push` below. The standalone output no longer
+# carries the project root along (see src/lib/upload-dir.ts); the removal stays
+# as a guard in case a later change makes the bundler trace it again.
 RUN rm -f ./prisma.config.ts
 
-# Prisma şeması ve yapılandırması
+# Prisma schema, used by `db push` at startup
 COPY --from=builder /app/prisma ./prisma
 
 # No packages are copied by hand. The standalone output above already holds
@@ -46,7 +46,7 @@ COPY --from=builder /app/prisma ./prisma
 # A hand-kept list of pg's transitive dependencies used to live here and broke
 # the build as soon as that dependency tree changed.
 
-# Yükleme dizini
+# Upload directory
 RUN mkdir -p /app/data/uploads && chown -R nextjs:nodejs /app
 
 USER nextjs
