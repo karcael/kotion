@@ -277,14 +277,17 @@ Personal tags. `Tag`: `id`, `userId` (FK User, Cascade), `name` (cleaned, 1 to 4
 
 A tag is only ever read by its owner. Read access to the page is checked when a tag is attached and again on every listing and count; a link stays when access is lost, but the page drops out of lists until access returns. Deleting the page for good or deleting the tag removes the link. Both tables are additive.
 
-### 2.7 Public Link Fields on Document (v1.10.0)
+### 2.7 PublicLink (v1.10.0)
 
-| Field | Type | Description |
-|---|---|---|
-| `publicToken` | `String?`, unique | Secret part of `/p/<token>` (32 random bytes, base64url). Null while the public link is off; deleted when it is switched off. |
-| `publicSince` | `DateTime?` | When the current public link was switched on. |
+| Field | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `token` | `String` | primary key | - | Secret part of `/p/<token>` (32 random bytes, base64url). |
+| `documentId` | `String` | required (FK), unique | - | The page the link opens. At most one link per page; the unique index also settles two requests that switch the link on at the same time. |
+| `createdAt` | `DateTime` | required | `now()` | When the current link was switched on (`since` in the API). |
 
-Both are omitted from every Prisma query result by default (`omit` in `src/lib/prisma.ts`); only the public-link code selects them explicitly. `isPublished` remains an unused legacy column (dropping it would be a destructive change that `db push` refuses).
+A row exists while the page's public link is on. Switching off deletes the row; switching on again creates a new token. Moving the page to the trash keeps the row (the link answers like an unknown one until a restore); `document` is `onDelete: Cascade`, so deleting the page for good removes it. Writing the row never touches the `Document` row, so `updatedAt` stays. No page query includes this relation, so the token never appears in a page answer; only the public-link code reads it.
+
+The link lives in its own table on purpose: a unique column added to `Document` makes `prisma db push` stop with a data loss warning, while a new table is purely additive. `isPublished` remains an unused legacy column (dropping it would be a destructive change that `db push` refuses).
 
 ## 3. Enums
 

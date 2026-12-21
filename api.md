@@ -95,7 +95,7 @@ The two distinct 401 bodies returned by middleware for protected API routes:
 
 - Personal tags (`/api/tags`, `/api/documents/{id}/tags`, `?tag=` on search) and public links (`/api/documents/{id}/public-link`, `/api/public/{token}`, the page `/p/{token}`). See [Tags](#tags) and [Public Links](#public-links).
 - The proxy passes `/p/*` and `/api/public/*` through without a token check, without renewing the cookie and without redirecting a signed-in visitor. Those paths get `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex, nofollow` and `Cache-Control: no-store`.
-- `GET` and `PATCH /api/documents/{id}` never contain `publicToken` or `publicSince` (omitted for every query in `src/lib/prisma.ts`).
+- `GET` and `PATCH /api/documents/{id}` never contain the public link token: it lives in the separate `PublicLink` table, which no page query includes.
 
 ### Added in v1.9.0
 
