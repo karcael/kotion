@@ -10,14 +10,14 @@ window.REPORT = {
       "Canlı sunucuya dokunulmadı",
       "İkinci tur: tablolar, başlıklar, kullanım kolaylığı",
       "Üçüncü tur: bütün bloklar, şablonlar, paylaşım akışları, modül önerileri",
-      "Faz 1, 2, 3 ve 4 tamamlandı: v1.7.0 canlıda"
+      "Faz 1, 2, 3, 4 ve 5 tamamlandı: v1.8.0 canlıda"
     ],
     verdictTitle: "Genel Durum",
     verdict: [
       "Temel sağlam: tip denetimi temiz, 22 testin tamamı geçiyor, mimari okunaklı. Sorunlar üç yerde toplanıyor: oturum akışı, kaydetme ve eşitleme güvenliği, arayüzde ortaklaştırılmamış parçalar.",
       "Anlattığın takılma tek bir eksikten kaynaklanıyor ve kesin olarak düzeltilebilir. Onu incelerken daha ciddi bir şey çıktı: oturum düştüğünde alınan yedek, sonradan sayfanın daha yeni halini sormadan ezebiliyor.",
       "İkinci ve üçüncü turda tabloları, başlıkları, eğik çizgiyle açılan bütün blokları, şablonları ve paylaşım akışlarını elle denedim. Üçüncü turda bir kritik bulgu daha çıktı: düzenleyici yetkisi olan biri, sahibin sayfalarını dolaylı yoldan kalıcı silebiliyor.",
-      "Kararların rapora işlendi, modül önerileri en altta. Faz 1, 2, 3 ve 4 bitti, v1.7.0 canlıda. Faz 5'in taslağı onaylandı, sırada uygulaması var. Bulgu listesi denetim anındaki durumu gösterir; Faz 1 ve Faz 2 etiketli olanların çoğu artık düzeltildi."
+      "Kararların rapora işlendi, modül önerileri en altta. Faz 1, 2, 3, 4 ve 5 bitti, v1.8.0 canlıda. Sırada Faz 6 (temizlik ve süreç) var. Bulgu listesi denetim anındaki durumu gösterir; Faz 1 ve Faz 2 etiketli olanların çoğu artık düzeltildi."
     ]
   },
 
@@ -983,24 +983,24 @@ window.REPORT = {
       ] },
       { no: 5, name: "Editör ve Tablolar", version: "v1.8.0", items: [
         { t: "Tasarım taslağı hazırlandı ve onaylandı.", done: true },
-        { t: "Tablolar: hizalı düzen ve taşma.", done: false },
-        { t: "Tablolar: artı düğmeleri, tutamaçlar, hücre birleştirme.", done: false },
-        { t: "Yüzen menüler.", done: false },
-        { t: "Slash menüsü.", done: false },
-        { t: "Kod bloğu: Tab ve renkler.", done: false },
-        { t: "Sütunlar.", done: false },
-        { t: "Başlık ölçeği.", done: false },
-        { t: "Görsel yapıştırma ve boyutlandırma.", done: false },
-        { t: "Bağlantı penceresi.", done: false },
-        { t: "Sürükleme tutamacı.", done: false },
-        { t: "Salt okunur mod.", done: false },
-        { t: "Bilgi Kutusu.", done: false },
-        { t: "Açılır Liste.", done: false },
-        { t: "Alt Sayfa Bloğu.", done: false },
-        { t: "Metin ve Vurgu Rengi.", done: false },
-        { t: "Sayfa Taslağı ve İçindekiler.", done: false },
-        { t: "Tablolu şablonların yeniden kurulması.", done: false },
-        { t: "Yayın: v1.8.0 canlıda.", done: false }
+        { t: "Tablolar: hizalı düzen ve taşma.", done: true },
+        { t: "Tablolar: artı düğmeleri, tutamaçlar, hücre birleştirme.", done: true },
+        { t: "Yüzen menüler.", done: true },
+        { t: "Slash menüsü.", done: true },
+        { t: "Kod bloğu: Tab ve renkler.", done: true },
+        { t: "Sütunlar.", done: true },
+        { t: "Başlık ölçeği.", done: true },
+        { t: "Görsel yapıştırma ve boyutlandırma.", done: true },
+        { t: "Bağlantı penceresi.", done: true },
+        { t: "Sürükleme tutamacı.", done: true },
+        { t: "Salt okunur mod.", done: true },
+        { t: "Bilgi Kutusu.", done: true },
+        { t: "Açılır Liste.", done: true },
+        { t: "Alt Sayfa Bloğu.", done: true },
+        { t: "Metin ve Vurgu Rengi.", done: true },
+        { t: "Sayfa Taslağı ve İçindekiler.", done: true },
+        { t: "Tablolu şablonların yeniden kurulması.", done: true },
+        { t: "Yayın: v1.8.0 canlıda.", done: true }
       ] },
       { no: 6, name: "Temizlik ve Süreç", version: "v1.8.1", items: [
         { t: "Kod yorumlarının İngilizceye çevrilmesi, ölü kod.", done: false },
