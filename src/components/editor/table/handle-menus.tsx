@@ -17,6 +17,7 @@ import {
   Copy,
   Grid2x2X,
   PanelLeft,
+  MoveHorizontal,
   PanelTop,
   SquareSplitHorizontal,
   Trash2,
@@ -25,6 +26,7 @@ import {
 import { Menu, MenuItem, MenuSeparator, type MenuTriggerProps } from "@/components/ui/menu"
 import { ALIGN_LABEL, nextAlign, type CellAlign } from "./cell-align"
 import type { TableTarget } from "./table-dom"
+import { nextTableLayout, TABLE_LAYOUT_LABEL } from "@/lib/table-width"
 import {
   columnAlign,
   deleteColumnAt,
@@ -37,7 +39,9 @@ import {
   insertRowAt,
   moveRow,
   setColumnAlign,
+  setTableLayout,
   tableAt,
+  tableLayout,
   toggleHeaderColumnAt,
   toggleHeaderRowAt,
 } from "./table-ops"
@@ -81,6 +85,27 @@ function Toggle({ label, on }: { label: string; on: boolean }) {
       {on && <Check className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />}
       <span className="sr-only">{on ? ", açık" : ", kapalı"}</span>
     </span>
+  )
+}
+
+/**
+ * Steps the table through its width settings: automatic (wider than the
+ * text only when the columns need it), full width, text column.
+ */
+function TableWidthItem({ editor, tablePos }: { editor: Editor; tablePos: number }) {
+  const { run } = commandsFor(editor)
+  const table = tableAt(editor.state.doc, tablePos)
+  const layout = table ? tableLayout(table) : "auto"
+  return (
+    <MenuItem
+      icon={MoveHorizontal}
+      detail={TABLE_LAYOUT_LABEL[layout]}
+      keepOpen
+      disabled={!table}
+      onSelect={() => run(setTableLayout(tablePos, nextTableLayout(layout)), false)}
+    >
+      Tablo Genişliği
+    </MenuItem>
   )
 }
 
@@ -138,6 +163,7 @@ export function RowMenu({ editor, target, trigger, onOpenChange, onDeleteTable }
       >
         <Toggle label="Başlık Satırı" on={headerRow} />
       </MenuItem>
+      <TableWidthItem editor={editor} tablePos={tablePos} />
       <MenuSeparator />
       <MenuItem
         icon={Trash2}
@@ -204,6 +230,7 @@ export function ColumnMenu({ editor, target, trigger, onOpenChange, onDeleteTabl
       >
         Genişlikleri Eşitle
       </MenuItem>
+      <TableWidthItem editor={editor} tablePos={tablePos} />
       <MenuSeparator />
       <MenuItem
         icon={Trash2}

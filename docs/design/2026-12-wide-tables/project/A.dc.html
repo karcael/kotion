@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>A: Geniş tablo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.app{background:#191919;color:#e6e6e3;font:16px/1.6 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid #373737;border-radius:8px;font-size:15px}
+.t th,.t td{padding:8px 12px;text-align:left;vertical-align:top;white-space:nowrap;border-bottom:1px solid #373737;border-right:1px solid #373737}
+.t thead th{background:#252525;font-weight:600}
+.t tr th:last-child,.t tr td:last-child{border-right:0}
+.t tbody tr:last-child td{border-bottom:0}
+.c th,.c td{padding:4px 8px;font-size:13px}
+.sc{overflow-x:auto}
+.sc::-webkit-scrollbar{height:10px}.sc::-webkit-scrollbar-thumb{background:#4a4a4a;border-radius:5px}
+</style>
+</helmet>
+<div class="app" style="width: 1440px; min-height: 720px; box-sizing: border-box; display: flex; flex-direction: column">
+<div style="display: flex; align-items: baseline; gap: 14px; padding: 14px 24px; background: #10243a; color: #cfe3f7; font-size: 15px">
+<span style="font-weight: 700; letter-spacing: .04em; color: #74b3e8">A (ÖNERİLEN)</span><strong style="color: #ffffff">Geniş Tablo Kendiliğinden Yana Açılır</strong><span>Metin sütunu aynı kalır. Sütuna sığmayan tablo, ekranın iki kenarına kadar ortalanarak genişler. Ayar gerekmez.</span>
+</div>
+<div style="display: flex; align-items: center; gap: 16px; height: 44px; padding: 0 16px; border-bottom: 1px solid #2a2a2a; font-size: 14px; color: #a3a29e">
+<span>BMC Otomotiv Notları</span><span aria-hidden="true">›</span><span style="color: #e6e6e3">JAC Notları</span>
+<span style="margin-left: auto; display: flex; align-items: center; gap: 16px"><span>Kaydedildi</span><span>İçindekiler</span><span>Dışa Aktar</span><span style="padding: 4px 10px; border-radius: 6px; background: #1f3550; color: #74b3e8">Paylaş</span></span>
+</div>
+<div style="padding: 40px 0 48px"><div style="width: 700px; margin: 0 auto"><h2 style="margin: 0 0 12px; font-size: 24px; line-height: 1.3">Tüm JAC Araçları ve DOST Durumları</h2><p style="margin: 0 0 20px; color: #c9c8c4">Aşağıdaki tablo bütün JAC araçlarını ve DOST durumlarını listeler. Metin her seçenekte aynıdır; yalnızca tablonun yerleşimi değişir.</p></div><div style="margin: 0 32px"><table style="width: 100%" class="t ">
+<thead>
+<tr><th scope="col" style="width: 8%">Tip</th><th scope="col" style="width: 10%">Mamul Kodu</th><th scope="col" style="width: 10%">UT Kodu</th><th scope="col" style="width: 15%">BMC Şasi Kodu</th><th scope="col" style="width: 10%">JAC Model Kodu</th><th scope="col" style="width: 9%">Motor</th><th scope="col" style="width: 9%">Aks Mesafesi</th><th scope="col" style="width: 11%">DOST Durumu</th><th scope="col" style="width: 9%">Onay Tarihi</th><th scope="col" style="width: 9%">Not</th></tr>
+</thead>
+<tbody>
+<tr><td>Dizel (Eski)</td><td>415CDSLH4</td><td><br></td><td>NMC415CDSLH400006</td><td>LE17F</td><td>2.0 TDI</td><td>3.365 mm</td><td>Kapalı</td><td>12.03.2024</td><td>Üretim bitti</td></tr>
+<tr><td>Dizel (Eski)</td><td>415CDSLH5</td><td><br></td><td>NMC415CDSLH500001</td><td>LE17F</td><td>2.0 TDI</td><td>3.365 mm</td><td>Kapalı</td><td>18.03.2024</td><td>Üretim bitti</td></tr>
+<tr><td>Dizel</td><td>415CDSLH6</td><td>51UT000714</td><td><br></td><td>LE796</td><td>2.0 TDI</td><td>3.365 mm</td><td>Açık</td><td>02.09.2025</td><td><br></td></tr>
+<tr><td>Dizel</td><td>415CDSLH7</td><td>51UT000715</td><td><br></td><td>LE797</td><td>2.0 TDI</td><td>3.845 mm</td><td>Açık</td><td>02.09.2025</td><td><br></td></tr>
+<tr><td>Elektrik</td><td>415CESLH2</td><td>PROTOTİP</td><td><br></td><td>LEX05</td><td>Elektrik</td><td>3.365 mm</td><td>Beklemede</td><td><br></td><td>Prototip araç</td></tr>
+<tr><td>Elektrik</td><td>415CESLH4</td><td>51UT000719</td><td><br></td><td>X501P</td><td>Elektrik</td><td>3.365 mm</td><td>Açık</td><td>14.11.2025</td><td><br></td></tr>
+<tr><td>ATA</td><td>152PCXLK1</td><td>52UT185200</td><td><br></td><td>Y8Z20</td><td>1.5 T</td><td>2.760 mm</td><td>Açık</td><td>21.01.2026</td><td><br></td></tr>
+<tr><td>Dizel</td><td>415CDSLHA</td><td>51UT00722</td><td><br></td><td>LE7AH</td><td>2.0 TDI</td><td>3.845 mm</td><td>Beklemede</td><td><br></td><td>Onay sürüyor</td></tr>
+</tbody>
+</table></div><div style="width: 700px; margin: 0 auto"><p style="margin: 14px 0 0; font-size: 14px; color: #a3a29e">Dar tablolar eskisi gibi metin sütununda kalır. Ekrana da sığmayan tablo, bu geniş alanın içinde yana kayar. Telefonda değişiklik olmaz.</p></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":720}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

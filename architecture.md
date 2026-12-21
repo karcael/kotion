@@ -498,6 +498,8 @@ In `app/(main)/documents/[documentId]/page.tsx`:
 
 ---
 
+**Wide tables (v1.11.0).** A table at the top level of the page may leave the text column. The table node has a `layout` attribute: `auto` (default: wider than the text only when its columns need it, and only as wide as they need), `wide` (always the full usable width) and `column` (never). `src/lib/table-width.ts` holds the pure rules (`naturalTableWidth` from the stored column widths, `placeWideTable`); `table/wide-tables.ts` measures the text column and the usable area (the nearest scrolling parent minus a margin, stopping before anything marked `data-wide-avoid`, which is the outline rail) and applies the result as a node decoration (`width`, negative `margin-left`), so it works with and without the table's node view, on read-only and public pages too. Nothing is measured from the table's own box, so a placement cannot feed back into the next measurement. A table that needs more than the usable width scrolls inside its wider box. Tables inside columns, callouts and toggles stay in their container. The setting is "Tablo Genişliği" in the row and column menus.
+
 ### 3.4.12 Attachments, Link Cards, Embeds, Dates and Mentions (v1.9.0)
 
 Four modules built as separate packages; each brings its own node, slash entries, style file under `src/app/styles/` and export styles, and is registered in `extensions/index.ts`.

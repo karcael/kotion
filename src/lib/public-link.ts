@@ -250,7 +250,7 @@ export const PUBLIC_NODE_RULES: Readonly<Record<string, Readonly<Record<string, 
   // 2 to 4 columns (columns.ts).
   columns: { count: number(2, intBetween(2, 4)), widths: numberList(positive) },
   column: {},
-  table: {},
+  table: { layout: text("auto") },
   tableRow: { height: number(null, positive) },
   tableCell: CELL_RULES,
   tableHeader: CELL_RULES,

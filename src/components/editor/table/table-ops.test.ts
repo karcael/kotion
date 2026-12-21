@@ -17,6 +17,8 @@ import {
   deleteTableAt,
   duplicateRow,
   equalizeColumns,
+  setTableLayout,
+  tableLayout,
   hasHeaderColumn,
   hasHeaderRow,
   insertColumnAt,
@@ -497,5 +499,19 @@ describe("selectCellAt", () => {
 
   it("refuses a cell outside the table", () => {
     expect(run(selectCellAt(TABLE_POS, 3, 0), stateWith(basic())).ok).toBe(false)
+  })
+})
+
+describe("setTableLayout", () => {
+  it("stores the width setting on the table and reads it back", () => {
+    const start = stateWith(basic())
+    expect(tableLayout(start.doc.nodeAt(TABLE_POS)!)).toBe("auto")
+    const { ok, state } = run(setTableLayout(TABLE_POS, "wide"), start)
+    expect(ok).toBe(true)
+    expect(tableLayout(state.doc.nodeAt(TABLE_POS)!)).toBe("wide")
+  })
+
+  it("does nothing when the setting is already there", () => {
+    expect(run(setTableLayout(TABLE_POS, "auto"), stateWith(basic())).ok).toBe(false)
   })
 })

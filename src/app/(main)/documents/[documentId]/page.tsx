@@ -694,7 +694,7 @@ export default function DocumentPage() {
           />
           </div>
           {showOutline && (
-            <aside className="sticky top-4 hidden w-56 shrink-0 pt-10 lg:block">
+            <aside data-wide-avoid className="sticky top-4 hidden w-56 shrink-0 pt-10 lg:block">
               <Outline editor={outlineEditor} />
             </aside>
           )}

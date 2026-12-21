@@ -25,6 +25,7 @@ import {
   type TableRect,
 } from "@tiptap/pm/tables"
 import { isCellAlign, type CellAlign } from "./cell-align"
+import { toTableLayout, type TableLayout } from "@/lib/table-width"
 
 /** Largest table the size picker offers. */
 const MAX_TABLE_SIZE = 20
@@ -378,6 +379,20 @@ export function setColumnAlign(tablePos: number, col: number, align: CellAlign):
     }
     return tr
   })
+}
+
+/** Whether the table may leave the text column; see table/wide-tables.ts. */
+export function tableLayout(table: PMNode): TableLayout {
+  return toTableLayout(table.attrs.layout)
+}
+
+export function setTableLayout(tablePos: number, layout: TableLayout): Command {
+  return (state, dispatch) => {
+    const table = tableAt(state.doc, tablePos)
+    if (!table || tableLayout(table) === layout) return false
+    dispatch?.(state.tr.setNodeMarkup(tablePos, undefined, { ...table.attrs, layout }))
+    return true
+  }
 }
 
 /**
