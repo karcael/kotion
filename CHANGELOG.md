@@ -3,6 +3,15 @@
 All notable changes to Kotion are recorded here. The newest version is on top.
 Versions follow Semantic Versioning.
 
+## v1.8.1 (2026-12-21)
+
+Clean-up and process. Sixth clean-up phase.
+
+- Fixed: "Kaldığın Yerden Devam Et" listed pages that were only reordered or favourited; it now follows real edits to the title or content.
+- Added: a read-only report of uploaded files that no page refers to (`scripts/orphan-files.cjs`). Nothing is deleted automatically.
+- Changed: ESLint is set up and its findings are fixed; code comments are in English; unused code and styles are removed.
+- Removed: the unused `public/logo.svg` and the finished v1.5 plan and spec under `docs/superpowers/`.
+
 ## v1.8.0 (2026-12-21)
 
 Editor and tables. Fifth clean-up phase, built from the approved design draft.

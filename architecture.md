@@ -335,7 +335,9 @@ server content while a save is in flight. Reconciliation logic per tick:
   deletes pages 30 days after `archivedAt`; it runs at most every 6 hours,
   triggered by listing the trash, because the app has no scheduler. Old trash
   without a stamp is stamped on the first sweep, so nothing is deleted the day
-  this ships. Uploaded files of deleted pages are **not** removed yet.
+  this ships. Uploaded files of deleted pages are not removed automatically:
+  `scripts/orphan-files.cjs` (read-only) lists files that no page refers to and
+  that are older than 30 days; deleting them is a manual, owner-approved step.
 - **Lists:** children of a page are listed for everyone with access to it.
   New pages get the next `position`. Favourites are a flat list.
 - **Search:** `src/lib/text-fold.ts` folds case and Turkish letters to a common

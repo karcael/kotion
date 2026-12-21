@@ -77,7 +77,7 @@
 ## Proje
 - Bu dosya genel kuralları içerir. Projeye özel build, test ve çalıştırma komutlarını, klasör yapısını ve dokunulmaması gereken alanları bu başlığın altına yaz. Bu başlık boşsa ilk oturumda projeyi inceleyip doldurmayı öner.
 - Kotion: kendi sunucumuzda çalışan not uygulaması. Next.js 16 (App Router), React 19, Tiptap 3, Prisma 7 ve PostgreSQL, Tailwind 4.
-- Komutlar: `npm run dev`, `npm test`, `npx tsc --noEmit`, `npm run build`. Docker koşulunu yerelde `JWT_SECRET="" npx next build` ile dene.
+- Komutlar: `npm run dev`, `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`. Docker koşulunu yerelde `JWT_SECRET="" npx next build` ile dene.
 - Uçtan uca kontroller `scripts/e2e/README.md` içinde anlatılır.
 - Mimari `architecture.md`, uçlar `api.md`, şema `database.md`, kararlar ve tuzaklar `memory.md` dosyasındadır.
 - Devam eden iş: Aralık 2026 yenilemesi. "Yenileme işine devam edelim" ya da benzeri dendiğinde önce `docs/plans/2026-12-cleanup-plan.md` dosyasını baştan sona oku ve "Nasıl Devam Edilir" bölümünü uygula; soru sormadan kaldığın yerden devam et.

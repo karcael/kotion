@@ -184,6 +184,8 @@ subtree.
 **Indexes:** `@@index([userId])`, `@@index([parentId])`,
 `@@index([userId, isArchived])` - see [section 5](#5-indexes).
 
+**v1.8.1 addition:** `lastEditedAt DateTime?` on `Document`: set when the page is created and whenever its title or content really changes (`isPageEdit` in `src/lib/edit-tracking.ts`). The "recent pages" list sorts by it and falls back to `updatedAt` for pages that have none yet; `updatedAt` also moves on reorder, favourite and similar.
+
 **v1.8.0 addition:** `showOutline Boolean @default(false)` on `Document`: whether the outline of headings is shown next to the page. Anyone who can edit the page may change it through `PATCH /api/documents/{id}`.
 
 ### 2.3 Invitation
