@@ -82,3 +82,4 @@
 - Mimari `architecture.md`, uçlar `api.md`, şema `database.md`, kararlar ve tuzaklar `memory.md` dosyasındadır.
 - Devam eden iş: Aralık 2026 yenilemesi. "Yenileme işine devam edelim" ya da benzeri dendiğinde önce `docs/plans/2026-12-cleanup-plan.md` dosyasını baştan sona oku ve "Nasıl Devam Edilir" bölümünü uygula; soru sormadan kaldığın yerden devam et.
 - Yayın yalnızca plan dosyasındaki yöntemle yapılır. `docker compose down` asla kullanılmaz; yalnızca `app` servisi yenilenir.
+- Kontrol komutlarının (test, lint, tip denetimi, derleme) çıktısını süzerken çıkış kodunu da kontrol et; `grep` gibi bir süzgeç hatayı gizleyebilir. Çıktıyı dosyaya yaz, `set -o pipefail` kullan ve commit etmeden önce çıkış kodunun sıfır olduğunu gör.
